@@ -1,6 +1,7 @@
 //ARTIFACT: Linux.Forensics.Journal
 //DESCRIPTION: Systemd journal logs with system and event data
 //TABLE: LinuxForensicsJournal
+//NOTE: event time is System.Timestamp (0.77+), older versions System.__REALTIME_TIMESTAMP. Message: EventData.MESSAGE, source: EventData.SYSLOG_IDENTIFIER
 
 .create table LinuxForensicsJournal (
     Timestamp: datetime,
@@ -20,7 +21,7 @@
     | extend 
         System = RawData.System,
         EventData = RawData.EventData
-    | extend Timestamp = unixtime_microseconds_todatetime(tolong(RawData.System.__REALTIME_TIMESTAMP))
+    | extend Timestamp = coalesce(todatetime(RawData.System.Timestamp), unixtime_microseconds_todatetime(tolong(RawData.System.__REALTIME_TIMESTAMP)), Timestamp)
     | project
         Timestamp,
         Hostname,

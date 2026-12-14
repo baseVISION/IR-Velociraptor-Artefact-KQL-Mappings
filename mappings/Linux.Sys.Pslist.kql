@@ -1,4 +1,5 @@
 //ARTIFACT: Linux.Sys.Pslist
+//NOTE: Velociraptor 0.77+ names the field CreateTime (older: CreatedTime) - both are read
 .create table LinuxSysPslist (
     Timestamp: datetime,
     Hostname: string,
@@ -34,10 +35,10 @@
         HashSHA1 = tostring(RawData.Hash.SHA1),
         HashSHA256 = tostring(RawData.Hash.SHA256),
         Username = tostring(RawData.Username),
-        CreatedTime = todatetime(RawData.CreatedTime),
+        CreatedTime = coalesce(todatetime(RawData.CreateTime), todatetime(RawData.CreatedTime)),
         RSS = tolong(RawData.RSS),
         Deleted = tobool(RawData.Deleted)
-    | extend Timestamp = CreatedTime
+    | extend Timestamp = coalesce(CreatedTime, Timestamp)
     | project 
         Timestamp, 
         Hostname, 

@@ -1,0 +1,152 @@
+//ARTIFACT: Linux.Debian.AptSources/Sources
+//NOTE: Sources + SourcesFlattened share one table (SourceView); Trusted "yes" = apt signature check disabled
+.create table LinuxDebianAptSources (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceView: string,
+    OSPath: string,
+    Types: string,
+    URIs: string,
+    Suites: string,
+    Components: string,
+    Trusted: string,
+    SignedBy: string,
+    Transport: string,
+    URIBase: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianAptSources() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.AptSources/Sources"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Types = tostring(RawData.Types),
+        URIs = tostring(RawData.URIs),
+        Suites = tostring(RawData.Suites),
+        Components = tostring(RawData.Components),
+        Trusted = tostring(RawData.Trusted),
+        SignedBy = tostring(RawData["Signed-By"]),
+        Transport = tostring(RawData._Transport),
+        URIBase = tostring(RawData._URIBase)
+    | extend SourceView = "Sources"
+    | project
+        Timestamp,
+        Hostname,
+        SourceView,
+        OSPath,
+        Types,
+        URIs,
+        Suites,
+        Components,
+        Trusted,
+        SignedBy,
+        Transport,
+        URIBase,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+//ARTIFACT: Linux.Debian.AptSources/SourcesFlattened
+.create-or-alter function RouteLinuxDebianAptSourcesFlattened() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.AptSources/SourcesFlattened"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Types = tostring(RawData.Types),
+        URIs = tostring(RawData.URIs),
+        Suites = tostring(RawData.Suites),
+        Components = tostring(RawData.Components),
+        Trusted = tostring(RawData.Trusted),
+        SignedBy = tostring(RawData["Signed-By"]),
+        Transport = tostring(RawData._Transport),
+        URIBase = tostring(RawData._URIBase)
+    | extend SourceView = "SourcesFlattened"
+    | project
+        Timestamp,
+        Hostname,
+        SourceView,
+        OSPath,
+        Types,
+        URIs,
+        Suites,
+        Components,
+        Trusted,
+        SignedBy,
+        Transport,
+        URIBase,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianAptSources policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSources()", "IsTransactional": false, "PropagateIngestionProperties": false}, { "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Debian.AptSources/SourcesCacheFiles
+.create table LinuxDebianAptSourcesSourcesCacheFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Name: string,
+    OSPath: string,
+    URIs: string,
+    Types: string,
+    Architectures: string,
+    SourceFile: string,
+    Record: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianAptSourcesSourcesCacheFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.AptSources/SourcesCacheFiles"
+    | extend 
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Name = tostring(RawData.Name),
+        OSPath = tostring(RawData.OSPath),
+        URIs = tostring(RawData.URIs),
+        Types = tostring(RawData.Types),
+        Architectures = tostring(RawData.Architectures),
+        SourceFile = tostring(RawData.Source),
+        Record = RawData.Record
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        Ctime,
+        Atime,
+        Name,
+        OSPath,
+        URIs,
+        Types,
+        Architectures,
+        SourceFile,
+        Record,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianAptSourcesSourcesCacheFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesSourcesCacheFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

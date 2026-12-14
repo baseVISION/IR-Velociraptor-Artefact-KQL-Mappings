@@ -14,7 +14,10 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - **`.github/.copilot-instructions.md`** - Development guidelines for creating new mappings
 
 ## Current Parsed Artifacts
+- `BaseVISION.Linux.Sys.RpmPackages`
 - `DetectRaptor.Generic.Detection.BrowserExtensions` (⚠️ not yet validated against real sample data)
+- `DetectRaptor.Generic.Detection.YaraWebshell`
+- `DetectRaptor.Linux.Detection.YaraProcessLinux`
 - `DetectRaptor.Windows.Detection.Amcache`
 - `DetectRaptor.Windows.Detection.Applications`
 - `DetectRaptor.Windows.Detection.BinaryRename`
@@ -60,6 +63,8 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Linux.Applications.Docker.Version`
 - `Linux.Collection.*`
 - `Linux.Collection.CatScale`
+- `Linux.Debian.AptSources/Sources, Linux.Debian.AptSources/SourcesFlattened, Linux.Debian.AptSources/SourcesCacheFiles`
+- `Linux.Debian.Packages/DebPackages, Linux.Debian.Packages/Snaps` (⚠️ Snaps not yet validated against real sample data)
 - `Linux.Detection.AnomalousFiles`
 - `Linux.Detection.BruteForce/btmp.logs, Linux.Detection.BruteForce/wtmp.logs`
 - `Linux.Detection.IncorrectPermissions/Discrepancies`
@@ -77,6 +82,8 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Linux.Network.NM.Connections/ConnectionConfigs`
 - `Linux.Proc.Arp`
 - `Linux.Proc.Modules`
+- `Linux.Ssh.AuthorizedKeys`
+- `Linux.Ssh.KnownHosts, Linux.Ssh.KnownHosts/HostPublicKeys` (⚠️ HostPublicKeys not yet validated against real sample data)
 - `Linux.Sys.ACPITables`
 - `Linux.Sys.BashHistory`
 - `Linux.Sys.CPUTime`
@@ -92,6 +99,7 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Linux.Sys.Services`
 - `Linux.Sys.SUID`
 - `Linux.Sys.SystemdTimer`
+- `Linux.Syslog.SSHLogin`
 - `Linux.System.BashLogout`
 - `Linux.System.PAM`
 - `Linux.Sys.Users`

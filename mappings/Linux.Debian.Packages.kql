@@ -1,0 +1,114 @@
+//ARTIFACT: Linux.Debian.Packages/DebPackages
+.create table LinuxDebianPackagesDebPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    Package: string,
+    Version: string,
+    State: string,
+    SelectionState: string,
+    Flag: string,
+    Architecture: string,
+    Source: string,
+    InstalledSize: string,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianPackagesDebPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.Packages/DebPackages"
+    | extend 
+        Package = tostring(RawData.Package),
+        Version = tostring(RawData.Version),
+        State = tostring(RawData.State),
+        SelectionState = tostring(RawData._SelectionState),
+        Flag = tostring(RawData._Flag),
+        Architecture = tostring(RawData.Architecture),
+        Source = tostring(RawData.Source),
+        InstalledSize = tostring(RawData.InstalledSize),
+        Description = tostring(RawData._Description)
+    | project
+        Timestamp,
+        Hostname,
+        Package,
+        Version,
+        State,
+        SelectionState,
+        Flag,
+        Architecture,
+        Source,
+        InstalledSize,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianPackagesDebPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesDebPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Debian.Packages/Snaps
+//NOTE: field names taken from the artifact source (no snapd on the test system)
+.create table LinuxDebianPackagesSnaps (
+    Timestamp: datetime,
+    Hostname: string,
+    InstalledAt: datetime,
+    Name: string,
+    Version: string,
+    Publisher: string,
+    Channel: string,
+    Status: string,
+    InstalledSize: string,
+    PackageId: string,
+    Summary: string,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianPackagesSnaps() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.Packages/Snaps"
+    | extend 
+        InstalledAt = todatetime(RawData.InstalledAt),
+        Name = tostring(RawData.Name),
+        Version = tostring(RawData.Version),
+        Publisher = tostring(RawData.Publisher),
+        Channel = tostring(RawData.Channel),
+        Status = tostring(RawData.Status),
+        InstalledSize = tostring(RawData.InstalledSize),
+        PackageId = tostring(RawData.PackageId),
+        Summary = tostring(RawData._Summary),
+        Description = tostring(RawData._Description)
+    | extend Timestamp = coalesce(InstalledAt, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        InstalledAt,
+        Name,
+        Version,
+        Publisher,
+        Channel,
+        Status,
+        InstalledSize,
+        PackageId,
+        Summary,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianPackagesSnaps policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesSnaps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

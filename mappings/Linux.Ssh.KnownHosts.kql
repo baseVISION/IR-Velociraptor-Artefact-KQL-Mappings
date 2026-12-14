@@ -1,0 +1,90 @@
+//ARTIFACT: Linux.Ssh.KnownHosts
+//NOTE: KnownHost = target the user connected to (RawData.Hostname, renamed: collides with the Hostname column); often hashed (|1|...)
+.create table LinuxSshKnownHosts (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Uid: string,
+    KnownHost: string,
+    KeyType: string,
+    PublicKey: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshKnownHosts() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.KnownHosts"
+    | extend 
+        User = tostring(RawData.User),
+        Uid = tostring(RawData.Uid),
+        KnownHost = tostring(RawData.Hostname),
+        KeyType = tostring(RawData.Type),
+        PublicKey = tostring(RawData.PublicKey),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Uid,
+        KnownHost,
+        KeyType,
+        PublicKey,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshKnownHosts policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshKnownHosts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Ssh.KnownHosts/HostPublicKeys
+//NOTE: own host keys - join PublicKey with LinuxSshKnownHosts to resolve hashed known_hosts entries to hosts
+.create table LinuxSshKnownHostsHostPublicKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    Fqdn: string,
+    KeyType: string,
+    PublicKey: string,
+    KeyName: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshKnownHostsHostPublicKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.KnownHosts/HostPublicKeys"
+    | extend 
+        Fqdn = tostring(RawData.Fqdn),
+        KeyType = tostring(RawData.Type),
+        PublicKey = tostring(RawData.PublicKey),
+        KeyName = tostring(RawData.KeyName),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Fqdn,
+        KeyType,
+        PublicKey,
+        KeyName,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshKnownHostsHostPublicKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshKnownHostsHostPublicKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

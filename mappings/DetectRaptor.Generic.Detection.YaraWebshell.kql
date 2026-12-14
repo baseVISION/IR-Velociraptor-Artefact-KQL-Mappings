@@ -1,0 +1,91 @@
+//ARTIFACT: DetectRaptor.Generic.Detection.YaraWebshell
+.create table DetectRaptorGenericDetectionYaraWebshell (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    OSPath: string,
+    Size: long,
+    Rule: string,
+    MetaDescription: string,
+    MetaScore: int,
+    Tags: dynamic,
+    YaraString: string,
+    HitOffset: long,
+    MetaReference: string,
+    MetaAuthor: string,
+    MetaId: string,
+    MetaDate: datetime,
+    MetaModified: datetime,
+    Meta: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorGenericDetectionYaraWebshell() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Generic.Detection.YaraWebshell"
+    | extend 
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaScore = toint(RawData.Meta.score),
+        Tags = RawData.Tags,
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaReference = tostring(RawData.Meta.reference),
+        MetaAuthor = tostring(RawData.Meta.author),
+        MetaId = tostring(RawData.Meta.id),
+        MetaDate = todatetime(RawData.Meta["date"]),
+        MetaModified = todatetime(RawData.Meta["modified"]),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        OSPath,
+        Size,
+        Rule,
+        MetaDescription,
+        MetaScore,
+        Tags,
+        YaraString,
+        HitOffset,
+        MetaReference,
+        MetaAuthor,
+        MetaId,
+        MetaDate,
+        MetaModified,
+        Meta,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorGenericDetectionYaraWebshell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionYaraWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

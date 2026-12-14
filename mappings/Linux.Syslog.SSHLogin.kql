@@ -1,0 +1,52 @@
+//ARTIFACT: Linux.Syslog.SSHLogin
+//NOTE: classic syslog lines have no year (TimeRaw 0000-...): EventTime takes the year of IngestionTime (previous year if that lies in the future).
+//      Classic syslog times are host-local time, ISO timestamps are converted to UTC.
+.create table LinuxSyslogSSHLogin (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Result: string,
+    AttemptedUser: string,
+    IP: string,
+    Method: string,
+    OSPath: string,
+    TimeRaw: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSyslogSSHLogin() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Syslog.SSHLogin"
+    | extend 
+        Result = tostring(RawData.Result),
+        AttemptedUser = tostring(RawData.AttemptedUser),
+        IP = tostring(RawData.IP),
+        Method = tostring(RawData.Method),
+        OSPath = tostring(RawData.OSPath),
+        TimeRaw = tostring(RawData.Time)
+    | extend EventTime = iff(TimeRaw startswith "0000-", todatetime(strcat(tostring(getyear(IngestionTime)), substring(TimeRaw, 4))), todatetime(TimeRaw))
+    | extend EventTime = iff(EventTime > IngestionTime + 1d, datetime_add('year', -1, EventTime), EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Result,
+        AttemptedUser,
+        IP,
+        Method,
+        OSPath,
+        TimeRaw,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSyslogSSHLogin policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSyslogSSHLogin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

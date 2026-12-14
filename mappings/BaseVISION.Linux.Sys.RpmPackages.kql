@@ -1,0 +1,50 @@
+//ARTIFACT: BaseVISION.Linux.Sys.RpmPackages
+//NOTE: Signature "(none)" = unsigned package (gpg-pubkey entries are always unsigned)
+.create table BaseVISIONLinuxSysRpmPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    InstallTime: datetime,
+    Package: string,
+    Version: string,
+    Signature: string,
+    Vendor: string,
+    Packager: string,
+    Arch: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteBaseVISIONLinuxSysRpmPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "BaseVISION.Linux.Sys.RpmPackages"
+    | extend 
+        InstallTime = todatetime(RawData.InstallTime),
+        Package = tostring(RawData.Package),
+        Version = tostring(RawData.Version),
+        Signature = tostring(RawData.Signature),
+        Vendor = tostring(RawData.Vendor),
+        Packager = tostring(RawData.Packager),
+        Arch = tostring(RawData.Arch)
+    | extend Timestamp = coalesce(InstallTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        InstallTime,
+        Package,
+        Version,
+        Signature,
+        Vendor,
+        Packager,
+        Arch,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table BaseVISIONLinuxSysRpmPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteBaseVISIONLinuxSysRpmPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,49 @@
+//ARTIFACT: Linux.Ssh.AuthorizedKeys
+//NOTE: Options like command="..." or from="..." restrict or abuse the key - check them
+.create table LinuxSshAuthorizedKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    KeyType: string,
+    Comment: string,
+    Options: string,
+    Base64Key: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshAuthorizedKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.AuthorizedKeys"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        KeyType = tostring(RawData.keytype),
+        Comment = tostring(RawData.comment),
+        Options = tostring(RawData.options),
+        Base64Key = tostring(RawData.base64key),
+        UploadSha256 = tostring(RawData._Upload.sha256),
+        Upload = RawData._Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        KeyType,
+        Comment,
+        Options,
+        Base64Key,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshAuthorizedKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshAuthorizedKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

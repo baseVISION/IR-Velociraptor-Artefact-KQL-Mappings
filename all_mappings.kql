@@ -1,7 +1,62 @@
 // Combined KQL mappings for Velociraptor Artefacts
-// Generated on: Mon 13 Jul 12:02:30 CEST 2026
+// Generated on: Mon 14 Dec 23:57:32 CET 2026
 // Source directory: mappings
 
+
+// ============================================
+// Source: mappings/BaseVISION.Linux.Sys.RpmPackages.kql
+// ============================================
+
+//ARTIFACT: BaseVISION.Linux.Sys.RpmPackages
+//NOTE: Signature "(none)" = unsigned package (gpg-pubkey entries are always unsigned)
+.create table BaseVISIONLinuxSysRpmPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    InstallTime: datetime,
+    Package: string,
+    Version: string,
+    Signature: string,
+    Vendor: string,
+    Packager: string,
+    Arch: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteBaseVISIONLinuxSysRpmPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "BaseVISION.Linux.Sys.RpmPackages"
+    | extend 
+        InstallTime = todatetime(RawData.InstallTime),
+        Package = tostring(RawData.Package),
+        Version = tostring(RawData.Version),
+        Signature = tostring(RawData.Signature),
+        Vendor = tostring(RawData.Vendor),
+        Packager = tostring(RawData.Packager),
+        Arch = tostring(RawData.Arch)
+    | extend Timestamp = coalesce(InstallTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        InstallTime,
+        Package,
+        Version,
+        Signature,
+        Vendor,
+        Packager,
+        Arch,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table BaseVISIONLinuxSysRpmPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteBaseVISIONLinuxSysRpmPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/DetectRaptor.Generic.Detection.BrowserExtensions.kql
@@ -80,6 +135,186 @@
 }
 
 .alter table DetectRaptorGenericDetectionBrowserExtensions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionBrowserExtensions()", "IsEnabled": "True", "IsTransactional": true}]'
+
+// ============================================
+// Source: mappings/DetectRaptor.Generic.Detection.YaraWebshell.kql
+// ============================================
+
+//ARTIFACT: DetectRaptor.Generic.Detection.YaraWebshell
+.create table DetectRaptorGenericDetectionYaraWebshell (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    OSPath: string,
+    Size: long,
+    Rule: string,
+    MetaDescription: string,
+    MetaScore: int,
+    Tags: dynamic,
+    YaraString: string,
+    HitOffset: long,
+    MetaReference: string,
+    MetaAuthor: string,
+    MetaId: string,
+    MetaDate: datetime,
+    MetaModified: datetime,
+    Meta: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorGenericDetectionYaraWebshell() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Generic.Detection.YaraWebshell"
+    | extend 
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaScore = toint(RawData.Meta.score),
+        Tags = RawData.Tags,
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaReference = tostring(RawData.Meta.reference),
+        MetaAuthor = tostring(RawData.Meta.author),
+        MetaId = tostring(RawData.Meta.id),
+        MetaDate = todatetime(RawData.Meta["date"]),
+        MetaModified = todatetime(RawData.Meta["modified"]),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        OSPath,
+        Size,
+        Rule,
+        MetaDescription,
+        MetaScore,
+        Tags,
+        YaraString,
+        HitOffset,
+        MetaReference,
+        MetaAuthor,
+        MetaId,
+        MetaDate,
+        MetaModified,
+        Meta,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorGenericDetectionYaraWebshell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionYaraWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/DetectRaptor.Linux.Detection.YaraProcessLinux.kql
+// ============================================
+
+//ARTIFACT: DetectRaptor.Linux.Detection.YaraProcessLinux
+//NOTE: hits in the velociraptor process itself are false positives (it holds the YARA rules in memory)
+.create table DetectRaptorLinuxDetectionYaraProcessLinux (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MetaDescription: string,
+    MetaScore: int,
+    ProcessName: string,
+    ProcessPath: string,
+    Pid: int,
+    CommandLine: string,
+    Tag: string,
+    YaraString: string,
+    HitOffset: long,
+    MetaReference: string,
+    MetaAuthor: string,
+    MetaId: string,
+    MetaDate: datetime,
+    MetaModified: datetime,
+    Meta: dynamic,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorLinuxDetectionYaraProcessLinux() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Linux.Detection.YaraProcessLinux"
+    | extend 
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaScore = toint(RawData.Meta.score),
+        ProcessName = tostring(RawData.ProcessName),
+        ProcessPath = tostring(RawData.ProcessPath),
+        Pid = toint(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        Tag = tostring(RawData.Tag),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaReference = tostring(RawData.Meta.reference),
+        MetaAuthor = tostring(RawData.Meta.author),
+        MetaId = tostring(RawData.Meta.id),
+        MetaDate = todatetime(RawData.Meta["date"]),
+        MetaModified = todatetime(RawData.Meta["modified"]),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MetaDescription,
+        MetaScore,
+        ProcessName,
+        ProcessPath,
+        Pid,
+        CommandLine,
+        Tag,
+        YaraString,
+        HitOffset,
+        MetaReference,
+        MetaAuthor,
+        MetaId,
+        MetaDate,
+        MetaModified,
+        Meta,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorLinuxDetectionYaraProcessLinux policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorLinuxDetectionYaraProcessLinux()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/DetectRaptor.Windows.Detection.Amcache.kql
@@ -3507,6 +3742,282 @@
 .alter table LinuxCollectionUploads policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxCollectionUploads()","IsTransactional":false}]'
 
 // ============================================
+// Source: mappings/Linux.Debian.AptSources.kql
+// ============================================
+
+//ARTIFACT: Linux.Debian.AptSources/Sources
+//NOTE: Sources + SourcesFlattened share one table (SourceView); Trusted "yes" = apt signature check disabled
+.create table LinuxDebianAptSources (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceView: string,
+    OSPath: string,
+    Types: string,
+    URIs: string,
+    Suites: string,
+    Components: string,
+    Trusted: string,
+    SignedBy: string,
+    Transport: string,
+    URIBase: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianAptSources() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.AptSources/Sources"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Types = tostring(RawData.Types),
+        URIs = tostring(RawData.URIs),
+        Suites = tostring(RawData.Suites),
+        Components = tostring(RawData.Components),
+        Trusted = tostring(RawData.Trusted),
+        SignedBy = tostring(RawData["Signed-By"]),
+        Transport = tostring(RawData._Transport),
+        URIBase = tostring(RawData._URIBase)
+    | extend SourceView = "Sources"
+    | project
+        Timestamp,
+        Hostname,
+        SourceView,
+        OSPath,
+        Types,
+        URIs,
+        Suites,
+        Components,
+        Trusted,
+        SignedBy,
+        Transport,
+        URIBase,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+//ARTIFACT: Linux.Debian.AptSources/SourcesFlattened
+.create-or-alter function RouteLinuxDebianAptSourcesFlattened() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.AptSources/SourcesFlattened"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Types = tostring(RawData.Types),
+        URIs = tostring(RawData.URIs),
+        Suites = tostring(RawData.Suites),
+        Components = tostring(RawData.Components),
+        Trusted = tostring(RawData.Trusted),
+        SignedBy = tostring(RawData["Signed-By"]),
+        Transport = tostring(RawData._Transport),
+        URIBase = tostring(RawData._URIBase)
+    | extend SourceView = "SourcesFlattened"
+    | project
+        Timestamp,
+        Hostname,
+        SourceView,
+        OSPath,
+        Types,
+        URIs,
+        Suites,
+        Components,
+        Trusted,
+        SignedBy,
+        Transport,
+        URIBase,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianAptSources policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSources()", "IsTransactional": false, "PropagateIngestionProperties": false}, { "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Debian.AptSources/SourcesCacheFiles
+.create table LinuxDebianAptSourcesSourcesCacheFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Name: string,
+    OSPath: string,
+    URIs: string,
+    Types: string,
+    Architectures: string,
+    SourceFile: string,
+    Record: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianAptSourcesSourcesCacheFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.AptSources/SourcesCacheFiles"
+    | extend 
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Name = tostring(RawData.Name),
+        OSPath = tostring(RawData.OSPath),
+        URIs = tostring(RawData.URIs),
+        Types = tostring(RawData.Types),
+        Architectures = tostring(RawData.Architectures),
+        SourceFile = tostring(RawData.Source),
+        Record = RawData.Record
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        Ctime,
+        Atime,
+        Name,
+        OSPath,
+        URIs,
+        Types,
+        Architectures,
+        SourceFile,
+        Record,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianAptSourcesSourcesCacheFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesSourcesCacheFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Debian.Packages.kql
+// ============================================
+
+//ARTIFACT: Linux.Debian.Packages/DebPackages
+.create table LinuxDebianPackagesDebPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    Package: string,
+    Version: string,
+    State: string,
+    SelectionState: string,
+    Flag: string,
+    Architecture: string,
+    Source: string,
+    InstalledSize: string,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianPackagesDebPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.Packages/DebPackages"
+    | extend 
+        Package = tostring(RawData.Package),
+        Version = tostring(RawData.Version),
+        State = tostring(RawData.State),
+        SelectionState = tostring(RawData._SelectionState),
+        Flag = tostring(RawData._Flag),
+        Architecture = tostring(RawData.Architecture),
+        Source = tostring(RawData.Source),
+        InstalledSize = tostring(RawData.InstalledSize),
+        Description = tostring(RawData._Description)
+    | project
+        Timestamp,
+        Hostname,
+        Package,
+        Version,
+        State,
+        SelectionState,
+        Flag,
+        Architecture,
+        Source,
+        InstalledSize,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianPackagesDebPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesDebPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Debian.Packages/Snaps
+//NOTE: field names taken from the artifact source (no snapd on the test system)
+.create table LinuxDebianPackagesSnaps (
+    Timestamp: datetime,
+    Hostname: string,
+    InstalledAt: datetime,
+    Name: string,
+    Version: string,
+    Publisher: string,
+    Channel: string,
+    Status: string,
+    InstalledSize: string,
+    PackageId: string,
+    Summary: string,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianPackagesSnaps() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.Packages/Snaps"
+    | extend 
+        InstalledAt = todatetime(RawData.InstalledAt),
+        Name = tostring(RawData.Name),
+        Version = tostring(RawData.Version),
+        Publisher = tostring(RawData.Publisher),
+        Channel = tostring(RawData.Channel),
+        Status = tostring(RawData.Status),
+        InstalledSize = tostring(RawData.InstalledSize),
+        PackageId = tostring(RawData.PackageId),
+        Summary = tostring(RawData._Summary),
+        Description = tostring(RawData._Description)
+    | extend Timestamp = coalesce(InstalledAt, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        InstalledAt,
+        Name,
+        Version,
+        Publisher,
+        Channel,
+        Status,
+        InstalledSize,
+        PackageId,
+        Summary,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianPackagesSnaps policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesSnaps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Linux.Detection.AnomalousFiles.kql
 // ============================================
 
@@ -3880,6 +4391,7 @@
 //ARTIFACT: Linux.Forensics.Journal
 //DESCRIPTION: Systemd journal logs with system and event data
 //TABLE: LinuxForensicsJournal
+//NOTE: event time is System.Timestamp (0.77+), older versions System.__REALTIME_TIMESTAMP. Message: EventData.MESSAGE, source: EventData.SYSLOG_IDENTIFIER
 
 .create table LinuxForensicsJournal (
     Timestamp: datetime,
@@ -3899,7 +4411,7 @@
     | extend 
         System = RawData.System,
         EventData = RawData.EventData
-    | extend Timestamp = unixtime_microseconds_todatetime(tolong(RawData.System.__REALTIME_TIMESTAMP))
+    | extend Timestamp = coalesce(todatetime(RawData.System.Timestamp), unixtime_microseconds_todatetime(tolong(RawData.System.__REALTIME_TIMESTAMP)), Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -4842,6 +5354,155 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxProcModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Linux.Ssh.AuthorizedKeys.kql
+// ============================================
+
+//ARTIFACT: Linux.Ssh.AuthorizedKeys
+//NOTE: Options like command="..." or from="..." restrict or abuse the key - check them
+.create table LinuxSshAuthorizedKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    KeyType: string,
+    Comment: string,
+    Options: string,
+    Base64Key: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshAuthorizedKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.AuthorizedKeys"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        KeyType = tostring(RawData.keytype),
+        Comment = tostring(RawData.comment),
+        Options = tostring(RawData.options),
+        Base64Key = tostring(RawData.base64key),
+        UploadSha256 = tostring(RawData._Upload.sha256),
+        Upload = RawData._Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        KeyType,
+        Comment,
+        Options,
+        Base64Key,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshAuthorizedKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshAuthorizedKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Ssh.KnownHosts.kql
+// ============================================
+
+//ARTIFACT: Linux.Ssh.KnownHosts
+//NOTE: KnownHost = target the user connected to (RawData.Hostname, renamed: collides with the Hostname column); often hashed (|1|...)
+.create table LinuxSshKnownHosts (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Uid: string,
+    KnownHost: string,
+    KeyType: string,
+    PublicKey: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshKnownHosts() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.KnownHosts"
+    | extend 
+        User = tostring(RawData.User),
+        Uid = tostring(RawData.Uid),
+        KnownHost = tostring(RawData.Hostname),
+        KeyType = tostring(RawData.Type),
+        PublicKey = tostring(RawData.PublicKey),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Uid,
+        KnownHost,
+        KeyType,
+        PublicKey,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshKnownHosts policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshKnownHosts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Ssh.KnownHosts/HostPublicKeys
+//NOTE: own host keys - join PublicKey with LinuxSshKnownHosts to resolve hashed known_hosts entries to hosts
+.create table LinuxSshKnownHostsHostPublicKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    Fqdn: string,
+    KeyType: string,
+    PublicKey: string,
+    KeyName: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshKnownHostsHostPublicKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.KnownHosts/HostPublicKeys"
+    | extend 
+        Fqdn = tostring(RawData.Fqdn),
+        KeyType = tostring(RawData.Type),
+        PublicKey = tostring(RawData.PublicKey),
+        KeyName = tostring(RawData.KeyName),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Fqdn,
+        KeyType,
+        PublicKey,
+        KeyName,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshKnownHostsHostPublicKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshKnownHostsHostPublicKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Linux.Sys.ACPITables.kql
 // ============================================
 
@@ -5416,6 +6077,63 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLogHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Linux.Syslog.SSHLogin.kql
+// ============================================
+
+//ARTIFACT: Linux.Syslog.SSHLogin
+//NOTE: classic syslog lines have no year (TimeRaw 0000-...): EventTime takes the year of IngestionTime (previous year if that lies in the future).
+//      Classic syslog times are host-local time, ISO timestamps are converted to UTC.
+.create table LinuxSyslogSSHLogin (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Result: string,
+    AttemptedUser: string,
+    IP: string,
+    Method: string,
+    OSPath: string,
+    TimeRaw: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSyslogSSHLogin() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Syslog.SSHLogin"
+    | extend 
+        Result = tostring(RawData.Result),
+        AttemptedUser = tostring(RawData.AttemptedUser),
+        IP = tostring(RawData.IP),
+        Method = tostring(RawData.Method),
+        OSPath = tostring(RawData.OSPath),
+        TimeRaw = tostring(RawData.Time)
+    | extend EventTime = iff(TimeRaw startswith "0000-", todatetime(strcat(tostring(getyear(IngestionTime)), substring(TimeRaw, 4))), todatetime(TimeRaw))
+    | extend EventTime = iff(EventTime > IngestionTime + 1d, datetime_add('year', -1, EventTime), EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Result,
+        AttemptedUser,
+        IP,
+        Method,
+        OSPath,
+        TimeRaw,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSyslogSSHLogin policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSyslogSSHLogin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Linux.Sys.Maps.kql
 // ============================================
 
@@ -5553,6 +6271,7 @@
 // ============================================
 
 //ARTIFACT: Linux.Sys.Pslist
+//NOTE: Velociraptor 0.77+ names the field CreateTime (older: CreatedTime) - both are read
 .create table LinuxSysPslist (
     Timestamp: datetime,
     Hostname: string,
@@ -5588,10 +6307,10 @@
         HashSHA1 = tostring(RawData.Hash.SHA1),
         HashSHA256 = tostring(RawData.Hash.SHA256),
         Username = tostring(RawData.Username),
-        CreatedTime = todatetime(RawData.CreatedTime),
+        CreatedTime = coalesce(todatetime(RawData.CreateTime), todatetime(RawData.CreatedTime)),
         RSS = tolong(RawData.RSS),
         Deleted = tobool(RawData.Deleted)
-    | extend Timestamp = CreatedTime
+    | extend Timestamp = coalesce(CreatedTime, Timestamp)
     | project 
         Timestamp, 
         Hostname, 
