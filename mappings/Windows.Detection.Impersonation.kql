@@ -1,0 +1,60 @@
+//ARTIFACT: Windows.Detection.Impersonation
+//NOTE: One row per thread whose impersonation token user differs from the process owner (e.g. mimikatz token::elevate, but also legit services); no event time -> Timestamp = collection time
+.create table WindowsDetectionImpersonation (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcName: string,
+    ProcPid: long,
+    Username: string,
+    OwnerSid: string,
+    ImpersonationUsername: string,
+    ImpersonationUser: string,
+    ImpersonationIsElevated: bool,
+    TokenIsElevated: bool,
+    CommandLine: string,
+    Exe: string,
+    ImpersonationToken: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionImpersonation() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Impersonation"
+    | extend
+        ProcName = tostring(RawData.ProcName),
+        ProcPid = tolong(RawData.ProcPid),
+        Username = tostring(RawData.Username),
+        OwnerSid = tostring(RawData.OwnerSid),
+        ImpersonationUsername = tostring(RawData.ImpersonationToken.Username),
+        ImpersonationUser = tostring(RawData.ImpersonationToken.User),
+        ImpersonationIsElevated = tobool(RawData.ImpersonationToken.IsElevated),
+        TokenIsElevated = tobool(RawData.TokenIsElevated),
+        CommandLine = tostring(RawData.CommandLine),
+        Exe = tostring(RawData.Exe),
+        ImpersonationToken = RawData.ImpersonationToken
+    | project
+        Timestamp,
+        Hostname,
+        ProcName,
+        ProcPid,
+        Username,
+        OwnerSid,
+        ImpersonationUsername,
+        ImpersonationUser,
+        ImpersonationIsElevated,
+        TokenIsElevated,
+        CommandLine,
+        Exe,
+        ImpersonationToken,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionImpersonation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionImpersonation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

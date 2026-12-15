@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Sys.AppcompatShims
+//NOTE: Installed custom shim databases (persistence, T1546.011); Timestamp = DatabaseInstallTimeStamp (unix seconds, converted by the artifact from FILETIME)
+.create table WindowsSysAppcompatShims (
+    Timestamp: datetime,
+    Hostname: string,
+    Executable: string,
+    DatabasePath: string,
+    DatabaseDescription: string,
+    SdbGUID: string,
+    DatabaseType: long,
+    DatabaseInstallTime: datetime,
+    DatabaseInstallTimeStamp: real,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysAppcompatShims() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.AppcompatShims"
+    | extend
+        Executable = tostring(RawData.Executable),
+        DatabasePath = tostring(RawData.DatabasePath),
+        DatabaseDescription = tostring(RawData.DatabaseDescription),
+        SdbGUID = tostring(RawData.SdbGUID),
+        DatabaseType = tolong(RawData.DatabaseType),
+        DatabaseInstallTimeStamp = todouble(RawData.DatabaseInstallTimeStamp)
+    | extend DatabaseInstallTime = unixtime_seconds_todatetime(DatabaseInstallTimeStamp)
+    | extend Timestamp = coalesce(DatabaseInstallTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Executable,
+        DatabasePath,
+        DatabaseDescription,
+        SdbGUID,
+        DatabaseType,
+        DatabaseInstallTime,
+        DatabaseInstallTimeStamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysAppcompatShims policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysAppcompatShims()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

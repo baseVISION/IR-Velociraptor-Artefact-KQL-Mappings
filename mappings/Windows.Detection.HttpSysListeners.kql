@@ -1,0 +1,93 @@
+//ARTIFACT: Windows.Detection.HttpSysListeners/RequestQueues
+//NOTE: live netsh http show servicestate (English locale); Timestamp = collection time; Pid/Image/ProcessName = first worker of the queue
+.create table WindowsDetectionHttpSysListenersRequestQueues (
+    Timestamp: datetime,
+    Hostname: string,
+    IocUrl: bool,
+    UnexpectedOwner: bool,
+    NotInPslist: bool,
+    Queue: string,
+    ProcessName: string,
+    Pid: long,
+    Image: string,
+    Urls: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionHttpSysListenersRequestQueues() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.HttpSysListeners/RequestQueues"
+    | extend
+        IocUrl = tobool(RawData.IocUrl),
+        UnexpectedOwner = tobool(RawData.UnexpectedOwner),
+        NotInPslist = tobool(RawData.NotInPslist),
+        Queue = tostring(RawData.Queue),
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        Image = tostring(RawData.Image),
+        Urls = RawData.Urls
+    | project
+        Timestamp,
+        Hostname,
+        IocUrl,
+        UnexpectedOwner,
+        NotInPslist,
+        Queue,
+        ProcessName,
+        Pid,
+        Image,
+        Urls,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionHttpSysListenersRequestQueues policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersRequestQueues()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.HttpSysListeners/QueueHandles
+//NOTE: processes holding an HTTP.sys request queue handle (\Device\Http\ReqQueue); compare Pid with RequestQueues
+.create table WindowsDetectionHttpSysListenersQueueHandles (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    CommandLine: string,
+    HandleName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionHttpSysListenersQueueHandles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.HttpSysListeners/QueueHandles"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        HandleName = tostring(RawData.HandleName)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        CommandLine,
+        HandleName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionHttpSysListenersQueueHandles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersQueueHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

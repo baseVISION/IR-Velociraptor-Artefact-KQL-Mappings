@@ -1,0 +1,88 @@
+//ARTIFACT: DetectRaptor.Windows.Detection.Yara.LolDrivers
+//NOTE: Built-in rules are hash-only (Meta.category malicious / vulnerable driver), so YaraString/HitOffset/HitContext are usually empty; Upload only with UploadMatches; Timestamp = file Mtime
+.create table DetectRaptorWindowsDetectionYaraLolDrivers (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    OSPath: string,
+    MetaCategory: string,
+    MetaHash: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    OriginalFilename: string,
+    CompanyName: string,
+    MetaSource: string,
+    Tags: dynamic,
+    YaraString: string,
+    HitOffset: long,
+    Meta: dynamic,
+    PEInfo: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorWindowsDetectionYaraLolDrivers() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Windows.Detection.Yara.LolDrivers"
+    | extend
+        Rule = tostring(RawData.Rule),
+        OSPath = tostring(RawData.OSPath),
+        MetaCategory = tostring(RawData.Meta.category),
+        MetaHash = tostring(RawData.Meta.hash),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Atime = todatetime(RawData.Timestamps.Atime),
+        Ctime = todatetime(RawData.Timestamps.Ctime),
+        Btime = todatetime(RawData.Timestamps.Btime),
+        OriginalFilename = tostring(RawData.PEInfo.VersionInformation.OriginalFilename),
+        CompanyName = tostring(RawData.PEInfo.VersionInformation.CompanyName),
+        MetaSource = tostring(RawData.Meta.source),
+        Tags = RawData.Tags,
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Meta = RawData.Meta,
+        PEInfo = RawData.PEInfo,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        OSPath,
+        MetaCategory,
+        MetaHash,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        OriginalFilename,
+        CompanyName,
+        MetaSource,
+        Tags,
+        YaraString,
+        HitOffset,
+        Meta,
+        PEInfo,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorWindowsDetectionYaraLolDrivers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionYaraLolDrivers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

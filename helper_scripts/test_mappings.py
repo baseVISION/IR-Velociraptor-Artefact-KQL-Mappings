@@ -152,9 +152,19 @@ def artifact_routes(k):
         names = re.findall(r'Artifact\s*==\s*"([^"]+)"', body)
         for group in re.findall(r'Artifact\s+in\s*\(([^)]*)\)', body):
             names += re.findall(r'"([^"]+)"', group)
+        names += [p + "*" for p in re.findall(r'Artifact\s+startswith\s+"([^"]+)"', body)]
         for a in names:
             routes.setdefault(a, []).append(table)
     return routes
+
+
+def tables_for(routes, artifact):
+    """Tables of an artifact: exact routes plus `startswith` routes (stored as "prefix*")."""
+    tables = list(routes.get(artifact, []))
+    for key, ts in routes.items():
+        if key.endswith("*") and artifact.startswith(key[:-1]):
+            tables += [t for t in ts if t not in tables]
+    return tables
 
 
 def table_columns(k, table):
@@ -276,6 +286,8 @@ def lit(s):
 
 def cmd_fixtures(k, args):
     files = sorted(glob.glob(os.path.join(FIXTURES_DIR, "*.jsonl")))
+    if args.only:
+        files = [f for f in files if re.search(args.only, os.path.basename(f))]
     if not files:
         print(f"no fixtures in {FIXTURES_DIR}")
         return False
@@ -303,7 +315,7 @@ def cmd_fixtures(k, args):
     failed = 0
     try:
         for artifact, _, allow, where in rows:
-            tables = routes.get(artifact)
+            tables = tables_for(routes, artifact)
             if not tables:
                 failed += 1
                 print(f"  FAIL {artifact} ({where}): no mapping routes this artifact")
@@ -345,6 +357,7 @@ def main():
     p.add_argument("--drop", action="store_true", help="deploy: drop all mapped tables first")
     p.add_argument("--yes", action="store_true", help="confirm --drop")
     p.add_argument("--keep", action="store_true", help="fixtures: keep the test rows")
+    p.add_argument("--only", help="fixtures: regex on the fixture file name")
     p.add_argument("--strict", action="store_true", help="check: always-empty columns fail the run")
     p.add_argument("--json", help="check: write the report to this file")
     args = p.parse_args()

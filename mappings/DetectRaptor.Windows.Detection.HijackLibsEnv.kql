@@ -1,0 +1,46 @@
+//ARTIFACT: DetectRaptor.Windows.Detection.HijackLibsEnv
+//NOTE: Process whose SystemRoot/windir environment variable is not C:\Windows (via Windows.Detection.EnvironmentVariables); Name = process name; Timestamp = collection time
+.create table DetectRaptorWindowsDetectionHijackLibsEnv (
+    Timestamp: datetime,
+    Hostname: string,
+    Var: string,
+    Value: string,
+    Name: string,
+    Pid: long,
+    ImagePathName: string,
+    CommandLine: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorWindowsDetectionHijackLibsEnv() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Windows.Detection.HijackLibsEnv"
+    | extend
+        Var = tostring(RawData.Var),
+        Value = tostring(RawData.Value),
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        ImagePathName = tostring(RawData.ImagePathName),
+        CommandLine = tostring(RawData.CommandLine)
+    | extend Timestamp = Timestamp
+    | project
+        Timestamp,
+        Hostname,
+        Var,
+        Value,
+        Name,
+        Pid,
+        ImagePathName,
+        CommandLine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorWindowsDetectionHijackLibsEnv policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionHijackLibsEnv()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,64 @@
+//ARTIFACT: DetectRaptor.Windows.Detection.Powershell.ISEAutoSave
+//NOTE: One row per matching rule per PowerShell ISE AutoSave file; Timestamp = file Mtime
+.create table DetectRaptorWindowsDetectionPowershellISEAutoSave (
+    Timestamp: datetime,
+    Hostname: string,
+    DetectionName: string,
+    HitString: string,
+    OSPath: string,
+    DetectionID: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    DetectionRegex: string,
+    DetectionIgnoreRegex: string,
+    Content: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorWindowsDetectionPowershellISEAutoSave() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Windows.Detection.Powershell.ISEAutoSave"
+    | extend
+        DetectionName = tostring(RawData.Detection.Name),
+        HitString = tostring(RawData.Detection.HitString),
+        OSPath = tostring(RawData.FileInfo.OSPath),
+        DetectionID = tostring(RawData.Detection.ID),
+        Size = tolong(RawData.FileInfo.Size),
+        Mtime = todatetime(RawData.FileInfo.Mtime),
+        Atime = todatetime(RawData.FileInfo.Atime),
+        Ctime = todatetime(RawData.FileInfo.Ctime),
+        Btime = todatetime(RawData.FileInfo.Btime),
+        DetectionRegex = tostring(RawData.Detection.Regex),
+        DetectionIgnoreRegex = tostring(RawData.Detection.IgnoreRegex),
+        Content = tostring(RawData.Content)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DetectionName,
+        HitString,
+        OSPath,
+        DetectionID,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        DetectionRegex,
+        DetectionIgnoreRegex,
+        Content,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorWindowsDetectionPowershellISEAutoSave policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionPowershellISEAutoSave()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

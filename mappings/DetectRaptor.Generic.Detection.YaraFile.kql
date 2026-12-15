@@ -1,0 +1,91 @@
+//ARTIFACT: DetectRaptor.Generic.Detection.YaraFile
+//NOTE: YARA Forge file rules (FileYaraWindows/Linux/MacOS tool); HitContext = matched bytes (String.Data, not an upload); Upload only with UploadHits; Timestamp = file Mtime
+.create table DetectRaptorGenericDetectionYaraFile (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    OSPath: string,
+    MetaDescription: string,
+    MetaScore: int,
+    Size: long,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Tags: dynamic,
+    YaraString: string,
+    HitOffset: long,
+    HitContext: string,
+    MetaReference: string,
+    MetaAuthor: string,
+    MetaId: string,
+    MetaDate: datetime,
+    MetaModified: datetime,
+    Meta: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorGenericDetectionYaraFile() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Generic.Detection.YaraFile"
+    | extend
+        Rule = tostring(RawData.Rule),
+        OSPath = tostring(RawData.OSPath),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaScore = toint(RawData.Meta.score),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Tags = RawData.Tags,
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        HitContext = tostring(RawData.HitContext),
+        MetaReference = tostring(RawData.Meta.reference),
+        MetaAuthor = tostring(RawData.Meta.author),
+        MetaId = tostring(RawData.Meta.id),
+        MetaDate = todatetime(RawData.Meta["date"]),
+        MetaModified = todatetime(RawData.Meta["modified"]),
+        Meta = RawData.Meta,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        OSPath,
+        MetaDescription,
+        MetaScore,
+        Size,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        Tags,
+        YaraString,
+        HitOffset,
+        HitContext,
+        MetaReference,
+        MetaAuthor,
+        MetaId,
+        MetaDate,
+        MetaModified,
+        Meta,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorGenericDetectionYaraFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionYaraFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

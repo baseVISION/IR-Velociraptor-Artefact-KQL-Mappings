@@ -1,0 +1,58 @@
+//ARTIFACT: DetectRaptor.Windows.Detection.NamedPipes
+//NOTE: Type FileHandle = open pipe handle (EventTime = collection time); SysmonCreated/SysmonConnected = Sysmon EID 17/18 (EventTime = event time)
+.create table DetectRaptorWindowsDetectionNamedPipes (
+    Timestamp: datetime,
+    Hostname: string,
+    Detection: string,
+    PipeName: string,
+    ProcName: string,
+    ProcPid: long,
+    Exe: string,
+    Type: string,
+    EventTime: datetime,
+    Reference: string,
+    PipeRegex: string,
+    IgnoreExeRegex: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorWindowsDetectionNamedPipes() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Windows.Detection.NamedPipes"
+    | extend
+        Detection = tostring(RawData.Detection),
+        PipeName = tostring(RawData.PipeName),
+        ProcName = tostring(RawData.ProcName),
+        ProcPid = tolong(RawData.ProcPid),
+        Exe = tostring(RawData.Exe),
+        Type = tostring(RawData.Type),
+        EventTime = todatetime(RawData.EventTime),
+        Reference = tostring(RawData.Reference),
+        PipeRegex = tostring(RawData.Regex.PipeRegex),
+        IgnoreExeRegex = tostring(RawData.Regex.IgnoreExeRegex)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Detection,
+        PipeName,
+        ProcName,
+        ProcPid,
+        Exe,
+        Type,
+        EventTime,
+        Reference,
+        PipeRegex,
+        IgnoreExeRegex,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorWindowsDetectionNamedPipes policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionNamedPipes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

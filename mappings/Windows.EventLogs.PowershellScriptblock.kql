@@ -1,0 +1,70 @@
+//ARTIFACT: Windows.EventLogs.PowershellScriptblock
+//NOTE: Event 4104 only; Timestamp = EventTime. Long scripts are split over several events (same ScriptBlockId, "x of y" in Message). Default LogLevel=Warning returns only blocks PowerShell itself flagged as suspicious
+.create table WindowsEventLogsPowershellScriptblock (
+    Timestamp: datetime,
+    Hostname: string,
+    SecurityID: string,
+    Path: string,
+    ScriptBlockText: string,
+    ScriptBlockId: string,
+    Level: int,
+    EventID: int,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    EventRecordID: long,
+    Opcode: int,
+    Task: int,
+    Message: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsPowershellScriptblock() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.PowershellScriptblock"
+    | extend
+        SecurityID = tostring(RawData.SecurityID),
+        Path = tostring(RawData.Path),
+        ScriptBlockText = tostring(RawData.ScriptBlockText),
+        ScriptBlockId = tostring(RawData.ScriptBlockId),
+        Level = toint(RawData.Level),
+        EventID = toint(RawData.EventID),
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Opcode = toint(RawData.Opcode),
+        Task = toint(RawData.Task),
+        Message = tostring(RawData.Message),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SecurityID,
+        Path,
+        ScriptBlockText,
+        ScriptBlockId,
+        Level,
+        EventID,
+        EventTime,
+        Computer,
+        Channel,
+        EventRecordID,
+        Opcode,
+        Task,
+        Message,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsPowershellScriptblock policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsPowershellScriptblock()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,4 +1,5 @@
 //ARTIFACT: Windows.Sysinternals.Autoruns
+//NOTE: Timestamp = autorunsc -t entry time (UTC yyyyMMdd-HHmmss: registry key LastWrite or file time), else collection time
 .create table WindowsSysinternalsAutoruns (
     Timestamp: datetime,
     Hostname: string,
@@ -49,7 +50,7 @@
         PESHA1 = tostring(RawData['PESHA-1']),
         PESHA256 = tostring(RawData['PESHA-256']),
         IMP = tostring(RawData.IMP)
-    | extend Timestamp = todatetime(Time)
+    | extend Timestamp = coalesce(todatetime(Time), todatetime(strcat(substring(Time, 0, 4), '-', substring(Time, 4, 2), '-', substring(Time, 6, 2), 'T', substring(Time, 9, 2), ':', substring(Time, 11, 2), ':', substring(Time, 13, 2), 'Z')), Timestamp)
     | project 
         Timestamp, 
         Hostname, 

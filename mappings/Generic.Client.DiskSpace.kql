@@ -1,5 +1,7 @@
 //ARTIFACT: Generic.Client.DiskSpace
-.create table GenericClientDiskSpace (
+//NOTE: MountPoint/UsedSpace were added in Dec 2026 and stay at the end (.create-merge appends columns)
+//NOTE: Windows rows come from WMI (DeviceID, FreeSpace, Free%), Linux/macOS rows from df (Filesystem, Avail, Use%, Mounted) - both land in the same columns
+.create-merge table GenericClientDiskSpace (
     Timestamp: datetime,
     Hostname: string,
     DeviceID: string,
@@ -13,23 +15,27 @@
     Organization: string,
     ClientId: string,
     FlowId: string,
-    IngestionTime: datetime
+    IngestionTime: datetime,
+    MountPoint: string,
+    UsedSpace: string
 )
 
 .create-or-alter function RouteGenericClientDiskSpace() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.DiskSpace"
-    | extend 
-        DeviceID = tostring(RawData.DeviceID),
+    | extend
+        DeviceID = coalesce(tostring(RawData.DeviceID), tostring(RawData.Filesystem)),
+        MountPoint = tostring(RawData.Mounted),
         VolumeName = tostring(RawData.VolumeName),
         VolumeSerialNumber = tostring(RawData.VolumeSerialNumber),
-        FreeSpace = tostring(RawData.FreeSpace),
-        FreePercent = toint(RawData.["Free%"]),
+        FreeSpace = coalesce(tostring(RawData.FreeSpace), tostring(RawData.Avail)),
+        FreePercent = toint(coalesce(toint(RawData.["Free%"]), 100 - toint(trim_end("%", tostring(RawData.["Use%"]))))),
+        UsedSpace = tostring(RawData.Used),
         Size = tostring(RawData.Size),
         Description = tostring(RawData.Description)
-    | project 
-        Timestamp, 
-        Hostname, 
+    | project
+        Timestamp,
+        Hostname,
         DeviceID,
         VolumeName,
         VolumeSerialNumber,
@@ -39,9 +45,11 @@
         Description,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
-        IngestionTime
+        ClientId,
+        FlowId,
+        IngestionTime,
+        MountPoint,
+        UsedSpace
 }
 
 .alter table GenericClientDiskSpace policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientDiskSpace()","IsTransactional":false}]'

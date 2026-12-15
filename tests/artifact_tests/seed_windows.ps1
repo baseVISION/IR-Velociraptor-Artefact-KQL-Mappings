@@ -223,6 +223,50 @@ public static class VrTest {
     Start-Sleep 10
 }
 
+Step "detection artifacts: LOLBin process, HTTP.sys listener, hijack env, ISE autosave, network provider, shim, cert, git config" {
+    # LOLBins: long running powershell with -ExecutionPolicy Bypass (only sleeps)
+    Start-Process -WindowStyle Hidden powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "Start-Sleep 7200 # vrtestlolbin"
+    # HTTP.sys URL reservation by a PowerShell process (HttpSysListeners)
+    Start-Process -WindowStyle Hidden powershell.exe -ArgumentList "-NoProfile", "-Command", "`$l = [Net.HttpListener]::new(); `$l.Prefixes.Add('http://+:8089/vrtest/'); `$l.Start(); Start-Sleep 7200"
+    # HijackLibsEnv: process whose windir points somewhere else (process only sleeps)
+    $psi = New-Object Diagnostics.ProcessStartInfo "powershell.exe", "-NoProfile -Command Start-Sleep 7200"
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables["windir"] = "C:\ProgramData\vrtest\Windows"
+    [void][Diagnostics.Process]::Start($psi)
+    # ISE autosave file containing a web request (DetectRaptor ISEAutoSave)
+    $ise = "$env:LOCALAPPDATA\Microsoft_Corporation\Powershell_ISE.exe_StrongName_vrtest\3.0.0.0\AutoSaveFiles"
+    New-Item -ItemType Directory -Force $ise | Out-Null
+    Set-Content "$ise\1#Untitled1.ps1" "Invoke-WebRequest -Uri https://example.org/vrtest-ise -UseBasicParsing"
+    # Network provider registered but NOT in ProviderOrder -> never loaded; dummy unsigned file
+    New-Item -ItemType Directory -Force C:\ProgramData\vrtest | Out-Null
+    [IO.File]::WriteAllBytes("C:\ProgramData\vrtest\vrtestnp.dll", [byte[]](0x4D, 0x5A) + (New-Object byte[] 510))
+    $np = "HKLM:\SYSTEM\CurrentControlSet\Services\VRTestNP\NetworkProvider"
+    New-Item -Force $np | Out-Null
+    Set-ItemProperty $np ProviderPath "C:\ProgramData\vrtest\vrtestnp.dll"
+    Set-ItemProperty $np Name "vrtest network provider"
+    # Installed shim database entry without a real .sdb (AppcompatShims)
+    $guid = "{0a1b2c3d-1111-2222-3333-444455556666}"
+    $sdb = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB\$guid"
+    New-Item -Force $sdb | Out-Null
+    Set-ItemProperty $sdb DatabasePath "C:\ProgramData\vrtest\vrtest.sdb"
+    Set-ItemProperty $sdb DatabaseType 65536 -Type DWord
+    Set-ItemProperty $sdb DatabaseDescription "vrtest shim"
+    Set-ItemProperty $sdb DatabaseInstallTimeStamp ((Get-Date).ToFileTimeUtc()) -Type QWord
+    $custom = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Custom\vrtest_shim.exe"
+    New-Item -Force $custom | Out-Null
+    New-ItemProperty -Force $custom -Name "$guid.sdb" -PropertyType QWord -Value 0 | Out-Null
+    # Self-signed certificate in the machine Root store (CertificateAuthorities)
+    $cert = New-SelfSignedCertificate -Subject "CN=vrtest Root CA" -CertStoreLocation Cert:\LocalMachine\My -KeyUsage CertSign -NotAfter (Get-Date).AddDays(30)
+    $root = New-Object Security.Cryptography.X509Certificates.X509Store "Root", "LocalMachine"
+    $root.Open("ReadWrite"); $root.Add($cert); $root.Close()
+    # Git repository whose config runs a program from inside the repository (GitConfigExecution)
+    $repo = "$env:USERPROFILE\vrtest-repo\.git"
+    New-Item -ItemType Directory -Force "$repo\info" | Out-Null
+    Set-Content "$repo\config" "[core]`r`n`trepositoryformatversion = 0`r`n[filter `"vrtestltr`"]`r`n`tclean = .git/ltr"
+    Set-Content "$repo\info\attributes" "* filter=vrtestltr"
+    Set-Content "$repo\ltr" "echo vrtest"
+}
+
 Step "amcache / PCA refresh (compatibility appraiser), SRUM flush (restart DPS)" {
     schtasks /run /tn "\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser" | Out-Null
     Start-Sleep 90

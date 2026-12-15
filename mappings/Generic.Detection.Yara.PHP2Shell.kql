@@ -1,0 +1,70 @@
+//ARTIFACT: Generic.Detection.Yara.PHP2Shell
+//NOTE: one row per matching log line; the line's own time is not parsed (many log formats), FileMtime is only the last write of the log: Timestamp = collection time; Upload only with UploadHits=Y
+.create table GenericDetectionYaraPHP2Shell (
+    Timestamp: datetime,
+    Hostname: string,
+    Severity: string,
+    Rules: dynamic,
+    Stages: dynamic,
+    ClientIP: string,
+    Line: string,
+    OSPath: string,
+    LineOffset: long,
+    HitLimitReached: bool,
+    FileMtime: datetime,
+    FileSize: long,
+    Compression: string,
+    OS: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionYaraPHP2Shell() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.Yara.PHP2Shell"
+    | extend
+        Severity = tostring(RawData.Severity),
+        Rules = RawData.Rules,
+        Stages = RawData.Stages,
+        ClientIP = tostring(RawData.ClientIP),
+        Line = tostring(RawData.Line),
+        OSPath = tostring(RawData.OSPath),
+        LineOffset = tolong(RawData.LineOffset),
+        HitLimitReached = tobool(RawData.HitLimitReached),
+        FileMtime = todatetime(RawData.FileMtime),
+        FileSize = tolong(RawData.FileSize),
+        Compression = tostring(RawData.Compression),
+        OS = tostring(RawData.OS),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        Severity,
+        Rules,
+        Stages,
+        ClientIP,
+        Line,
+        OSPath,
+        LineOffset,
+        HitLimitReached,
+        FileMtime,
+        FileSize,
+        Compression,
+        OS,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionYaraPHP2Shell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraPHP2Shell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

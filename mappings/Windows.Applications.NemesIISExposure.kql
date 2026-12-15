@@ -1,0 +1,650 @@
+//ARTIFACT: Windows.Applications.NemesIISExposure/Summary
+//NOTE: one row per host (also non-IIS hosts: 'Not exposed'); current state, Timestamp = collection time
+.create table WindowsApplicationsNemesIISExposureSummary (
+    Timestamp: datetime,
+    Hostname: string,
+    Exposure: string,
+    IISInstalled: bool,
+    W3SVCState: string,
+    W3SVCStartMode: string,
+    ManagedAppPools: long,
+    ManagedApplications: long,
+    CarrierPresent: bool,
+    PrivilegedPools: dynamic,
+    KnownProducts: dynamic,
+    Bindings: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureSummary() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/Summary"
+    | extend
+        Exposure = tostring(RawData.Exposure),
+        IISInstalled = tobool(RawData.IISInstalled),
+        W3SVCState = tostring(RawData.W3SVCState),
+        W3SVCStartMode = tostring(RawData.W3SVCStartMode),
+        ManagedAppPools = tolong(RawData.ManagedAppPools),
+        ManagedApplications = tolong(RawData.ManagedApplications),
+        CarrierPresent = tobool(RawData.CarrierPresent),
+        PrivilegedPools = RawData.PrivilegedPools,
+        KnownProducts = RawData.KnownProducts,
+        Bindings = RawData.Bindings
+    | project
+        Timestamp,
+        Hostname,
+        Exposure,
+        IISInstalled,
+        W3SVCState,
+        W3SVCStartMode,
+        ManagedAppPools,
+        ManagedApplications,
+        CarrierPresent,
+        PrivilegedPools,
+        KnownProducts,
+        Bindings,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureSummary policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/AppPools
+//NOTE: from applicationHost.config; ManagedCode = pool runs .NET CLR (in scope for NemesIIS)
+.create table WindowsApplicationsNemesIISExposureAppPools (
+    Timestamp: datetime,
+    Hostname: string,
+    Pool: string,
+    ManagedCode: bool,
+    IdentityType: string,
+    UserName: string,
+    ManagedRuntimeVersion: string,
+    PipelineMode: string,
+    Enable32Bit: string,
+    Applications: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureAppPools() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/AppPools"
+    | extend
+        Pool = tostring(RawData.Pool),
+        ManagedCode = tobool(RawData.ManagedCode),
+        IdentityType = tostring(RawData.IdentityType),
+        UserName = tostring(RawData.UserName),
+        ManagedRuntimeVersion = tostring(RawData.ManagedRuntimeVersion),
+        PipelineMode = tostring(RawData.PipelineMode),
+        Enable32Bit = tostring(RawData.Enable32Bit),
+        Applications = RawData.Applications
+    | project
+        Timestamp,
+        Hostname,
+        Pool,
+        ManagedCode,
+        IdentityType,
+        UserName,
+        ManagedRuntimeVersion,
+        PipelineMode,
+        Enable32Bit,
+        Applications,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureAppPools policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureAppPools()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/Sites
+.create table WindowsApplicationsNemesIISExposureSites (
+    Timestamp: datetime,
+    Hostname: string,
+    Site: string,
+    SiteId: string,
+    AppPath: string,
+    AppPool: string,
+    IdentityType: string,
+    ManagedRuntimeVersion: string,
+    PhysicalPath: string,
+    KnownProduct: bool,
+    Bindings: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureSites() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/Sites"
+    | extend
+        Site = tostring(RawData.Site),
+        SiteId = tostring(RawData.SiteId),
+        AppPath = tostring(RawData.AppPath),
+        AppPool = tostring(RawData.AppPool),
+        IdentityType = tostring(RawData.IdentityType),
+        ManagedRuntimeVersion = tostring(RawData.ManagedRuntimeVersion),
+        PhysicalPath = tostring(RawData.PhysicalPath),
+        KnownProduct = tobool(RawData.KnownProduct),
+        Bindings = RawData.Bindings
+    | project
+        Timestamp,
+        Hostname,
+        Site,
+        SiteId,
+        AppPath,
+        AppPool,
+        IdentityType,
+        ManagedRuntimeVersion,
+        PhysicalPath,
+        KnownProduct,
+        Bindings,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureSites policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSites()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/Framework
+//NOTE: registry rows fill Version/Release, System.Web.dll rows FileVersion/FileBuildTime/NemesIISPatchState; FileBuildTime = DLL Mtime (build, not install): Timestamp = collection time
+.create table WindowsApplicationsNemesIISExposureFramework (
+    Timestamp: datetime,
+    Hostname: string,
+    NemesIISPatchState: string,
+    Source: string,
+    FileVersion: string,
+    Version: string,
+    Release: long,
+    FileBuildTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureFramework() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/Framework"
+    | extend
+        NemesIISPatchState = tostring(RawData.NemesIISPatchState),
+        Source = tostring(RawData.Source),
+        FileVersion = tostring(RawData.FileVersion),
+        Version = tostring(RawData.Version),
+        Release = tolong(RawData.Release),
+        FileBuildTime = todatetime(RawData.FileBuildTime)
+    | project
+        Timestamp,
+        Hostname,
+        NemesIISPatchState,
+        Source,
+        FileVersion,
+        Version,
+        Release,
+        FileBuildTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureFramework policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureFramework()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/Carrier
+.create table WindowsApplicationsNemesIISExposureCarrier (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    SHA256: string,
+    Size: long,
+    Mtime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureCarrier() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/Carrier"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        SHA256 = tostring(RawData.SHA256),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        SHA256,
+        Size,
+        Mtime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureCarrier policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureCarrier()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/WebConfig
+//NOTE: application root web.config only (inherited settings not resolved); Timestamp = web.config Mtime
+.create table WindowsApplicationsNemesIISExposureWebConfig (
+    Timestamp: datetime,
+    Hostname: string,
+    Site: string,
+    AppPath: string,
+    AppPool: string,
+    CVE_2026_105519: string,
+    LegacyPathHandling: string,
+    StaticMachineKey: bool,
+    FormsAuth: bool,
+    FormsLoginUrl: string,
+    RootDenyRule: bool,
+    ProtectedLocations: string,
+    HttpRuntimeTargetFramework: string,
+    CompilationTargetFramework: string,
+    LegacyPathSwitch: string,
+    TempDirectory: string,
+    Mtime: datetime,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureWebConfig() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/WebConfig"
+    | extend
+        Site = tostring(RawData.Site),
+        AppPath = tostring(RawData.AppPath),
+        AppPool = tostring(RawData.AppPool),
+        CVE_2026_105519 = tostring(RawData.CVE_2026_105519),
+        LegacyPathHandling = tostring(RawData.LegacyPathHandling),
+        StaticMachineKey = tobool(RawData.StaticMachineKey),
+        FormsAuth = tobool(RawData.FormsAuth),
+        FormsLoginUrl = tostring(RawData.FormsLoginUrl),
+        RootDenyRule = tobool(RawData.RootDenyRule),
+        ProtectedLocations = tostring(RawData.ProtectedLocations),
+        HttpRuntimeTargetFramework = tostring(RawData.HttpRuntimeTargetFramework),
+        CompilationTargetFramework = tostring(RawData.CompilationTargetFramework),
+        LegacyPathSwitch = tostring(RawData.LegacyPathSwitch),
+        TempDirectory = tostring(RawData.TempDirectory),
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Site,
+        AppPath,
+        AppPool,
+        CVE_2026_105519,
+        LegacyPathHandling,
+        StaticMachineKey,
+        FormsAuth,
+        FormsLoginUrl,
+        RootDenyRule,
+        ProtectedLocations,
+        HttpRuntimeTargetFramework,
+        CompilationTargetFramework,
+        LegacyPathSwitch,
+        TempDirectory,
+        Mtime,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureWebConfig policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureWebConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/Hotfixes
+//NOTE: Win32_QuickFixEngineering; Timestamp = InstalledOn (WMI M/d/yyyy, date only) parsed, else collection time
+.create table WindowsApplicationsNemesIISExposureHotfixes (
+    Timestamp: datetime,
+    Hostname: string,
+    HotFixID: string,
+    Description: string,
+    InstalledOn: string,
+    InstalledBy: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureHotfixes() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/Hotfixes"
+    | extend
+        HotFixID = tostring(RawData.HotFixID),
+        Description = tostring(RawData.Description),
+        InstalledOn = tostring(RawData.InstalledOn),
+        InstalledBy = tostring(RawData.InstalledBy)
+    | extend _d = extract_all(@'^(\d{1,2})/(\d{1,2})/(\d{4})', InstalledOn)[0]
+    | extend InstalledOnTime = make_datetime(toint(_d[2]), toint(_d[0]), toint(_d[1]))
+    | extend Timestamp = coalesce(InstalledOnTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        HotFixID,
+        Description,
+        InstalledOn,
+        InstalledBy,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureHotfixes policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHotfixes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/IISPatch
+//NOTE: CVE-2026-105519 OOB patch state; LastBootTime parsed from the WMI CIM datetime (yyyyMMddHHmmss.ffffff+UUU) if it is not ISO; Timestamp = collection time
+.create table WindowsApplicationsNemesIISExposureIISPatch (
+    Timestamp: datetime,
+    Hostname: string,
+    PatchState: string,
+    ProductName: string,
+    InstallationType: string,
+    OSBuild: string,
+    OSUBR: long,
+    FixedUBR: long,
+    KB: string,
+    RebootPending: bool,
+    LastBoot: string,
+    LastBootTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureIISPatch() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/IISPatch"
+    | extend
+        PatchState = tostring(RawData.PatchState),
+        ProductName = tostring(RawData.ProductName),
+        InstallationType = tostring(RawData.InstallationType),
+        OSBuild = tostring(RawData.OSBuild),
+        OSUBR = tolong(RawData.OSUBR),
+        FixedUBR = tolong(RawData.FixedUBR),
+        KB = tostring(RawData.KB),
+        RebootPending = tobool(RawData.RebootPending),
+        LastBoot = tostring(RawData.LastBoot),
+        LastBootTime = todatetime(RawData.LastBoot)
+    | extend LastBootTime = coalesce(LastBootTime, todatetime(strcat(substring(LastBoot, 0, 4), '-', substring(LastBoot, 4, 2), '-', substring(LastBoot, 6, 2), 'T', substring(LastBoot, 8, 2), ':', substring(LastBoot, 10, 2), ':', substring(LastBoot, 12, 2), 'Z')) - toint(substring(LastBoot, 21, 4)) * 1m)
+    | project
+        Timestamp,
+        Hostname,
+        PatchState,
+        ProductName,
+        InstallationType,
+        OSBuild,
+        OSUBR,
+        FixedUBR,
+        KB,
+        RebootPending,
+        LastBoot,
+        LastBootTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureIISPatch policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureIISPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/HttpSysPatch
+//NOTE: IIS2Bleed (CVE-2026-145705) patch state from OS build / UBR; Timestamp = collection time
+.create table WindowsApplicationsNemesIISExposureHttpSysPatch (
+    Timestamp: datetime,
+    Hostname: string,
+    PatchState: string,
+    ProductName: string,
+    InstallationType: string,
+    OSBuild: string,
+    OSUBR: long,
+    FixedUBR: long,
+    KB: string,
+    HttpSysVersion: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureHttpSysPatch() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/HttpSysPatch"
+    | extend
+        PatchState = tostring(RawData.PatchState),
+        ProductName = tostring(RawData.ProductName),
+        InstallationType = tostring(RawData.InstallationType),
+        OSBuild = tostring(RawData.OSBuild),
+        OSUBR = tolong(RawData.OSUBR),
+        FixedUBR = tolong(RawData.FixedUBR),
+        KB = tostring(RawData.KB),
+        HttpSysVersion = tostring(RawData.HttpSysVersion)
+    | project
+        Timestamp,
+        Hostname,
+        PatchState,
+        ProductName,
+        InstallationType,
+        OSBuild,
+        OSUBR,
+        FixedUBR,
+        KB,
+        HttpSysVersion,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureHttpSysPatch policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpSysPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/HttpProtocols
+//NOTE: HTTP.sys HTTP/2 / HTTP/3 registry values (empty = not set = OS default on)
+.create table WindowsApplicationsNemesIISExposureHttpProtocols (
+    Timestamp: datetime,
+    Hostname: string,
+    Assessment: string,
+    MitigationApplied: bool,
+    Http2: string,
+    Http3: string,
+    W3SVCState: string,
+    EnableHttp2Tls: long,
+    EnableHttp2Cleartext: long,
+    EnableHttp3: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureHttpProtocols() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/HttpProtocols"
+    | extend
+        Assessment = tostring(RawData.Assessment),
+        MitigationApplied = tobool(RawData.MitigationApplied),
+        Http2 = tostring(RawData.Http2),
+        Http3 = tostring(RawData.Http3),
+        W3SVCState = tostring(RawData.W3SVCState),
+        EnableHttp2Tls = tolong(RawData.EnableHttp2Tls),
+        EnableHttp2Cleartext = tolong(RawData.EnableHttp2Cleartext),
+        EnableHttp3 = tolong(RawData.EnableHttp3)
+    | project
+        Timestamp,
+        Hostname,
+        Assessment,
+        MitigationApplied,
+        Http2,
+        Http3,
+        W3SVCState,
+        EnableHttp2Tls,
+        EnableHttp2Cleartext,
+        EnableHttp3,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureHttpProtocols policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpProtocols()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/ShortNames
+//NOTE: IIS2Bleed web.config leak exposure per web.config; Timestamp = web.config Mtime
+.create table WindowsApplicationsNemesIISExposureShortNames (
+    Timestamp: datetime,
+    Hostname: string,
+    LeakExposure: string,
+    OSPath: string,
+    HasShortName: bool,
+    ShortName: string,
+    ExplicitMachineKey: bool,
+    ShortNamePolicy: string,
+    Size: long,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureShortNames() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/ShortNames"
+    | extend
+        LeakExposure = tostring(RawData.LeakExposure),
+        OSPath = tostring(RawData.OSPath),
+        HasShortName = tobool(RawData.HasShortName),
+        ShortName = tostring(RawData.ShortName),
+        ExplicitMachineKey = tobool(RawData.ExplicitMachineKey),
+        ShortNamePolicy = tostring(RawData.ShortNamePolicy),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LeakExposure,
+        OSPath,
+        HasShortName,
+        ShortName,
+        ExplicitMachineKey,
+        ShortNamePolicy,
+        Size,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureShortNames policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureShortNames()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.NemesIISExposure/MachineKeys
+//NOTE: key values are not collected; Timestamp = web.config Mtime
+.create table WindowsApplicationsNemesIISExposureMachineKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    ExplicitMachineKey: bool,
+    MachineKeyInSplitConfig: bool,
+    HasConnectionStrings: bool,
+    RunAllManagedModules: bool,
+    Size: long,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsNemesIISExposureMachineKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.NemesIISExposure/MachineKeys"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        ExplicitMachineKey = tobool(RawData.ExplicitMachineKey),
+        MachineKeyInSplitConfig = tobool(RawData.MachineKeyInSplitConfig),
+        HasConnectionStrings = tobool(RawData.HasConnectionStrings),
+        RunAllManagedModules = tobool(RawData.RunAllManagedModules),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        ExplicitMachineKey,
+        MachineKeyInSplitConfig,
+        HasConnectionStrings,
+        RunAllManagedModules,
+        Size,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsNemesIISExposureMachineKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureMachineKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

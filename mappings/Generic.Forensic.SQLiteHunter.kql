@@ -1125,3 +1125,1638 @@
 }
 
 .alter table GenericForensicSQLiteHunterIEOrEdgeWebCacheV01AllData policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterIEOrEdgeWebCacheV01AllData()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Downloads
+.create table GenericForensicSQLiteHunterFirefoxDownloads (
+    Timestamp: datetime,
+    Hostname: string,
+    StartTime: datetime,
+    EndTime: datetime,
+    Name: string,
+    Source: string,
+    Target: string,
+    MIMEType: string,
+    CurrentBytes: long,
+    MaxBytes: long,
+    Expiration: datetime,
+    ID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterFirefoxDownloads() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Downloads", "Generic.Forensic.SQLiteHunter/Firefox_Downloads")
+    | extend
+        StartTime = todatetime(RawData.StartTime),
+        EndTime = todatetime(RawData.EndTime),
+        Name = tostring(RawData.Name),
+        Source = tostring(RawData.Source),
+        Target = tostring(RawData.Target),
+        MIMEType = tostring(RawData.MIMEType),
+        CurrentBytes = tolong(RawData.CurrentBytes),
+        MaxBytes = tolong(RawData.MaxBytes),
+        Expiration = todatetime(RawData.Expiration),
+        ID = tolong(RawData.ID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        StartTime,
+        EndTime,
+        Name,
+        Source,
+        Target,
+        MIMEType,
+        CurrentBytes,
+        MaxBytes,
+        Expiration,
+        ID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterFirefoxDownloads policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxDownloads()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Form_History
+.create table GenericForensicSQLiteHunterFirefoxFormHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    LastUsed: datetime,
+    FirstUsed: datetime,
+    FieldName: string,
+    Value: string,
+    TimesUsed: long,
+    GUID: string,
+    ID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterFirefoxFormHistory() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Form History", "Generic.Forensic.SQLiteHunter/Firefox_Form_History")
+    | extend
+        LastUsed = todatetime(RawData.LastUsed),
+        FirstUsed = todatetime(RawData.FirstUsed),
+        FieldName = tostring(RawData.FieldName),
+        Value = tostring(RawData.Value),
+        TimesUsed = tolong(RawData.TimesUsed),
+        GUID = tostring(RawData.GUID),
+        ID = tolong(RawData.ID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastUsed, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastUsed,
+        FirstUsed,
+        FieldName,
+        Value,
+        TimesUsed,
+        GUID,
+        ID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterFirefoxFormHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxFormHistory()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Places_Bookmarks
+.create table GenericForensicSQLiteHunterFirefoxPlacesBookmarks (
+    Timestamp: datetime,
+    Hostname: string,
+    DateAdded: datetime,
+    LastModified: datetime,
+    Title: string,
+    URL: string,
+    Type: string,
+    ID: long,
+    ParentID: long,
+    Position: long,
+    ForeignKey: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterFirefoxPlacesBookmarks() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Places_Bookmarks", "Generic.Forensic.SQLiteHunter/Firefox_Places_Bookmarks")
+    | extend
+        DateAdded = todatetime(RawData.DateAdded),
+        LastModified = todatetime(RawData.LastModified),
+        Title = tostring(RawData.Title),
+        URL = tostring(RawData.URL),
+        Type = tostring(RawData.Type),
+        ID = tolong(RawData.ID),
+        ParentID = tolong(RawData.ParentID),
+        Position = tolong(RawData.Position),
+        ForeignKey = tolong(RawData.ForeignKey),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(DateAdded, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DateAdded,
+        LastModified,
+        Title,
+        URL,
+        Type,
+        ID,
+        ParentID,
+        Position,
+        ForeignKey,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterFirefoxPlacesBookmarks policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesBookmarks()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Places_Downloads
+//NOTE: one row per download annotation (Type FileURI/Filename/Metadata) - join on PlaceID
+.create table GenericForensicSQLiteHunterFirefoxPlacesDownloads (
+    Timestamp: datetime,
+    Hostname: string,
+    DateAdded: datetime,
+    LastModified: datetime,
+    URL: string,
+    Type: string,
+    Content: string,
+    PlaceID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterFirefoxPlacesDownloads() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Places_Downloads", "Generic.Forensic.SQLiteHunter/Firefox_Places_Downloads")
+    | extend
+        DateAdded = todatetime(RawData.DateAdded),
+        LastModified = todatetime(RawData.LastModified),
+        URL = tostring(RawData.URL),
+        Type = tostring(RawData.Type),
+        Content = tostring(RawData.Content),
+        PlaceID = tolong(RawData.PlaceID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(DateAdded, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DateAdded,
+        LastModified,
+        URL,
+        Type,
+        Content,
+        PlaceID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterFirefoxPlacesDownloads policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesDownloads()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Places_History_Legacy
+.create table GenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy (
+    Timestamp: datetime,
+    Hostname: string,
+    VisitDate: datetime,
+    LastVisitDate: datetime,
+    URL: string,
+    Title: string,
+    VisitType: string,
+    Typed: string,
+    Hidden: string,
+    VisitCount: long,
+    Frecency: long,
+    VisitID: long,
+    FromVisitID: long,
+    PlaceID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Places History Legacy", "Generic.Forensic.SQLiteHunter/Firefox_Places_History_Legacy")
+    | extend
+        VisitDate = todatetime(RawData.VisitDate),
+        LastVisitDate = todatetime(RawData.LastVisitDate),
+        URL = tostring(RawData.URL),
+        Title = tostring(RawData.Title),
+        VisitType = tostring(RawData.VisitType),
+        Typed = tostring(RawData.Typed),
+        Hidden = tostring(RawData.Hidden),
+        VisitCount = tolong(RawData.VisitCount),
+        Frecency = tolong(RawData.Frecency),
+        VisitID = tolong(RawData.VisitID),
+        FromVisitID = tolong(RawData.FromVisitID),
+        PlaceID = tolong(RawData.PlaceID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(VisitDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        VisitDate,
+        LastVisitDate,
+        URL,
+        Title,
+        VisitType,
+        Typed,
+        Hidden,
+        VisitCount,
+        Frecency,
+        VisitID,
+        FromVisitID,
+        PlaceID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_Navigation_History_Navigation_History
+.create table GenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    LastVisitedTime: datetime,
+    URL: string,
+    Title: string,
+    VisitCount: long,
+    ID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Edge Browser Navigation History_Navigation History", "Generic.Forensic.SQLiteHunter/Edge_Browser_Navigation_History_Navigation_History")
+    | extend
+        LastVisitedTime = todatetime(RawData.["Last Visited Time"]),
+        URL = tostring(RawData.URL),
+        Title = tostring(RawData.Title),
+        VisitCount = tolong(RawData.VisitCount),
+        ID = tolong(RawData.ID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastVisitedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastVisitedTime,
+        URL,
+        Title,
+        VisitCount,
+        ID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_History_Screenshots_Screenshots
+//NOTE: Image = upload of the page screenshot (only if Edge screenshot history is enabled); VisitTimeInt kept as string (raw WebKit time)
+.create table GenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots (
+    Timestamp: datetime,
+    Hostname: string,
+    VisitTime: datetime,
+    URL: string,
+    Title: string,
+    VisitID: long,
+    VisitTimeInt: string,
+    ImageMD5: string,
+    ImageSHA256: string,
+    Image: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Edge Browser History Screenshots_Screenshots", "Generic.Forensic.SQLiteHunter/Edge_Browser_History_Screenshots_Screenshots")
+    | extend
+        VisitTime = todatetime(RawData.VisitTime),
+        URL = tostring(RawData.URL),
+        Title = tostring(RawData.Title),
+        VisitID = tolong(RawData.VisitID),
+        VisitTimeInt = tostring(RawData.VisitTimeInt),
+        ImageMD5 = tostring(RawData.Image.md5),
+        ImageSHA256 = tostring(RawData.Image.sha256),
+        Image = RawData.Image,
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(VisitTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        VisitTime,
+        URL,
+        Title,
+        VisitID,
+        VisitTimeInt,
+        ImageMD5,
+        ImageSHA256,
+        Image,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_Collections_Collections__Items__and_Comments
+//NOTE: HTML/offline/thumbnail/entity blobs and raw_* duplicates are not mapped (size) - see RawData; Colletion/Dae typos are upstream field names
+.create table GenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments (
+    Timestamp: datetime,
+    Hostname: string,
+    Item_CreationUTC: datetime,
+    Item_ModifiedUTC: datetime,
+    Item_Title: string,
+    Item_Source: dynamic,
+    Item_Type: string,
+    Item_TextContent: string,
+    Item_FaviconUrl: string,
+    Item_Tag: string,
+    Collection_Title: string,
+    Collection_CreationUTC: datetime,
+    Collection_ModifiedUTC: datetime,
+    Collection_Position: long,
+    Collection_IsSyncable: long,
+    Collection_SuggestionUrl: string,
+    Collection_Tag: string,
+    Collection_ThumbnailUrl: string,
+    Collection_IsMarkedForDeletion: long,
+    ColletionSync_DateLastSynced: datetime,
+    CollectionSync_ServerId: string,
+    ItemSync_DaeLastSynced: datetime,
+    Comment_Text: string,
+    Comment_Properties: string,
+    collection_id: string,
+    item_id: string,
+    comment_id: string,
+    comment_parent_id: string,
+    ImageMD5: string,
+    ImageSHA256: string,
+    Image: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Edge Browser Collections_Collections, Items, and Comments", "Generic.Forensic.SQLiteHunter/Edge_Browser_Collections_Collections__Items__and_Comments")
+    | extend
+        Item_CreationUTC = todatetime(RawData.Item_CreationUTC),
+        Item_ModifiedUTC = todatetime(RawData.Item_ModifiedUTC),
+        Item_Title = tostring(RawData.Item_Title),
+        Item_Source = RawData.Item_Source,
+        Item_Type = tostring(RawData.Item_Type),
+        Item_TextContent = tostring(RawData.Item_TextContent),
+        Item_FaviconUrl = tostring(RawData.Item_FaviconUrl),
+        Item_Tag = tostring(RawData.Item_Tag),
+        Collection_Title = tostring(RawData.Collection_Title),
+        Collection_CreationUTC = todatetime(RawData.Collection_CreationUTC),
+        Collection_ModifiedUTC = todatetime(RawData.Collection_ModifiedUTC),
+        Collection_Position = tolong(RawData.Collection_Position),
+        Collection_IsSyncable = tolong(RawData.Collection_IsSyncable),
+        Collection_SuggestionUrl = tostring(RawData.Collection_SuggestionUrl),
+        Collection_Tag = tostring(RawData.Collection_Tag),
+        Collection_ThumbnailUrl = tostring(RawData.Collection_ThumbnailUrl),
+        Collection_IsMarkedForDeletion = tolong(RawData.Collection_IsMarkedForDeletion),
+        ColletionSync_DateLastSynced = todatetime(RawData.ColletionSync_DateLastSynced),
+        CollectionSync_ServerId = tostring(RawData.CollectionSync_ServerId),
+        ItemSync_DaeLastSynced = todatetime(RawData.ItemSync_DaeLastSynced),
+        Comment_Text = tostring(RawData.Comment_Text),
+        Comment_Properties = tostring(RawData.Comment_Properties),
+        collection_id = tostring(RawData.collection_id),
+        item_id = tostring(RawData.item_id),
+        comment_id = tostring(RawData.comment_id),
+        comment_parent_id = tostring(RawData.comment_parent_id),
+        ImageMD5 = tostring(RawData.Image.md5),
+        ImageSHA256 = tostring(RawData.Image.sha256),
+        Image = RawData.Image,
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(Item_CreationUTC, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Item_CreationUTC,
+        Item_ModifiedUTC,
+        Item_Title,
+        Item_Source,
+        Item_Type,
+        Item_TextContent,
+        Item_FaviconUrl,
+        Item_Tag,
+        Collection_Title,
+        Collection_CreationUTC,
+        Collection_ModifiedUTC,
+        Collection_Position,
+        Collection_IsSyncable,
+        Collection_SuggestionUrl,
+        Collection_Tag,
+        Collection_ThumbnailUrl,
+        Collection_IsMarkedForDeletion,
+        ColletionSync_DateLastSynced,
+        CollectionSync_ServerId,
+        ItemSync_DaeLastSynced,
+        Comment_Text,
+        Comment_Properties,
+        collection_id,
+        item_id,
+        comment_id,
+        comment_parent_id,
+        ImageMD5,
+        ImageSHA256,
+        Image,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_Autofill_CombinedAutofill
+//NOTE: label_value_* contain the values typed into web forms (may hold personal data)
+.create table GenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill (
+    Timestamp: datetime,
+    Hostname: string,
+    DateLastUsed: datetime,
+    domain_value: string,
+    label_value_pairs: string,
+    label_value_json: dynamic,
+    form_signature_v1: string,
+    form_signature_v2: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Edge Browser Autofill_CombinedAutofill", "Generic.Forensic.SQLiteHunter/Edge_Browser_Autofill_CombinedAutofill")
+    | extend
+        DateLastUsed = todatetime(RawData.DateLastUsed),
+        domain_value = tostring(RawData.domain_value),
+        label_value_pairs = tostring(RawData.label_value_pairs),
+        label_value_json = parse_json(tostring(RawData.label_value_json)),
+        form_signature_v1 = tostring(RawData.form_signature_v1),
+        form_signature_v2 = tostring(RawData.form_signature_v2),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(DateLastUsed, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DateLastUsed,
+        domain_value,
+        label_value_pairs,
+        label_value_json,
+        form_signature_v1,
+        form_signature_v2,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Sessions_Sessions
+//NOTE: cookie table of Chromium Sessions/Session_* files (cookie metadata, no values)
+.create table GenericForensicSQLiteHunterChromiumSessionsSessions (
+    Timestamp: datetime,
+    Hostname: string,
+    LastAccessUTC: datetime,
+    CreationUTC: datetime,
+    ExpiresUTC: datetime,
+    HostKey: string,
+    Name: string,
+    Path: string,
+    IsSecure: string,
+    IsHttpOnly: string,
+    HasExpiration: string,
+    IsPersistent: string,
+    Priority: long,
+    SourcePort: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumSessionsSessions() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Sessions_Sessions", "Generic.Forensic.SQLiteHunter/Chromium_Sessions_Sessions")
+    | extend
+        LastAccessUTC = todatetime(RawData.LastAccessUTC),
+        CreationUTC = todatetime(RawData.CreationUTC),
+        ExpiresUTC = todatetime(RawData.ExpiresUTC),
+        HostKey = tostring(RawData.HostKey),
+        Name = tostring(RawData.Name),
+        Path = tostring(RawData.Path),
+        IsSecure = tostring(RawData.IsSecure),
+        IsHttpOnly = tostring(RawData.IsHttpOnly),
+        HasExpiration = tostring(RawData.HasExpiration),
+        IsPersistent = tostring(RawData.IsPersistent),
+        Priority = tolong(RawData.Priority),
+        SourcePort = tolong(RawData.SourcePort),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastAccessUTC, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastAccessUTC,
+        CreationUTC,
+        ExpiresUTC,
+        HostKey,
+        Name,
+        Path,
+        IsSecure,
+        IsHttpOnly,
+        HasExpiration,
+        IsPersistent,
+        Priority,
+        SourcePort,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumSessionsSessions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumSessionsSessions()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Profiles
+.create table GenericForensicSQLiteHunterChromiumBrowserAutofillProfiles (
+    Timestamp: datetime,
+    Hostname: string,
+    UseDate: datetime,
+    DateModified: datetime,
+    FirstName: string,
+    MiddleName: string,
+    LastName: string,
+    EmailAddress: string,
+    PhoneNumber: string,
+    CompanyName: string,
+    StreetAddress: string,
+    City: string,
+    State: string,
+    ZipCode: string,
+    UseCount: long,
+    GUID: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserAutofillProfiles() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Autofill_Profiles", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Profiles")
+    | extend
+        UseDate = todatetime(RawData.UseDate),
+        DateModified = todatetime(RawData.DateModified),
+        FirstName = tostring(RawData.FirstName),
+        MiddleName = tostring(RawData.MiddleName),
+        LastName = tostring(RawData.LastName),
+        EmailAddress = tostring(RawData.EmailAddress),
+        PhoneNumber = tostring(RawData.PhoneNumber),
+        CompanyName = tostring(RawData.CompanyName),
+        StreetAddress = tostring(RawData.StreetAddress),
+        City = tostring(RawData.City),
+        State = tostring(RawData.State),
+        ZipCode = tostring(RawData.ZipCode),
+        UseCount = tolong(RawData.UseCount),
+        GUID = tostring(RawData.GUID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(UseDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        UseDate,
+        DateModified,
+        FirstName,
+        MiddleName,
+        LastName,
+        EmailAddress,
+        PhoneNumber,
+        CompanyName,
+        StreetAddress,
+        City,
+        State,
+        ZipCode,
+        UseCount,
+        GUID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumBrowserAutofillProfiles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserAutofillProfiles()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Masked_Credit_Cards
+//NOTE: card metadata only - LastFour/ExpMonth/ExpYear are deliberately NOT mapped (stay in RawData); no event time -> collection time
+.create table GenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards (
+    Timestamp: datetime,
+    Hostname: string,
+    NameOnCard: string,
+    CardNetwork: string,
+    BankName: string,
+    CardIssuer: string,
+    CardNickname: string,
+    InstrumentID: string,
+    ID: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Autofill_Masked Credit Cards", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Masked_Credit_Cards")
+    | extend
+        NameOnCard = tostring(RawData.NameOnCard),
+        CardNetwork = tostring(RawData.CardNetwork),
+        BankName = tostring(RawData.BankName),
+        CardIssuer = tostring(RawData.CardIssuer),
+        CardNickname = tostring(RawData.CardNickname),
+        InstrumentID = tostring(RawData.InstrumentID),
+        ID = tostring(RawData.ID),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        NameOnCard,
+        CardNetwork,
+        BankName,
+        CardIssuer,
+        CardNickname,
+        InstrumentID,
+        ID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Media_History
+.create table GenericForensicSQLiteHunterChromiumBrowserMediaHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    LastUpdated: datetime,
+    URL: string,
+    WatchTimeSeconds: long,
+    HasVideo: string,
+    HasAudio: string,
+    ID: long,
+    OriginID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserMediaHistory() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Media_History", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Media_History")
+    | extend
+        LastUpdated = todatetime(RawData.LastUpdated),
+        URL = tostring(RawData.URL),
+        WatchTimeSeconds = tolong(RawData.WatchTimeSeconds),
+        HasVideo = tostring(RawData.HasVideo),
+        HasAudio = tostring(RawData.HasAudio),
+        ID = tolong(RawData.ID),
+        OriginID = tolong(RawData.OriginID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastUpdated, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastUpdated,
+        URL,
+        WatchTimeSeconds,
+        HasVideo,
+        HasAudio,
+        ID,
+        OriginID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumBrowserMediaHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserMediaHistory()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Media_Playback_Session
+.create table GenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession (
+    Timestamp: datetime,
+    Hostname: string,
+    LastUpdated: datetime,
+    URL: string,
+    Title: string,
+    Artist: string,
+    Album: string,
+    SourceTitle: string,
+    DurationInSeconds: real,
+    PositionInSeconds: real,
+    ID: long,
+    OriginID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Media_Playback Session", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Media_Playback_Session")
+    | extend
+        LastUpdated = todatetime(RawData.LastUpdated),
+        URL = tostring(RawData.URL),
+        Title = tostring(RawData.Title),
+        Artist = tostring(RawData.Artist),
+        Album = tostring(RawData.Album),
+        SourceTitle = tostring(RawData.SourceTitle),
+        DurationInSeconds = toreal(RawData.DurationInSeconds),
+        PositionInSeconds = toreal(RawData.PositionInSeconds),
+        ID = tolong(RawData.ID),
+        OriginID = tolong(RawData.OriginID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastUpdated, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastUpdated,
+        URL,
+        Title,
+        Artist,
+        Album,
+        SourceTitle,
+        DurationInSeconds,
+        PositionInSeconds,
+        ID,
+        OriginID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Notification_Interactions
+//NOTE: upstream query reads S.notification_interactions (not the Preferences exceptions) - usually returns no rows
+.create table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions (
+    Timestamp: datetime,
+    Hostname: string,
+    LastModified: datetime,
+    URL: string,
+    DisplayCount: long,
+    ClickCount: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Notification Interactions", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Notification_Interactions")
+    | extend
+        LastModified = todatetime(RawData.LastModified),
+        URL = tostring(RawData.URL),
+        DisplayCount = tolong(RawData.DisplayCount),
+        ClickCount = tolong(RawData.ClickCount),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastModified,
+        URL,
+        DisplayCount,
+        ClickCount,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Notification_Preferences
+//NOTE: Setting Allow = site may push notifications (common malvertising/phishing persistence)
+.create table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences (
+    Timestamp: datetime,
+    Hostname: string,
+    LastModified: datetime,
+    Site: string,
+    Setting: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Notification Preferences", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Notification_Preferences")
+    | extend
+        LastModified = todatetime(RawData.LastModified),
+        Site = tostring(RawData.Site),
+        Setting = tostring(RawData.Setting),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastModified,
+        Site,
+        Setting,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Metadata_File_Metadata
+//NOTE: Timestamp = modified_date (result field Timestamp -> ModifiedDate); *_date columns are raw epoch ms
+.create table GenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata (
+    Timestamp: datetime,
+    Hostname: string,
+    ModifiedDate: datetime,
+    local_title: string,
+    mime_type: string,
+    file_size: long,
+    is_folder: long,
+    trashed: long,
+    is_owner: long,
+    starred: long,
+    subscribed: long,
+    is_tombstone: long,
+    shared_with_me_date: long,
+    viewed_by_me_date: long,
+    modified_date: long,
+    id: string,
+    stable_id: long,
+    team_drive_stable_id: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Google Drive Metadata_File Metadata", "Generic.Forensic.SQLiteHunter/Google_Drive_Metadata_File_Metadata")
+    | extend
+        ModifiedDate = todatetime(RawData.Timestamp),
+        local_title = tostring(RawData.local_title),
+        mime_type = tostring(RawData.mime_type),
+        file_size = tolong(RawData.file_size),
+        is_folder = tolong(RawData.is_folder),
+        trashed = tolong(RawData.trashed),
+        is_owner = tolong(RawData.is_owner),
+        starred = tolong(RawData.starred),
+        subscribed = tolong(RawData.subscribed),
+        is_tombstone = tolong(RawData.is_tombstone),
+        shared_with_me_date = tolong(RawData.shared_with_me_date),
+        viewed_by_me_date = tolong(RawData.viewed_by_me_date),
+        modified_date = tolong(RawData.modified_date),
+        id = tostring(RawData.id),
+        stable_id = tolong(RawData.stable_id),
+        team_drive_stable_id = tolong(RawData.team_drive_stable_id),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(ModifiedDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModifiedDate,
+        local_title,
+        mime_type,
+        file_size,
+        is_folder,
+        trashed,
+        is_owner,
+        starred,
+        subscribed,
+        is_tombstone,
+        shared_with_me_date,
+        viewed_by_me_date,
+        modified_date,
+        id,
+        stable_id,
+        team_drive_stable_id,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Metadata_Deleted_Items
+//NOTE: proto = raw protobuf of the deleted item (contains the file name); no event time -> collection time
+.create table GenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems (
+    Timestamp: datetime,
+    Hostname: string,
+    stable_id: long,
+    proto: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Google Drive Metadata_Deleted Items", "Generic.Forensic.SQLiteHunter/Google_Drive_Metadata_Deleted_Items")
+    | extend
+        stable_id = tolong(RawData.stable_id),
+        proto = tostring(RawData.proto),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        stable_id,
+        proto,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Mirrored_Files_Mirrored_Items
+//NOTE: Timestamp = local_mtime_ms (result field Timestamp -> LocalModified)
+.create table GenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems (
+    Timestamp: datetime,
+    Hostname: string,
+    LocalModified: datetime,
+    local_filename: string,
+    cloud_filename: string,
+    volume: string,
+    local_size: long,
+    cloud_size: long,
+    local_md5_checksum: string,
+    cloud_md5_checksum: string,
+    local_mtime_ms: long,
+    cloud_mtime_ms: long,
+    local_type: long,
+    cloud_type: long,
+    shared: long,
+    read_only: long,
+    is_root: long,
+    inode: long,
+    stable_id: long,
+    local_stable_id: long,
+    parent_local_stable_id: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Google Drive Mirrored Files_Mirrored Items", "Generic.Forensic.SQLiteHunter/Google_Drive_Mirrored_Files_Mirrored_Items")
+    | extend
+        LocalModified = todatetime(RawData.Timestamp),
+        local_filename = tostring(RawData.local_filename),
+        cloud_filename = tostring(RawData.cloud_filename),
+        volume = tostring(RawData.volume),
+        local_size = tolong(RawData.local_size),
+        cloud_size = tolong(RawData.cloud_size),
+        local_md5_checksum = tostring(RawData.local_md5_checksum),
+        cloud_md5_checksum = tostring(RawData.cloud_md5_checksum),
+        local_mtime_ms = tolong(RawData.local_mtime_ms),
+        cloud_mtime_ms = tolong(RawData.cloud_mtime_ms),
+        local_type = tolong(RawData.local_type),
+        cloud_type = tolong(RawData.cloud_type),
+        shared = tolong(RawData.shared),
+        read_only = tolong(RawData.read_only),
+        is_root = tolong(RawData.is_root),
+        inode = tolong(RawData.inode),
+        stable_id = tolong(RawData.stable_id),
+        local_stable_id = tolong(RawData.local_stable_id),
+        parent_local_stable_id = tolong(RawData.parent_local_stable_id),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LocalModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LocalModified,
+        local_filename,
+        cloud_filename,
+        volume,
+        local_size,
+        cloud_size,
+        local_md5_checksum,
+        cloud_md5_checksum,
+        local_mtime_ms,
+        cloud_mtime_ms,
+        local_type,
+        cloud_type,
+        shared,
+        read_only,
+        is_root,
+        inode,
+        stable_id,
+        local_stable_id,
+        parent_local_stable_id,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Mirrored_Metadata_Files_Mirrored_Metadata_Items
+//NOTE: Timestamp = modified_date (result field Timestamp -> ModifiedDate); *_date columns are raw epoch ms
+.create table GenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems (
+    Timestamp: datetime,
+    Hostname: string,
+    ModifiedDate: datetime,
+    local_title: string,
+    mime_type: string,
+    file_size: long,
+    is_folder: long,
+    trashed: long,
+    is_owner: long,
+    starred: long,
+    subscribed: long,
+    is_tombstone: long,
+    shared_with_me_date: long,
+    viewed_by_me_date: long,
+    modified_date: long,
+    id: string,
+    stable_id: long,
+    team_drive_stable_id: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Google Drive Mirrored Metadata Files_Mirrored Metadata Items", "Generic.Forensic.SQLiteHunter/Google_Drive_Mirrored_Metadata_Files_Mirrored_Metadata_Items")
+    | extend
+        ModifiedDate = todatetime(RawData.Timestamp),
+        local_title = tostring(RawData.local_title),
+        mime_type = tostring(RawData.mime_type),
+        file_size = tolong(RawData.file_size),
+        is_folder = tolong(RawData.is_folder),
+        trashed = tolong(RawData.trashed),
+        is_owner = tolong(RawData.is_owner),
+        starred = tolong(RawData.starred),
+        subscribed = tolong(RawData.subscribed),
+        is_tombstone = tolong(RawData.is_tombstone),
+        shared_with_me_date = tolong(RawData.shared_with_me_date),
+        viewed_by_me_date = tolong(RawData.viewed_by_me_date),
+        modified_date = tolong(RawData.modified_date),
+        id = tostring(RawData.id),
+        stable_id = tolong(RawData.stable_id),
+        team_drive_stable_id = tolong(RawData.team_drive_stable_id),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(ModifiedDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModifiedDate,
+        local_title,
+        mime_type,
+        file_size,
+        is_folder,
+        trashed,
+        is_owner,
+        starred,
+        subscribed,
+        is_tombstone,
+        shared_with_me_date,
+        viewed_by_me_date,
+        modified_date,
+        id,
+        stable_id,
+        team_drive_stable_id,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Sync_Roots_Sync_Folders
+//NOTE: local folders synced by Google Drive for desktop; account_token not mapped; no event time -> collection time
+.create table GenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders (
+    Timestamp: datetime,
+    Hostname: string,
+    root_path: string,
+    Title: string,
+    last_seen_absolute_path: string,
+    destination: long,
+    sync_type: long,
+    state: long,
+    is_my_drive: long,
+    media_id: string,
+    root_id: long,
+    doc_id: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Google Drive Sync Roots_Sync Folders", "Generic.Forensic.SQLiteHunter/Google_Drive_Sync_Roots_Sync_Folders")
+    | extend
+        root_path = tostring(RawData.root_path),
+        Title = tostring(RawData["title"]),
+        last_seen_absolute_path = tostring(RawData.last_seen_absolute_path),
+        destination = tolong(RawData.destination),
+        sync_type = tolong(RawData.sync_type),
+        state = tolong(RawData.state),
+        is_my_drive = tolong(RawData.is_my_drive),
+        media_id = tostring(RawData.media_id),
+        root_id = tolong(RawData.root_id),
+        doc_id = tostring(RawData.doc_id),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        root_path,
+        Title,
+        last_seen_absolute_path,
+        destination,
+        sync_type,
+        state,
+        is_my_drive,
+        media_id,
+        root_id,
+        doc_id,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Activities_Cache_Clipboard
+//NOTE: StartTime/EndTime/CreatedTime come as raw epoch seconds and are converted here; User = OSPath[1] upstream (may be 'Users'); Mtime is always empty upstream and not mapped
+.create table GenericForensicSQLiteHunterWindowsActivitiesCacheClipboard (
+    Timestamp: datetime,
+    Hostname: string,
+    StartTime: datetime,
+    EndTime: datetime,
+    CreatedTime: datetime,
+    User: string,
+    ClipboardPayload: string,
+    LastModifiedTime: datetime,
+    LastModifiedOnClient: datetime,
+    Payload: string,
+    Path: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsActivitiesCacheClipboard() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Activities Cache_Clipboard", "Generic.Forensic.SQLiteHunter/Windows_Activities_Cache_Clipboard")
+    | extend
+        StartTime = iff(gettype(RawData.StartTime) in ("long", "int", "real"), unixtime_seconds_todatetime(tolong(RawData.StartTime)), todatetime(RawData.StartTime)),
+        EndTime = iff(gettype(RawData.EndTime) in ("long", "int", "real"), unixtime_seconds_todatetime(tolong(RawData.EndTime)), todatetime(RawData.EndTime)),
+        CreatedTime = iff(gettype(RawData.CreatedTime) in ("long", "int", "real"), unixtime_seconds_todatetime(tolong(RawData.CreatedTime)), todatetime(RawData.CreatedTime)),
+        User = tostring(RawData.User),
+        ClipboardPayload = tostring(RawData.ClipboardPayload),
+        LastModifiedTime = todatetime(RawData.LastModifiedTime),
+        LastModifiedOnClient = todatetime(RawData.LastModifiedOnClient),
+        Payload = tostring(RawData.Payload),
+        Path = tostring(RawData.Path)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        StartTime,
+        EndTime,
+        CreatedTime,
+        User,
+        ClipboardPayload,
+        LastModifiedTime,
+        LastModifiedOnClient,
+        Payload,
+        Path,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsActivitiesCacheClipboard policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsActivitiesCacheClipboard()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_Gthr
+.create table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr (
+    Timestamp: datetime,
+    Hostname: string,
+    LastModified: datetime,
+    FileName: string,
+    ScopeID: long,
+    DocumentID: long,
+    SDID: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_Gthr", "Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_Gthr")
+    | extend
+        LastModified = todatetime(RawData.LastModified),
+        FileName = tostring(RawData.FileName),
+        ScopeID = tolong(RawData.ScopeID),
+        DocumentID = tolong(RawData.DocumentID),
+        SDID = tolong(RawData.SDID)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastModified,
+        FileName,
+        ScopeID,
+        DocumentID,
+        SDID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_GthrPth
+//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows; no event time -> collection time
+.create table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Scope: long,
+    Parent: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_GthrPth", "Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_GthrPth")
+    | extend
+        Name = tostring(RawData.Name),
+        Scope = tolong(RawData.Scope),
+        Parent = tolong(RawData.Parent)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Scope,
+        Parent,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_PropertyStore
+//NOTE: dynamic schema (one column per indexed property) - stable System_* fields mapped, rest in ExtraFields; upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows
+.create table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore (
+    Timestamp: datetime,
+    Hostname: string,
+    System_DateModified: datetime,
+    System_ItemPathDisplay: string,
+    System_FileOwner: string,
+    System_ItemType: string,
+    System_Size: long,
+    System_DateAccessed: datetime,
+    System_DateCreated: datetime,
+    System_Search_GatherTime: datetime,
+    System_FileAttributes: string,
+    System_Search_AutoSummary: string,
+    WorkID: long,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_PropertyStore", "Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_PropertyStore")
+    | extend
+        System_DateModified = todatetime(RawData.System_DateModified),
+        System_ItemPathDisplay = tostring(RawData.System_ItemPathDisplay),
+        System_FileOwner = tostring(RawData.System_FileOwner),
+        System_ItemType = tostring(RawData.System_ItemType),
+        System_Size = tolong(RawData.System_Size),
+        System_DateAccessed = todatetime(RawData.System_DateAccessed),
+        System_DateCreated = todatetime(RawData.System_DateCreated),
+        System_Search_GatherTime = todatetime(RawData.System_Search_GatherTime),
+        System_FileAttributes = tostring(RawData.System_FileAttributes),
+        System_Search_AutoSummary = tostring(RawData.System_Search_AutoSummary),
+        WorkID = tolong(RawData.WorkID),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["WorkID", "System_ItemPathDisplay", "System_FileOwner", "System_ItemType", "System_Size", "System_DateModified", "System_DateAccessed", "System_DateCreated", "System_Search_GatherTime", "System_FileAttributes", "System_Search_AutoSummary"]))
+    | extend Timestamp = coalesce(System_DateModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        System_DateModified,
+        System_ItemPathDisplay,
+        System_FileOwner,
+        System_ItemType,
+        System_Size,
+        System_DateAccessed,
+        System_DateCreated,
+        System_Search_GatherTime,
+        System_FileAttributes,
+        System_Search_AutoSummary,
+        WorkID,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_PropertyStore_Highlights
+//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows
+.create table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights (
+    Timestamp: datetime,
+    Hostname: string,
+    System_DateModified: datetime,
+    System_ItemPathDisplay: string,
+    System_FileOwner: string,
+    System_ItemType: string,
+    System_Size: long,
+    System_DateCreated: datetime,
+    System_Search_GatherTime: datetime,
+    System_FileAttributes: string,
+    System_Search_AutoSummary: string,
+    WorkID: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_PropertyStore_Highlights", "Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_PropertyStore_Highlights")
+    | extend
+        System_DateModified = todatetime(RawData.System_DateModified),
+        System_ItemPathDisplay = tostring(RawData.System_ItemPathDisplay),
+        System_FileOwner = tostring(RawData.System_FileOwner),
+        System_ItemType = tostring(RawData.System_ItemType),
+        System_Size = tolong(RawData.System_Size),
+        System_DateCreated = todatetime(RawData.System_DateCreated),
+        System_Search_GatherTime = todatetime(RawData.System_Search_GatherTime),
+        System_FileAttributes = tostring(RawData.System_FileAttributes),
+        System_Search_AutoSummary = tostring(RawData.System_Search_AutoSummary),
+        WorkID = tolong(RawData.WorkID)
+    | extend Timestamp = coalesce(System_DateModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        System_DateModified,
+        System_ItemPathDisplay,
+        System_FileOwner,
+        System_ItemType,
+        System_Size,
+        System_DateCreated,
+        System_Search_GatherTime,
+        System_FileAttributes,
+        System_Search_AutoSummary,
+        WorkID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_BrowsingActivity
+//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows; no event time -> collection time
+.create table GenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity (
+    Timestamp: datetime,
+    Hostname: string,
+    Activity_ContentUri: string,
+    ItemPathDisplay: string,
+    Activity_Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Search Service_BrowsingActivity", "Generic.Forensic.SQLiteHunter/Windows_Search_Service_BrowsingActivity")
+    | extend
+        Activity_ContentUri = tostring(RawData.Activity_ContentUri),
+        ItemPathDisplay = tostring(RawData.ItemPathDisplay),
+        Activity_Description = tostring(RawData.Activity_Description)
+    | project
+        Timestamp,
+        Hostname,
+        Activity_ContentUri,
+        ItemPathDisplay,
+        Activity_Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_UserActivityLogging
+//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows
+.create table GenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging (
+    Timestamp: datetime,
+    Hostname: string,
+    ActivityHistory_StartTime: datetime,
+    ActivityHistory_EndTime: datetime,
+    ActivityHistory_AppId: string,
+    System_ItemPathDisplay: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Search Service_UserActivityLogging", "Generic.Forensic.SQLiteHunter/Windows_Search_Service_UserActivityLogging")
+    | extend
+        ActivityHistory_StartTime = todatetime(RawData.ActivityHistory_StartTime),
+        ActivityHistory_EndTime = todatetime(RawData.ActivityHistory_EndTime),
+        ActivityHistory_AppId = tostring(RawData.ActivityHistory_AppId),
+        System_ItemPathDisplay = tostring(RawData.System_ItemPathDisplay)
+    | extend Timestamp = coalesce(ActivityHistory_StartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ActivityHistory_StartTime,
+        ActivityHistory_EndTime,
+        ActivityHistory_AppId,
+        System_ItemPathDisplay,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging()", "IsEnabled": "True", "IsTransactional": true}]'

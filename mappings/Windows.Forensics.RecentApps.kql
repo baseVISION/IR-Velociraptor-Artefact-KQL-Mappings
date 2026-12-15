@@ -1,0 +1,46 @@
+//ARTIFACT: Windows.Forensics.RecentApps
+//NOTE: Timestamp = LastExecution (RecentApps LastAccessedTime); key only populated on Win10 1607-1709, older data may remain on upgraded systems
+.create table WindowsForensicsRecentApps (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    AppPath: string,
+    AppId: string,
+    LaunchCount: long,
+    LastExecution: datetime,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRecentApps() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.RecentApps"
+    | extend
+        User = tostring(RawData.User),
+        AppPath = tostring(RawData.AppPath),
+        AppId = tostring(RawData.AppId),
+        LaunchCount = tolong(RawData.LaunchCount),
+        LastExecution = todatetime(RawData.LastExecution),
+        OSPath = tostring(RawData._OSPath)
+    | extend Timestamp = coalesce(LastExecution, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        AppPath,
+        AppId,
+        LaunchCount,
+        LastExecution,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRecentApps policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecentApps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

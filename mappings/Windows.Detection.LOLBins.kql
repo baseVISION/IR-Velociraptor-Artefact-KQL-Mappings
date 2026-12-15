@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Detection.LOLBins
+//NOTE: live pslist() snapshot, no process start time in the output: Timestamp = collection time; MatchedRule = the Bin regex of the LOLBinTable row that matched, RuleNote/Technique = its Note/Technique
+.create table WindowsDetectionLOLBins (
+    Timestamp: datetime,
+    Hostname: string,
+    Technique: string,
+    RuleNote: string,
+    Name: string,
+    Username: string,
+    CommandLine: string,
+    Exe: string,
+    Pid: long,
+    Ppid: long,
+    MatchedRule: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionLOLBins() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.LOLBins"
+    | extend
+        Technique = tostring(RawData.Technique),
+        RuleNote = tostring(RawData.RuleNote),
+        Name = tostring(RawData.Name),
+        Username = tostring(RawData.Username),
+        CommandLine = tostring(RawData.CommandLine),
+        Exe = tostring(RawData.Exe),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
+        MatchedRule = tostring(RawData.MatchedRule)
+    | project
+        Timestamp,
+        Hostname,
+        Technique,
+        RuleNote,
+        Name,
+        Username,
+        CommandLine,
+        Exe,
+        Pid,
+        Ppid,
+        MatchedRule,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionLOLBins policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionLOLBins()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

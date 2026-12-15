@@ -1,0 +1,179 @@
+//ARTIFACT: Windows.Sys.Drivers/SignedDrivers
+//NOTE: WMI Win32_PnPSignedDriver (PnP device drivers); no event time -> Timestamp = collection time. DriverDate parsed from the WMI CIM_DATETIME string (vendor driver date, not install time)
+.create table WindowsSysDriversSignedDrivers (
+    Timestamp: datetime,
+    Hostname: string,
+    DeviceName: string,
+    FriendlyName: string,
+    DeviceClass: string,
+    Manufacturer: string,
+    DriverProviderName: string,
+    DriverVersion: string,
+    DriverDate: datetime,
+    IsSigned: bool,
+    Signer: string,
+    InfName: string,
+    Description: string,
+    DeviceID: string,
+    HardWareID: string,
+    CompatID: string,
+    ClassGuid: string,
+    Location: string,
+    PDO: string,
+    DevLoader: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysDriversSignedDrivers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.Drivers/SignedDrivers"
+    | extend
+        DeviceName = tostring(RawData.DeviceName),
+        FriendlyName = tostring(RawData.FriendlyName),
+        DeviceClass = tostring(RawData.DeviceClass),
+        Manufacturer = tostring(RawData.Manufacturer),
+        DriverProviderName = tostring(RawData.DriverProviderName),
+        DriverVersion = tostring(RawData.DriverVersion),
+        DriverDateRaw = tostring(RawData.DriverDate),
+        IsSigned = tobool(RawData.IsSigned),
+        Signer = tostring(RawData.Signer),
+        InfName = tostring(RawData.InfName),
+        Description = tostring(RawData.Description),
+        DeviceID = tostring(RawData.DeviceID),
+        HardWareID = tostring(RawData.HardWareID),
+        CompatID = tostring(RawData.CompatID),
+        ClassGuid = tostring(RawData.ClassGuid),
+        Location = tostring(RawData.Location),
+        PDO = tostring(RawData.PDO),
+        DevLoader = tostring(RawData.DevLoader)
+    | extend DriverDate = coalesce(
+        todatetime(DriverDateRaw),
+        make_datetime(toint(substring(DriverDateRaw, 0, 4)), toint(substring(DriverDateRaw, 4, 2)), toint(substring(DriverDateRaw, 6, 2)),
+                      toint(substring(DriverDateRaw, 8, 2)), toint(substring(DriverDateRaw, 10, 2)), toint(substring(DriverDateRaw, 12, 2))))
+    | project
+        Timestamp,
+        Hostname,
+        DeviceName,
+        FriendlyName,
+        DeviceClass,
+        Manufacturer,
+        DriverProviderName,
+        DriverVersion,
+        DriverDate,
+        IsSigned,
+        Signer,
+        InfName,
+        Description,
+        DeviceID,
+        HardWareID,
+        CompatID,
+        ClassGuid,
+        Location,
+        PDO,
+        DevLoader,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysDriversSignedDrivers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysDriversSignedDrivers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Sys.Drivers/RunningDrivers
+//NOTE: WMI Win32_SystemDriver (all kernel driver services, State shows Running/Stopped) + authenticode + hashes of PathName; no event time -> Timestamp = collection time. With DISABLE_DANGEROUS_API_CALLS=Y AuthenticodeTrusted is always "Unknown"
+.create table WindowsSysDriversRunningDrivers (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DisplayName: string,
+    PathName: string,
+    State: string,
+    StartMode: string,
+    Started: bool,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubjectName: string,
+    AuthenticodeIssuerName: string,
+    AuthenticodeSerialNumber: string,
+    AuthenticodeProgramName: string,
+    AuthenticodeSigningTime: datetime,
+    ServiceType: string,
+    ErrorControl: string,
+    Description: string,
+    Status: string,
+    ExitCode: long,
+    TagId: long,
+    Authenticode: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysDriversRunningDrivers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.Drivers/RunningDrivers"
+    | extend
+        Name = tostring(RawData.Name),
+        DisplayName = tostring(RawData.DisplayName),
+        PathName = tostring(RawData.PathName),
+        State = tostring(RawData.State),
+        StartMode = tostring(RawData.StartMode),
+        Started = tobool(RawData.Started),
+        SHA256 = tostring(RawData.Hashes.SHA256),
+        SHA1 = tostring(RawData.Hashes.SHA1),
+        MD5 = tostring(RawData.Hashes.MD5),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        AuthenticodeSubjectName = tostring(RawData.Authenticode.SubjectName),
+        AuthenticodeIssuerName = tostring(RawData.Authenticode.IssuerName),
+        AuthenticodeSerialNumber = tostring(RawData.Authenticode.SerialNumber),
+        AuthenticodeProgramName = tostring(RawData.Authenticode.ProgramName),
+        AuthenticodeSigningTime = todatetime(RawData.Authenticode.Timestamp),
+        ServiceType = tostring(RawData.ServiceType),
+        ErrorControl = tostring(RawData.ErrorControl),
+        Description = tostring(RawData.Description),
+        Status = tostring(RawData.Status),
+        ExitCode = tolong(RawData.ExitCode),
+        TagId = tolong(RawData.TagId),
+        Authenticode = RawData.Authenticode
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DisplayName,
+        PathName,
+        State,
+        StartMode,
+        Started,
+        SHA256,
+        SHA1,
+        MD5,
+        AuthenticodeTrusted,
+        AuthenticodeSubjectName,
+        AuthenticodeIssuerName,
+        AuthenticodeSerialNumber,
+        AuthenticodeProgramName,
+        AuthenticodeSigningTime,
+        ServiceType,
+        ErrorControl,
+        Description,
+        Status,
+        ExitCode,
+        TagId,
+        Authenticode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysDriversRunningDrivers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysDriversRunningDrivers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

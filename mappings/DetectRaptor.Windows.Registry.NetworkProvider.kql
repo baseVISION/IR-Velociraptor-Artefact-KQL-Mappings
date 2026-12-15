@@ -1,0 +1,103 @@
+//ARTIFACT: DetectRaptor.Windows.Registry.NetworkProvider, DetectRaptor.Windows.Registry.NetworkProvider/ProviderOrder
+//NOTE: Main source lists ProviderPath DLLs that are not trusted-signed by an excluded subject (all with ShowAll); ProviderOrder only returns rows when the main source has hits; Timestamp = registry key MTime
+.create table DetectRaptorWindowsRegistryNetworkProvider (
+    Timestamp: datetime,
+    Hostname: string,
+    Provider: string,
+    DLLPath: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubjectName: string,
+    AuthenticodeIssuerName: string,
+    SHA256: string,
+    MD5: string,
+    SHA1: string,
+    MTime: datetime,
+    OSPath: string,
+    Authenticode: dynamic,
+    PEInfo: dynamic,
+    Hashes: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorWindowsRegistryNetworkProvider() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Windows.Registry.NetworkProvider"
+    | extend
+        Provider = tostring(RawData.Provider),
+        DLLPath = tostring(RawData.DLLPath),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        AuthenticodeSubjectName = tostring(RawData.Authenticode.SubjectName),
+        AuthenticodeIssuerName = tostring(RawData.Authenticode.IssuerName),
+        SHA256 = tostring(RawData.Hashes.SHA256),
+        MD5 = tostring(RawData.Hashes.MD5),
+        SHA1 = tostring(RawData.Hashes.SHA1),
+        MTime = todatetime(RawData.MTime),
+        OSPath = tostring(RawData.OSPath),
+        Authenticode = RawData.Authenticode,
+        PEInfo = RawData.PEInfo,
+        Hashes = RawData.Hashes
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Provider,
+        DLLPath,
+        AuthenticodeTrusted,
+        AuthenticodeSubjectName,
+        AuthenticodeIssuerName,
+        SHA256,
+        MD5,
+        SHA1,
+        MTime,
+        OSPath,
+        Authenticode,
+        PEInfo,
+        Hashes,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorWindowsRegistryNetworkProvider policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsRegistryNetworkProvider()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+.create table DetectRaptorWindowsRegistryNetworkProviderProviderOrder (
+    Timestamp: datetime,
+    Hostname: string,
+    ProviderOrder: string,
+    KeyPath: string,
+    MTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorWindowsRegistryNetworkProviderProviderOrder() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Windows.Registry.NetworkProvider/ProviderOrder"
+    | extend
+        ProviderOrder = tostring(RawData.ProviderOrder),
+        KeyPath = tostring(RawData.KeyPath),
+        MTime = todatetime(RawData.MTime)
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProviderOrder,
+        KeyPath,
+        MTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorWindowsRegistryNetworkProviderProviderOrder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsRegistryNetworkProviderProviderOrder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

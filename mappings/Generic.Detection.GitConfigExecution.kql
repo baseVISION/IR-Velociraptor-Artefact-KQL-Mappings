@@ -1,0 +1,55 @@
+//ARTIFACT: Generic.Detection.GitConfigExecution
+//NOTE: no file time in the output: Timestamp = collection time; YaraHits = rule name (one hit) or list of names; Uploads only with UploadArmedFiles=Y and Severity HIGH
+.create table GenericDetectionGitConfigExecution (
+    Timestamp: datetime,
+    Hostname: string,
+    Severity: string,
+    Setting: string,
+    Value: string,
+    PointsInsideRepo: bool,
+    RepoDir: string,
+    ConfigPath: string,
+    AssignedBy: dynamic,
+    YaraHits: dynamic,
+    Uploads: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionGitConfigExecution() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.GitConfigExecution"
+    | extend
+        Severity = tostring(RawData.Severity),
+        Setting = tostring(RawData.Setting),
+        Value = tostring(RawData.Value),
+        PointsInsideRepo = tobool(RawData.PointsInsideRepo),
+        RepoDir = tostring(RawData.RepoDir),
+        ConfigPath = tostring(RawData.ConfigPath),
+        AssignedBy = RawData.AssignedBy,
+        YaraHits = RawData.YaraHits,
+        Uploads = RawData.Uploads
+    | project
+        Timestamp,
+        Hostname,
+        Severity,
+        Setting,
+        Value,
+        PointsInsideRepo,
+        RepoDir,
+        ConfigPath,
+        AssignedBy,
+        YaraHits,
+        Uploads,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionGitConfigExecution policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionGitConfigExecution()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

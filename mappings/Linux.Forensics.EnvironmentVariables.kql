@@ -1,5 +1,5 @@
-//ARTIFACT: Linux.Forensics.EnvironmentVariables/LoginScriptsDetection, Linux.Forensics.EnvironmentVariables/ModifierDetection
-//DESCRIPTION: Detects environment variable modifications in login scripts
+//ARTIFACT: Linux.Forensics.EnvironmentVariables/LoginScriptsDetection, Linux.Forensics.EnvironmentVariables/ModifierDetection, Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection, Linux.Forensics.EnvironmentVariables/ScriptingDetection
+//DESCRIPTION: Login scripts, environment modifiers, network utilities and scripting languages found in shell init files (DetectionType)
 //TABLE: LinuxForensicsEnvironmentVariables
 //NOTE: LoginScriptsDetection includes Upload, ModifierDetection only has Line+OSPath
 
@@ -106,4 +106,84 @@
         IngestionTime
 }
 
-.alter table LinuxForensicsEnvironmentVariables policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesLoginScriptsDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesModifierDetection()","IsTransactional":false,"PropagateIngestionProperties":false}]'
+.create-or-alter function RouteLinuxForensicsEnvironmentVariablesNetworkUtilsDetection() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Line = tostring(RawData.Line),
+        UploadPath = "",
+        UploadSize = long(null),
+        UploadId = long(null),
+        StoredSize = long(null),
+        Sha256 = "",
+        Md5 = "",
+        UploadError = "",
+        UploadAccessor = "",
+        UploadComponents = "",
+        UploadStoredName = "",
+        DetectionType = "NetworkUtils"
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Line,
+        UploadPath,
+        UploadSize,
+        UploadId,
+        StoredSize,
+        Sha256,
+        Md5,
+        UploadError,
+        UploadAccessor,
+        UploadComponents,
+        UploadStoredName,
+        DetectionType,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.create-or-alter function RouteLinuxForensicsEnvironmentVariablesScriptingDetection() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Forensics.EnvironmentVariables/ScriptingDetection"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Line = tostring(RawData.Line),
+        UploadPath = "",
+        UploadSize = long(null),
+        UploadId = long(null),
+        StoredSize = long(null),
+        Sha256 = "",
+        Md5 = "",
+        UploadError = "",
+        UploadAccessor = "",
+        UploadComponents = "",
+        UploadStoredName = "",
+        DetectionType = "Scripting"
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Line,
+        UploadPath,
+        UploadSize,
+        UploadId,
+        StoredSize,
+        Sha256,
+        Md5,
+        UploadError,
+        UploadAccessor,
+        UploadComponents,
+        UploadStoredName,
+        DetectionType,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxForensicsEnvironmentVariables policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesLoginScriptsDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesModifierDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesNetworkUtilsDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesScriptingDetection()","IsTransactional":false,"PropagateIngestionProperties":false}]'

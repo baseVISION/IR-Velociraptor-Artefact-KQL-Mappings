@@ -16,42 +16,82 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 ## Current Parsed Artifacts
 - `BaseVISION.Linux.Sys.RpmPackages`
 - `DetectRaptor.Generic.Detection.BrowserExtensions` (⚠️ not yet validated against real sample data)
+- `DetectRaptor.Generic.Detection.YaraFile` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Generic.Detection.YaraWebshell`
+- `DetectRaptor.Linux.Detection.WebhistoryLinux` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Linux.Detection.YaraProcessLinux`
 - `DetectRaptor.Windows.Detection.Amcache`
 - `DetectRaptor.Windows.Detection.Applications`
 - `DetectRaptor.Windows.Detection.BinaryRename`
+- `DetectRaptor.Windows.Detection.Bootloaders` (⚠️ not yet validated against real sample data)
+- `DetectRaptor.Windows.Detection.ChromiumExtensionPersistence/Extensions, DetectRaptor.Windows.Detection.ChromiumExtensionPersistence/NativeMessagingHosts` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Detection.Evtx`
+- `DetectRaptor.Windows.Detection.HijackLibsEnv` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Detection.HijackLibsMFT`
+- `DetectRaptor.Windows.Detection.LolDriversMalicious` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Detection.LolRMM`
 - `DetectRaptor.Windows.Detection.MFT`
+- `DetectRaptor.Windows.Detection.NamedPipes` (⚠️ not yet validated against real sample data)
+- `DetectRaptor.Windows.Detection.Powershell.ISEAutoSave` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Detection.Powershell.PSReadline`
 - `DetectRaptor.Windows.Detection.Webhistory`
+- `DetectRaptor.Windows.Detection.Yara.LolDrivers` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Detection.YaraProcessWin`
+- `DetectRaptor.Windows.Registry.NetworkProvider, DetectRaptor.Windows.Registry.NetworkProvider/ProviderOrder` (⚠️ not yet validated against real sample data)
 - `Generic.Applications.Chrome.SessionStorage`
 - `Generic.Applications.Office.Keywords`
 - `Generic.Client.DiskSpace`
 - `Generic.Client.DiskUsage`
 - `Generic.Client.Info/WindowsInfo`
 - `Generic.Client.VQL`
+- `Generic.Detection.GitConfigExecution` (⚠️ not yet validated against real sample data)
 - `Generic.Detection.HashHunter`
+- `Generic.Detection.Yara.PHP2Shell` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/AllFiles`
+- `Generic.Forensic.SQLiteHunter/Chromium Browser Autofill_Masked Credit Cards` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Chromium Browser Autofill_Profiles` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Bookmarks`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Favicons`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser History_Visits`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Cookies_Cookies`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Extensions`
+- `Generic.Forensic.SQLiteHunter/Chromium Browser Media_History` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Chromium Browser Media_Playback Session` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Network_Predictor`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser History_Downloads`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser History_Keywords`
+- `Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Notification Interactions` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Notification Preferences` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Site Engagements`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_App Banners`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Shortcuts`
 - `Generic.Forensic.SQLiteHunter/Chromium Browser Top Sites`
+- `Generic.Forensic.SQLiteHunter/Chromium Sessions_Sessions` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Edge Browser Autofill_CombinedAutofill` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Edge Browser Collections_Collections, Items, and Comments` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Edge Browser History Screenshots_Screenshots` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Edge Browser Navigation History_Navigation History` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Firefox Cookies`
+- `Generic.Forensic.SQLiteHunter/Firefox Downloads` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Firefox Favicons`
+- `Generic.Forensic.SQLiteHunter/Firefox Form History` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Firefox Places History Legacy` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Firefox Places_Bookmarks` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Firefox Places_Downloads` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Google Drive Metadata_Deleted Items` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Google Drive Metadata_File Metadata` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Google Drive Mirrored Files_Mirrored Items` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Google Drive Mirrored Metadata Files_Mirrored Metadata Items` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Google Drive Sync Roots_Sync Folders` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_Highlights`
 - `Generic.Forensic.SQLiteHunter/Windows Activities Cache_ActivityPackageId`
+- `Generic.Forensic.SQLiteHunter/Windows Activities Cache_Clipboard` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Windows Search Service_BrowsingActivity` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_Gthr` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_GthrPth` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_PropertyStore_Highlights` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Windows Search Service_SystemIndex_PropertyStore` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.SQLiteHunter/Windows Search Service_UserActivityLogging` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Windows WPNDatabase - Notifications_Notifications`
 - `Generic.Forensic.SQLiteHunter/Firefox Places History`
 - `Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_All Data`
@@ -69,7 +109,7 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Linux.Detection.BruteForce/btmp.logs, Linux.Detection.BruteForce/wtmp.logs`
 - `Linux.Detection.IncorrectPermissions/Discrepancies`
 - `Linux.ExtractKthread/extractKthread`
-- `Linux.Forensics.EnvironmentVariables/LoginScriptsDetection, Linux.Forensics.EnvironmentVariables/ModifierDetection`
+- `Linux.Forensics.EnvironmentVariables/LoginScriptsDetection, Linux.Forensics.EnvironmentVariables/ModifierDetection, Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection, Linux.Forensics.EnvironmentVariables/ScriptingDetection`
 - `Linux.Forensics.Journal`
 - `Linux.Forensics.ProcFD/DeletedFiles, Linux.Forensics.ProcFD/DeviceFiles, Linux.Forensics.ProcFD/RegularFiles, Linux.Forensics.ProcFD/Sockets`
 - `Linux.Forensics.RecentlyUsed/Recent Entries`
@@ -116,6 +156,7 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `System.VFS.DownloadFile`
 - `System.VFS.ListDirectory/Listing`
 - `Windows.Analysis.EvidenceOfDownload`
+- `Windows.Applications.NemesIISExposure` (12 sources: Summary, AppPools, Sites, Framework, Carrier, WebConfig, Hotfixes, IISPatch, HttpSysPatch, HttpProtocols, ShortNames, MachineKeys; ⚠️ not yet validated against real sample data)
 - `Windows.Applications.SBECmd`
 - `Windows.Attack.ParentProcess`
 - `Windows.Attack.Prefetch`
@@ -123,11 +164,16 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Windows.Detection.Amcache`
 - `Windows.Detection.BinaryHunter`
 - `Windows.Detection.BinaryRename`
+- `Windows.Detection.HttpSysListeners/RequestQueues, Windows.Detection.HttpSysListeners/QueueHandles` (⚠️ not yet validated against real sample data)
+- `Windows.Detection.Impersonation` (⚠️ not yet validated against real sample data)
+- `Windows.Detection.LOLBins` (⚠️ not yet validated against real sample data)
 - `Windows.Detection.Malfind`
 - `Windows.Detection.Mutants/Handles`
+- `Windows.Detection.NemesIIS` (17 sources, all except the CompromiseLevel notebook source; ⚠️ not yet validated against real sample data)
 - `Windows.EventLogs.Evtx`
 - `Windows.EventLogs.Hayabusa/Results`
 - `Windows.EventLogs.LogonSessions`
+- `Windows.EventLogs.PowershellScriptblock` (⚠️ not yet validated against real sample data)
 - `Windows.Forensics.Amcache/InventoryApplicationFile`
 - `Windows.Forensics.Amcache/InventoryDevicePnp`
 - `Windows.Forensics.Amcache/InventoryDriverBinary`
@@ -140,6 +186,7 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Windows.Forensics.PartitionTable`
 - `Windows.Forensics.Prefetch`
 - `Windows.Forensics.RDPCache/TargetFiles`
+- `Windows.Forensics.RecentApps` (⚠️ not yet validated against real sample data)
 - `Windows.Forensics.RecycleBin`
 - `Windows.Forensics.SAM/CreateTimes`
 - `Windows.Forensics.Shellbags`
@@ -158,12 +205,17 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 - `Windows.Packs.LateralMovement/AlternateLogon`
 - `Windows.Packs.Persistence/Startup Items`
 - `Windows.Persistence.PermanentWMIEvents`
+- `Windows.Registry.AppCompatCache` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.NTUser`
 - `Windows.Registry.ScheduledTasks`
 - `Windows.Registry.Sysinternals.Eulacheck/RegistryAPI`
 - `Windows.Registry.UserAssist`
+- `Windows.Sys.AppcompatShims` (⚠️ not yet validated against real sample data)
+- `Windows.Sys.CertificateAuthorities` (⚠️ not yet validated against real sample data)
+- `Windows.Sys.Drivers/SignedDrivers, Windows.Sys.Drivers/RunningDrivers` (⚠️ not yet validated against real sample data)
 - `Windows.Sys.FirewallRules`
 - `Windows.Sys.Interfaces`
+- `Windows.Sysinternals.Autoruns.Filtered` (⚠️ not yet validated against real sample data)
 - `Windows.Sysinternals.Autoruns`
 - `Windows.Sys.StartupItems`
 - `Windows.Sys.Users`
