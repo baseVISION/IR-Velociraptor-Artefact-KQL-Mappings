@@ -18,6 +18,11 @@ on:
       only:
         description: "Regex: only collect matching artifacts (empty = all)"
         default: ""
+      os:
+        description: "Which runner(s)"
+        type: choice
+        options: [both, linux, windows]
+        default: both
 
 permissions:
   contents: read
@@ -28,17 +33,12 @@ concurrency:
 
 jobs:
   test:
+    name: test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: linux
-            runner: ubuntu-24.04
-            asset: linux-amd64
-          - os: windows
-            runner: windows-2022
-            asset: windows-amd64.exe
-    runs-on: ${{ matrix.runner }}
+        os: ${{ fromJSON((inputs.os == 'linux' || inputs.os == 'windows') && format('["{0}"]', inputs.os) || '["linux","windows"]') }}
+    runs-on: ${{ matrix.os == 'linux' && 'ubuntu-24.04' || 'windows-2022' }}
     timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
@@ -58,7 +58,7 @@ jobs:
           if [ "$VR_VERSION" = "latest" ]; then
             VR_VERSION=$(gh api repos/Velocidex/velociraptor/releases/latest -q .tag_name)
           fi
-          name="velociraptor-${VR_VERSION}-${{ matrix.asset }}.gz"
+          name="velociraptor-${VR_VERSION}-${{ matrix.os == 'linux' && 'linux-amd64' || 'windows-amd64.exe' }}.gz"
           digest=$(gh api "repos/Velocidex/velociraptor/releases/tags/${VR_VERSION}" \
                      -q ".assets[] | select(.name == \"${name}\") | .digest")
           [ -n "$digest" ] || { echo "asset $name not found"; exit 1; }
@@ -102,7 +102,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "Velociraptor $VR_VERSION on ${{ matrix.runner }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Velociraptor $VR_VERSION on ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
           [ -f "$RUNNER_TEMP/out/report.md" ] && cat "$RUNNER_TEMP/out/report.md" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload report, schema, fixtures

@@ -32,7 +32,7 @@
      "args": {"SSHGrok": "(?:%{TIMESTAMP_ISO8601:Timestamp}|%{SYSLOGTIMESTAMP:Timestamp}) (?:%{SYSLOGFACILITY} )?%{SYSLOGHOST:logsource} %{SYSLOGPROG}: %{DATA:event} %{DATA:method} for (invalid user )?%{DATA:user} from %{IPORHOST:ip} port %{NUMBER:port} ssh2(: %{GREEDYDATA:system.auth.ssh.signature})?"},
      "expect": [{"contains": "vrtest"}]},
     {"name": "Linux.Forensics.Journal", "args": {"IdentifierRegex": "vrtest|sshd|sudo"}, "expect": [{"contains": "vrtest journal marker", "requires": ["systemd"]}]},
-    {"name": "Linux.Sys.JournalCtl"},
+    {"name": "Linux.Sys.JournalCtl", "args": {"DateAfter": "2000-01-01T00:00:00Z"}, "expect": [{"contains": "vrtest journal marker", "requires": ["systemd"]}]},
     {"name": "Linux.Sys.BashHistory", "args": {"TargetGlob": "/{root,home/*,var/lib/*,opt/*,srv/*}/.*_history"}, "expect": [{"contains": "vrtest-history"}]},
     {"name": "Linux.System.BashLogout", "expect": [{"contains": "vrtest"}]},
     {"name": "Linux.Detection.AnomalousFiles", "args": {"PathsToSearch": "/home/**,/tmp/**,/var/tmp/**,/dev/shm/**"}, "expect": [{"contains": ".vrtest_hidden"}]},

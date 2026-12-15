@@ -83,7 +83,16 @@ OnCalendar=hourly
 [Install]
 WantedBy=timers.target
 EOF
-systemctl daemon-reload 2>/dev/null; systemctl enable --now vrtest.timer 2>/dev/null
+cat > /etc/systemd/system/vrtest-daemon.service <<'EOF'
+[Unit]
+Description=vrtest seed daemon
+[Service]
+ExecStart=/bin/sleep infinity
+[Install]
+WantedBy=multi-user.target
+EOF
+# Linux.Sys.Services lists only loaded units (systemctl list-units): needs a running one
+systemctl daemon-reload 2>/dev/null; systemctl enable --now vrtest.timer vrtest-daemon.service 2>/dev/null
 echo 'auth optional pam_permit.so # vrtest' > /etc/pam.d/vrtest
 
 step "files: SUID copy, capability, hidden files, hash target, weak gshadow permissions"
