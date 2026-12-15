@@ -18,12 +18,21 @@ if ($env:VRTEST_THROWAWAY -ne "1" -or -not ([Security.Principal.WindowsPrincipal
 $Root = "C:\vrtest"
 New-Item -ItemType Directory -Force -Path $Root, "$Root\app" | Out-Null
 $Manifest = @{ values = @{}; steps = @() }
-$Password = "Vrtest-Passw0rd!" + (Get-Random -Maximum 99999)
+# must not contain the user name (Windows complexity rule)
+$Password = "Qx7!" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "aZ9"
 function Step([string]$Name, [scriptblock]$Block) {
     Write-Host "== $Name"
-    $ok = $true
-    try { & $Block } catch { $ok = $false; Write-Host "   (failed: $($_.Exception.Message))" }
-    $script:Manifest.steps += @{ name = $Name; ok = $ok }
+    $ok = $true; $before = $Error.Count; $msg = ""
+    try { & $Block } catch { $ok = $false; $msg = $_.Exception.Message }
+    if ($Error.Count -gt $before) { $ok = $false; if (-not $msg) { $msg = "$($Error[0])" } }
+    if (-not $ok) { Write-Host "   (failed: $msg)" }
+    $script:Manifest.steps += @{ name = $Name; ok = $ok; error = $msg }
+}
+# Velociraptor reads NTUSER.DAT / SOFTWARE / SYSTEM raw from disk: write pending registry changes into the hive files
+Add-Type -Namespace VrTest -Name Reg -MemberDefinition '[DllImport("advapi32.dll")] public static extern int RegFlushKey(IntPtr hKey);'
+function Flush-Registry {
+    # predefined HKEYs are sign-extended 32-bit values (HKCU = (HKEY)(LONG)0x80000001)
+    foreach ($h in [int]-2147483647, [int]-2147483646, [int]-2147483645) { [void][VrTest.Reg]::RegFlushKey([IntPtr]$h) }
 }
 function Save-Manifest { $Manifest | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 "$Root\seed_manifest.json" }
 
@@ -61,7 +70,8 @@ Step "network logons: failed then successful (4625/4624 type 3)" {
 }
 
 Step "powershell: script block with suspicious text, encoded command, PSReadline history" {
-    powershell -NoProfile -Command "Write-Output 'Invoke-Mimikatz -DumpCreds vrtest (text only)'" | Out-Null
+    # Add-Type is on PowerShell's suspicious keyword list -> 4104 with level Warning (default filter of the artifact)
+    powershell -NoProfile -Command "Add-Type -TypeDefinition 'public class VrTestScriptBlock { }'; Write-Output 'vrtest-scriptblock'" | Out-Null
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("Write-Output 'vrtest-encoded-command'"))
     powershell -NoProfile -EncodedCommand $enc | Out-Null
     $h = "$env:APPDATA\Microsoft\Windows\PowerShell\PSReadLine"
@@ -109,7 +119,10 @@ Step "lateral movement patterns against localhost (service, WMI process, remote 
 }
 
 Step "files: zone identifier (7-zip.org download), ADS, timestomp, recent lnk, recycle bin" {
+    $dl = "$env:USERPROFILE\Downloads"; New-Item -ItemType Directory -Force $dl | Out-Null
     Copy-Item C:\Windows\System32\whoami.exe "$Root\vrtest_download.exe"
+    Copy-Item C:\Windows\System32\whoami.exe "$dl\vrtest_download.exe"
+    Set-Content "$dl\vrtest_download.exe" -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nReferrerUrl=https://7-zip.org/`r`nHostUrl=https://7-zip.org/a/vrtest_download.exe"
     Set-Content "$Root\vrtest_download.exe" -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nReferrerUrl=https://7-zip.org/`r`nHostUrl=https://7-zip.org/a/vrtest_download.exe"
     Set-Content "$Root\vrtest_ads.txt" "vrtest visible content"
     Set-Content "$Root\vrtest_ads.txt" -Stream "vrtest_hidden.exe" -Value ("MZ vrtest hidden stream " * 20)
@@ -150,7 +163,7 @@ Step "event log clearing (own log -> 104), shadow copy create + delete" {
     New-EventLog -LogName VRTestLog -Source vrtest -ErrorAction SilentlyContinue
     Write-EventLog -LogName VRTestLog -Source vrtest -EventId 1 -Message "vrtest event"
     Clear-EventLog -LogName VRTestLog
-    (Get-WmiObject -List Win32_ShadowCopy).Create("C:\", "ClientAccessible") | Out-Null
+    Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{ Volume = "C:\"; Context = "ClientAccessible" } | Out-Null
     vssadmin delete shadows /for=C: /quiet | Out-Null
 }
 
@@ -225,5 +238,6 @@ Step "manifest values for the collection (driver SHA1 from Amcache for the LolDr
     }
 }
 
+Flush-Registry
 Save-Manifest
 Write-Host "seed done: $((@($Manifest.steps | Where-Object { $_.ok })).Count)/$($Manifest.steps.Count) steps ok, manifest $Root\seed_manifest.json"

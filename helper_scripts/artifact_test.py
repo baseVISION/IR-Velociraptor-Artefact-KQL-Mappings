@@ -149,7 +149,13 @@ def collect_one(spec, args):
         res.update(status="timeout", duration=round(time.time() - start, 1))
         if not os.path.exists(zip_path):
             return res
-    results, logs = read_zip(zip_path)
+    try:
+        results, logs = read_zip(zip_path)
+    except (zipfile.BadZipFile, OSError) as e:  # killed by the timeout while writing the zip
+        res["errors"].append(f"unreadable zip: {e}")
+        if res["status"] == "ok":
+            res["status"] = "broken-zip"
+        return res
     res["errors"] += [l.get("message", "").strip() for l in logs
                       if l.get("level") == "ERROR" or re.search(r"\b(error|panic)\b", l.get("message", ""), re.I)
                       and not re.search(r"permission denied|no such file|not found while", l.get("message", ""), re.I)]
@@ -246,7 +252,10 @@ def cmd_collect(args):
         futs = {ex.submit(collect_one, s, args): s for s in specs}
         for f in concurrent.futures.as_completed(futs):
             s = futs[f]
-            r = f.result()
+            try:
+                r = f.result()
+            except Exception as e:  # never lose the whole report because of one artifact
+                r = {"artifact": s["name"], "status": "crash", "duration": 0, "sources": {}, "errors": [repr(e)]}
             r["expect"] = check_expectations(s, r)
             results.append((s, r))
             rows = sum(v["rows"] for v in r["sources"].values())

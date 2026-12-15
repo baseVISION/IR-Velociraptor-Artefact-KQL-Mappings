@@ -1,5 +1,5 @@
 {
-  "_readme": "Artifacts collected by helper_scripts/artifact_test.py collect --os windows after tests/artifact_tests/seed_windows.ps1. Args follow the BaseVISION hunts (QuickHunt, ExtensiveHunt, DetectRaptor, FullCollection). expect.soft = trace from a best-effort seed step (RDP, browser, Amcache refresh): reported as warning, not failure. {{seed:key}} = value from C:\\vrtest\\seed_manifest.json.",
+  "_readme": "Prefetch is disabled on Windows Server until reboot (soft). Artifacts collected by helper_scripts/artifact_test.py collect --os windows after tests/artifact_tests/seed_windows.ps1. Args follow the BaseVISION hunts (QuickHunt, ExtensiveHunt, DetectRaptor, FullCollection). expect.soft = trace from a best-effort seed step (RDP, browser, Amcache refresh): reported as warning, not failure. {{seed:key}} = value from C:\\vrtest\\seed_manifest.json.",
   "artifacts": [
     {"name": "Windows.System.Pslist", "expect": [{"contains": "vrtest-proc"}]},
     {"name": "Windows.Network.NetstatEnriched"},
@@ -33,8 +33,8 @@
     {"name": "Windows.Registry.UserAssist", "expect": [{"contains": "vrtest.exe"}]},
     {"name": "Windows.Registry.NTUser", "expect": [{"contains": "VRTest"}]},
     {"name": "Windows.Forensics.Bam", "expect": [{"contains": "vrtest", "soft": true}]},
-    {"name": "Windows.Forensics.Prefetch", "args": {"IncludeFilesAccessed": "Y"}, "expect": [{"contains": "VRTEST.EXE"}]},
-    {"name": "Windows.Timeline.Prefetch", "expect": [{"contains": "vrtest"}]},
+    {"name": "Windows.Forensics.Prefetch", "args": {"IncludeFilesAccessed": "Y"}, "expect": [{"contains": "VRTEST.EXE", "soft": true}]},
+    {"name": "Windows.Timeline.Prefetch", "expect": [{"contains": "vrtest", "soft": true}]},
     {"name": "Windows.Attack.Prefetch"},
     {"name": "Windows.Forensics.RecentApps"},
     {"name": "Windows.Registry.AppCompatCache", "expect": [{"contains": "vrtest", "soft": true}]},
@@ -64,8 +64,8 @@
     {"name": "Windows.System.WMIQuery", "args": {"WMIQuery": "SELECT Name, Caption FROM Win32_Service WHERE Name LIKE 'VRTest%'"}, "expect": [{"contains": "VRTestSvc"}]},
     {"name": "Windows.Packs.Persistence", "expect": [{"contains": "vrtest"}]},
     {"name": "Windows.Packs.LateralMovement", "expect": [{"contains": "vrtest", "soft": true}]},
-    {"name": "Windows.EventLogs.Evtx", "timeout": 1500, "expect": [{"contains": "vrtest"}, {"contains": "Invoke-Mimikatz"}]},
-    {"name": "Windows.EventLogs.PowershellScriptblock", "expect": [{"contains": "Invoke-Mimikatz"}]},
+    {"name": "Windows.EventLogs.Evtx", "timeout": 1500, "expect": [{"contains": "vrtest"}, {"contains": "vrtest-scriptblock"}]},
+    {"name": "Windows.EventLogs.PowershellScriptblock", "expect": [{"contains": "vrtest-scriptblock"}]},
     {"name": "Windows.EventLogs.Hayabusa", "timeout": 1500, "expect": [{"contains": "vrtest", "soft": true}]},
     {"name": "Windows.Hayabusa.Rules", "timeout": 1500, "expect": [{"contains": "vrtest", "soft": true}]},
     {"name": "Windows.Detection.Malfind", "args": {"ProcessRegex": "powershell"}, "expect": [{"contains": "VRTEST", "soft": true}]},

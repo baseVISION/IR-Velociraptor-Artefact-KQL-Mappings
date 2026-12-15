@@ -81,7 +81,7 @@ jobs:
 
       - name: Seed traces (Windows)
         if: matrix.os == 'windows'
-        shell: pwsh
+        shell: powershell   # Windows PowerShell 5.1: Set-WmiInstance, New-LocalUser
         run: |
           $env:VRTEST_THROWAWAY = "1"
           ./tests/artifact_tests/seed_windows.ps1 -Velociraptor $env:VR_BIN
