@@ -32,7 +32,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  lint:
+    # fast static checks: a broken seed script fails here in a minute instead of after an hour
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Linux seed (bash -n, shellcheck)
+        run: |
+          bash -n tests/artifact_tests/seed_linux.sh
+          shellcheck -S warning tests/artifact_tests/seed_linux.sh
+      - name: Windows seed (PowerShell parser, PSScriptAnalyzer with PowerShell 5.1 compatibility rules)
+        shell: pwsh
+        run: |
+          $e = $null; $t = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/tests/artifact_tests/seed_windows.ps1", [ref]$t, [ref]$e)
+          if ($e) { $e | ForEach-Object { "$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.22.0 -Scope CurrentUser -Force
+          ./tests/artifact_tests/lint.ps1
+      - name: Specs (JSON, artifact_test.py)
+        run: |
+          for f in tests/artifact_tests/*.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
+          python3 -m py_compile helper_scripts/artifact_test.py
+
   test:
+    needs: lint
     name: test (${{ matrix.os }})
     strategy:
       fail-fast: false

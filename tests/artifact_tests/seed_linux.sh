@@ -41,7 +41,7 @@ sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/ssh
 systemctl restart ssh 2>/dev/null || service ssh restart 2>/dev/null || /usr/sbin/sshd 2>/dev/null
 sleep 2
 SSHOPT="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5"
-for i in 1 2 3; do sshpass -p wrong-password ssh $SSHOPT vrtest@127.0.0.1 true 2>/dev/null; done
+for _ in 1 2 3; do sshpass -p wrong-password ssh $SSHOPT vrtest@127.0.0.1 true 2>/dev/null; done
 sshpass -p wrong-password ssh $SSHOPT vrtestnouser@127.0.0.1 true 2>/dev/null
 ssh $SSHOPT -o BatchMode=yes -i /root/vrtest_key vrtest@127.0.0.1 'echo vrtest-ssh-ok; echo "vrtest-history from ssh" >> ~/.bash_history' 2>/dev/null
 

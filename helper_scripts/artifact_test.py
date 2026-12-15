@@ -168,13 +168,13 @@ def collect_one(spec, args):
 
 
 def load_seed_manifest(path):
-    """{key: value} written by the seed script (JSON object), {} if none."""
+    """Seed manifest {"values": {...}, "steps": [{name, ok, error}]} written by the seed script, {} if none."""
     if not path or not os.path.exists(path):
         return {}
     raw = open(path, "rb").read()
     for enc in ("utf-8-sig", "utf-16"):
         try:
-            return json.loads(raw.decode(enc)).get("values", {})
+            return json.loads(raw.decode(enc))
         except (UnicodeDecodeError, ValueError):
             continue
     return {}
@@ -236,9 +236,14 @@ def fixture_rows(spec, res):
 
 def cmd_collect(args):
     plan = json.load(open(os.path.join(TESTS, f"{args.os}.json")))
-    args.seed_values = load_seed_manifest(args.seed_manifest)
-    if args.seed_values:
-        print(f"seed manifest: {len(args.seed_values)} values")
+    manifest = load_seed_manifest(args.seed_manifest)
+    args.seed_values = manifest.get("values", {})
+    args.seed_failed = [f"{st.get('name')}: {st.get('error', '')}"[:300]
+                        for st in manifest.get("steps", []) if not st.get("ok")]
+    if manifest:
+        print(f"seed manifest: {len(args.seed_values)} values, {len(args.seed_failed)} failed seed step(s)")
+        for f in args.seed_failed:
+            print("  SEED FAILED", f)
     specs = [s for s in plan["artifacts"] if not s.get("skip")]
     if args.only:
         specs = [s for s in specs if re.search(args.only, s["name"])]
@@ -327,6 +332,8 @@ def cmd_collect(args):
 
 def write_markdown(args, report, failures, warnings, known):
     lines = [f"# Artifact test report ({args.os})", ""]
+    if getattr(args, "seed_failed", None):
+        lines += ["## Failed seed steps (traces of these steps are missing)", ""] + [f"- {f}" for f in args.seed_failed] + [""]
     lines += ["## Failures", ""] + ([f"- {f}" for f in failures] or ["none"]) + [""]
     lines += ["## Warnings", ""] + ([f"- {w}" for w in warnings] or ["none"]) + [""]
     if known:
