@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.System.DomainRole
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsSystemDomainRole (
+    Timestamp: datetime,
+    Hostname: string,
+    DNSHostName: string,
+    Domain: string,
+    DomainRole: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemDomainRole() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.DomainRole"
+    | extend 
+        DNSHostName = tostring(RawData.DNSHostName),
+        Domain = tostring(RawData.Domain),
+        DomainRole = tostring(RawData.DomainRole)
+    | project
+        Timestamp,
+        Hostname,
+        DNSHostName,
+        Domain,
+        DomainRole,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemDomainRole policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemDomainRole()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

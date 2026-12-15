@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.System.Plist", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Upload"], "row": {"OSPath": "/Library/Preferences/com.apple.loginwindow.plist", "Mtime": "2026-11-28T07:30:00Z", "Content": {"lastUserName": "alice", "GuestEnabled": false}, "Upload": null}}

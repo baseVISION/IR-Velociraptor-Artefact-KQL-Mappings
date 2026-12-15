@@ -1,0 +1,34 @@
+//ARTIFACT: Windows.ETW.ViewSessions
+//NOTE: running ETW sessions (logman query -ets); Stdout only with KillMatching (logman stop output); Timestamp = collection time (no event time in output)
+.create table WindowsETWViewSessions (
+    Timestamp: datetime,
+    Hostname: string,
+    SessionName: string,
+    Stdout: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWViewSessions() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.ViewSessions"
+    | extend
+        SessionName = tostring(RawData.SessionName),
+        Stdout = tostring(RawData.Stdout)
+    | project
+        Timestamp,
+        Hostname,
+        SessionName,
+        Stdout,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWViewSessions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWViewSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

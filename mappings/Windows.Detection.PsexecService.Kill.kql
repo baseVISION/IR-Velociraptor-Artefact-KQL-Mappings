@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Detection.PsexecService.Kill
+//NOTE: Response artifact: same detection as Windows.Detection.PsexecService, then taskkill /T /F on the service PID; Stdout/Stderr = taskkill output (one row per output chunk)
+.create table WindowsDetectionPsexecServiceKill (
+    Timestamp: datetime,
+    Hostname: string,
+    ServiceName: string,
+    PathName: string,
+    ChildProcess: dynamic,
+    Stdout: string,
+    Stderr: string,
+    ServiceType: string,
+    FileSize: long,
+    Modified: datetime,
+    DetectionTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionPsexecServiceKill() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.PsexecService.Kill"
+    | extend
+        ServiceName = tostring(RawData.ServiceName),
+        PathName = tostring(RawData.PathName),
+        ChildProcess = RawData.ChildProcess,
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ServiceType = tostring(RawData.ServiceType),
+        FileSize = tolong(RawData.FileSize),
+        Modified = todatetime(RawData.Modified),
+        DetectionTime = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(DetectionTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ServiceName,
+        PathName,
+        ChildProcess,
+        Stdout,
+        Stderr,
+        ServiceType,
+        FileSize,
+        Modified,
+        DetectionTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionPsexecServiceKill policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPsexecServiceKill()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,98 @@
+//ARTIFACT: Windows.Carving.Evtx
+//NOTE: Events carved from raw disk/file chunks (may be from cleared/deleted logs); Timestamp = EventTime; ChunkInfo = chunk offset and checksum validity
+.create table WindowsCarvingEvtx (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventID: int,
+    Channel: string,
+    Provider: string,
+    Username: string,
+    UserSID: string,
+    Message: string,
+    EventData: dynamic,
+    UserData: dynamic,
+    Computer: string,
+    EventRecordID: long,
+    ChunkInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingEvtx() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.Evtx"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventID = toint(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        ChunkInfo = RawData.ChunkInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventID,
+        Channel,
+        Provider,
+        Username,
+        UserSID,
+        Message,
+        EventData,
+        UserData,
+        Computer,
+        EventRecordID,
+        ChunkInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingEvtx policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Carving.Evtx/UploadRecostruction
+//NOTE: Source name is spelled UploadRecostruction upstream; only with ReconstructFile; Timestamp = collection time (no event time in output)
+.create table WindowsCarvingEvtxUploadRecostruction (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingEvtxUploadRecostruction() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.Evtx/UploadRecostruction"
+    | extend
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingEvtxUploadRecostruction policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingEvtxUploadRecostruction()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

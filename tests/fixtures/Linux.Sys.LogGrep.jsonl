@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Sys.LogGrep", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Line": "Dec 14 09:12:44 linuxtest01 nginx[812]: 192.0.2.44 GET /malware.php 404", "OSPath": "/var/log/syslog"}}

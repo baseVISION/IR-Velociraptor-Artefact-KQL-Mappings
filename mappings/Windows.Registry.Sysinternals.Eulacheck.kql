@@ -1,4 +1,4 @@
-//ARTIFACT: Windows.Registry.Sysinternals.Eulacheck/RegistryAPI
+//ARTIFACT: Windows.Registry.Sysinternals.Eulacheck/RegistryAPI, Windows.Registry.Sysinternals.Eulacheck/RawRegistry
 .create table WindowsRegistrySysinternalsEulacheckRegistryAPI (
     Timestamp: datetime,
     Hostname: string,
@@ -16,7 +16,7 @@
 
 .create-or-alter function RouteWindowsRegistrySysinternalsEulacheckRegistryAPI() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Registry.Sysinternals.Eulacheck/RegistryAPI"
+    | where Artifact in ("Windows.Registry.Sysinternals.Eulacheck/RegistryAPI", "Windows.Registry.Sysinternals.Eulacheck/RawRegistry")
     | extend
         TimeAccepted = todatetime(RawData.TimeAccepted),
         ProgramName = tostring(RawData.ProgramName),

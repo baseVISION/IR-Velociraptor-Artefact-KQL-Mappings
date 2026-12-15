@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Debian.AptSources/Sources
-//NOTE: Sources + SourcesFlattened share one table (SourceView); Trusted "yes" = apt signature check disabled
+//NOTE: Sources + SourcesFlattened share one table (SourceView); Trusted "yes" = apt signature check disabled; Timestamp = collection time (no event time in output)
 .create table LinuxDebianAptSources (
     Timestamp: datetime,
     Hostname: string,
@@ -55,6 +55,7 @@
 }
 
 //ARTIFACT: Linux.Debian.AptSources/SourcesFlattened
+//NOTE: Timestamp = collection time (no event time in output)
 .create-or-alter function RouteLinuxDebianAptSourcesFlattened() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Debian.AptSources/SourcesFlattened"

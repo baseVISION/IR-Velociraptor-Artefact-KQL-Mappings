@@ -1,0 +1,98 @@
+//ARTIFACT: Windows.EventLogs.RPCFirewall
+//NOTE: RPC call fields only for EventID 3 (RPC Server Function Called); events 1/2 only fill ImagePath/ProcessID
+.create table WindowsEventLogsRPCFirewall (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    EventID: int,
+    Description: string,
+    Function: string,
+    ImagePath: string,
+    ProcessID: long,
+    ClientNetworkAddress: string,
+    ClientPort: int,
+    SID: string,
+    InterfaceUUID: string,
+    OpNum: int,
+    Protocol: string,
+    Endpoint: string,
+    AuthenticationLevel: string,
+    AuthenticationService: string,
+    ServerNetworkAddress: string,
+    ServerPort: int,
+    Channel: string,
+    EventRecordID: long,
+    Message: string,
+    EventDataDetails: dynamic,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRPCFirewall() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RPCFirewall"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        EventID = toint(RawData.EventID),
+        Description = tostring(RawData.Description),
+        Function = tostring(RawData.EventDataDetails.Function),
+        ImagePath = tostring(RawData.EventDataDetails.ImagePath),
+        ProcessID = tolong(RawData.EventDataDetails.ProcessID),
+        ClientNetworkAddress = tostring(RawData.EventDataDetails.ClientNetworkAddress),
+        ClientPort = toint(RawData.EventDataDetails.ClientPort),
+        SID = tostring(RawData.EventDataDetails.SID),
+        InterfaceUUID = tostring(RawData.EventDataDetails.InterfaceUUID),
+        OpNum = toint(RawData.EventDataDetails.OpNum),
+        Protocol = tostring(RawData.EventDataDetails.Protocol),
+        Endpoint = tostring(RawData.EventDataDetails.Endpoint),
+        AuthenticationLevel = tostring(RawData.EventDataDetails.AuthenticationLevel),
+        AuthenticationService = tostring(RawData.EventDataDetails.AuthenticationService),
+        ServerNetworkAddress = tostring(RawData.EventDataDetails.ServerNetworkAddress),
+        ServerPort = toint(RawData.EventDataDetails.ServerPort),
+        Channel = tostring(RawData.Channel),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        EventDataDetails = RawData.EventDataDetails,
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        EventID,
+        Description,
+        Function,
+        ImagePath,
+        ProcessID,
+        ClientNetworkAddress,
+        ClientPort,
+        SID,
+        InterfaceUUID,
+        OpNum,
+        Protocol,
+        Endpoint,
+        AuthenticationLevel,
+        AuthenticationService,
+        ServerNetworkAddress,
+        ServerPort,
+        Channel,
+        EventRecordID,
+        Message,
+        EventDataDetails,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRPCFirewall policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRPCFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

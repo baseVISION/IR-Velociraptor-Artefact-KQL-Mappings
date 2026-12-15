@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Events.ServiceCreation
+//NOTE: System 7045; result Timestamp is the raw evtx SystemTime (epoch seconds float) -> EventTime; Type renamed ServiceType
+.create table WindowsEventsServiceCreation (
+    Timestamp: datetime,
+    Hostname: string,
+    ServiceName: string,
+    ImagePath: string,
+    ServiceType: string,
+    StartType: string,
+    AccountName: string,
+    UserSID: string,
+    EventID: int,
+    EventRecordID: long,
+    EventTime: datetime,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsServiceCreation() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.ServiceCreation"
+    | extend
+        ServiceName = tostring(RawData.ServiceName),
+        ImagePath = tostring(RawData.ImagePath),
+        ServiceType = tostring(RawData.Type),
+        StartType = tostring(RawData._EventData.StartType),
+        AccountName = tostring(RawData._EventData.AccountName),
+        UserSID = tostring(RawData.UserSID),
+        EventID = toint(RawData.EventID),
+        EventRecordID = tolong(RawData._System.EventRecordID),
+        EventTime = iff(gettype(RawData.Timestamp) in ("long", "int", "real"), unixtime_seconds_todatetime(todouble(RawData.Timestamp)), todatetime(RawData.Timestamp)),
+        EventData = RawData._EventData,
+        System = RawData._System
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ServiceName,
+        ImagePath,
+        ServiceType,
+        StartType,
+        AccountName,
+        UserSID,
+        EventID,
+        EventRecordID,
+        EventTime,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsServiceCreation policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsServiceCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

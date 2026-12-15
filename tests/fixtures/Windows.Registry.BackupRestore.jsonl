@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.BackupRestore", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"ModTime": "2026-12-01T10:00:00Z", "OSPath": "HKEY_LOCAL_MACHINE\\SYSTEM\\ControlSet001\\Control\\BackupRestore\\FilesNotToSnapshot\\vrtest", "KeyName": "vrtest", "KeyValue": ["C:\\vrtest\\* /s"], "KeyType": "MULTI_SZ"}}

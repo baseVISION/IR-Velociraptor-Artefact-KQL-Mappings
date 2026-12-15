@@ -1,0 +1,34 @@
+//ARTIFACT: Exchange.Server.Enrichment.Gimphash
+//NOTE: no file time in the output: Timestamp = collection time (no event time in output)
+.create table ExchangeServerEnrichmentGimphash (
+    Timestamp: datetime,
+    Hostname: string,
+    Gimphash: string,
+    File: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteExchangeServerEnrichmentGimphash() {
+    RawVelociraptorEvents
+    | where Artifact == "Exchange.Server.Enrichment.Gimphash"
+    | extend
+        Gimphash = tostring(RawData.Gimphash),
+        File = tostring(RawData.File)
+    | project
+        Timestamp,
+        Hostname,
+        Gimphash,
+        File,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table ExchangeServerEnrichmentGimphash policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteExchangeServerEnrichmentGimphash()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

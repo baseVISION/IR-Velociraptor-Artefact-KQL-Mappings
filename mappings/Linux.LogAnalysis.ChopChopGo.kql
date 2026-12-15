@@ -1,0 +1,50 @@
+//ARTIFACT: Linux.LogAnalysis.ChopChopGo
+//NOTE: Sigma matches from ChopChopGo over syslog/journald; Timestamp = event time reported by the tool (EventTimeRaw keeps the original text)
+.create table LinuxLogAnalysisChopChopGo (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Title: string,
+    Message: string,
+    Tags: dynamic,
+    Author: string,
+    ID: string,
+    EventTimeRaw: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxLogAnalysisChopChopGo() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.LogAnalysis.ChopChopGo"
+    | extend
+        EventTime = todatetime(RawData["Timestamp"]),
+        Title = tostring(RawData["Title"]),
+        Message = tostring(RawData.Message),
+        Tags = RawData.Tags,
+        Author = tostring(RawData.Author),
+        ID = tostring(RawData["ID"]),
+        EventTimeRaw = tostring(RawData["Timestamp"])
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Title,
+        Message,
+        Tags,
+        Author,
+        ID,
+        EventTimeRaw,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxLogAnalysisChopChopGo policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxLogAnalysisChopChopGo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

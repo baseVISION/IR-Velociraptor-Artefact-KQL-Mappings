@@ -1,0 +1,46 @@
+//ARTIFACT: Windows.System.SVCHost
+//NOTE: Timestamp = collection time (no event time in output); svchost.exe whose parent is not services.exe; SVCHostCommandLine is always empty upstream (CommandLine not selected from pslist)
+.create table WindowsSystemSVCHost (
+    Timestamp: datetime,
+    Hostname: string,
+    SVCHostPid: long,
+    SVCHostPpid: long,
+    SVCHostExe: string,
+    ParentName: string,
+    ParentExe: string,
+    SVCHostCommandLine: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemSVCHost() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.SVCHost"
+    | extend 
+        SVCHostPid = tolong(RawData.SVCHostPid),
+        SVCHostPpid = tolong(RawData.SVCHostPpid),
+        SVCHostExe = tostring(RawData.SVCHostExe),
+        ParentName = tostring(RawData.ParentName),
+        ParentExe = tostring(RawData.ParentExe),
+        SVCHostCommandLine = tostring(RawData.SVCHostCommandLine)
+    | project
+        Timestamp,
+        Hostname,
+        SVCHostPid,
+        SVCHostPpid,
+        SVCHostExe,
+        ParentName,
+        ParentExe,
+        SVCHostCommandLine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemSVCHost policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemSVCHost()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

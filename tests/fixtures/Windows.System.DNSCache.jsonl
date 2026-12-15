@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.DNSCache", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"Name": "update.example.org", "Record": "203.0.113.25", "RecordType": "A", "_RecordType": 1, "TTL": 299, "QueryStatus": "Success", "_QueryStatus": 0, "SectionType": "Answer", "_SectionType": 1}}

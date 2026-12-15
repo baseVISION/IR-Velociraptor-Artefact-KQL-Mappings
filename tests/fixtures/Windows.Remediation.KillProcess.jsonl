@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Remediation.KillProcess", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["TaskKill"], "row": {"CreateTime": "2026-12-01T10:00:00Z", "ImageName": "\\Device\\HarddiskVolume3\\Windows\\System32\\calc.exe", "Pid": 4242, "MandatoryLabel": "S-1-16-8192", "ProcessTokenElevationType": "3", "TokenIsElevated": "0", "TaskKill": null}}

@@ -1,0 +1,2 @@
+{"_artifact": "Generic.Client.Stats", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Timestamp": 1796119200.2890313, "CPU": 12.34, "RSS": 105988096, "CPUPercent": 0.0099}}
+{"_artifact": "Generic.Client.Stats", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Timestamp": 1796119210.2899408, "CPU": 1.35, "RSS": 106057728, "CPUPercent": 0.001}}

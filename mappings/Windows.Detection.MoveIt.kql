@@ -1,0 +1,122 @@
+//ARTIFACT: Windows.Detection.MoveIt/Yara
+//NOTE: MOVEit webshell (aspx/App_Web dll) and IIS log YARA hits; Timestamp = file ModTime; Upload only with UploadYaraHits=Y
+.create table WindowsDetectionMoveItYara (
+    Timestamp: datetime,
+    Hostname: string,
+    ModTime: datetime,
+    OSPath: string,
+    FileName: string,
+    Rule: string,
+    YaraString: string,
+    HitOffset: long,
+    Size: long,
+    Meta: dynamic,
+    Tags: dynamic,
+    HitContext: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionMoveItYara() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.MoveIt/Yara"
+    | extend
+        ModTime = todatetime(RawData.ModTime),
+        OSPath = tostring(RawData.OSPath),
+        FileName = tostring(RawData.FileName),
+        Rule = tostring(RawData.Rule),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Size = tolong(RawData.Size),
+        Meta = RawData.Meta,
+        Tags = RawData.Tags,
+        HitContext = RawData.HitContext,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModTime,
+        OSPath,
+        FileName,
+        Rule,
+        YaraString,
+        HitOffset,
+        Size,
+        Meta,
+        Tags,
+        HitContext,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionMoveItYara policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMoveItYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.MoveIt/Evtx
+//NOTE: MOVEit event log entries with IOC IPs / IocRegex; EventData = 'Key: value' pairs parsed from the MOVEit message (+ User); Timestamp = EventTime; the artifact's FullPath column is always empty (EvtxHunter returns OSPath) and is not mapped
+.create table WindowsDetectionMoveItEvtx (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventID: long,
+    Message: string,
+    User: string,
+    Computer: string,
+    Channel: string,
+    Provider: string,
+    EventRecordID: long,
+    EventData: dynamic,
+    RawEventData: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionMoveItEvtx() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.MoveIt/Evtx"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventID = tolong(RawData.EventID),
+        Message = tostring(RawData.Message),
+        User = tostring(RawData.EventData.User),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventData = RawData.EventData,
+        RawEventData = tostring(RawData["_RawData"])
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventID,
+        Message,
+        User,
+        Computer,
+        Channel,
+        Provider,
+        EventRecordID,
+        EventData,
+        RawEventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionMoveItEvtx policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMoveItEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

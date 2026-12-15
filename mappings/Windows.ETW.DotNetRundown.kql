@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.ETW.DotNetRundown
+//NOTE: CLR rundown (loaded .NET assemblies/modules per process, e.g. EventID 153/155); Timestamp = ETW System.TimeStamp
+.create table WindowsETWDotNetRundown (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: int,
+    ProcessName: string,
+    ProcessPath: string,
+    CommandLine: string,
+    Username: string,
+    ProcessID: long,
+    EventData: dynamic,
+    EventTime: datetime,
+    ProviderGUID: string,
+    System: dynamic,
+    ProcessDetails: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWDotNetRundown() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.DotNetRundown"
+    | extend
+        EventID = toint(RawData.EventID),
+        ProcessName = tostring(RawData.ProcessName),
+        ProcessPath = tostring(RawData.ProcessPath),
+        CommandLine = tostring(RawData.ProcessDetails.Data.CommandLine),
+        Username = tostring(RawData.ProcessDetails.Data.Username),
+        ProcessID = tolong(RawData.ProcessID),
+        EventData = RawData.EventData,
+        EventTime = todatetime(RawData.System.TimeStamp),
+        ProviderGUID = tostring(RawData.ProviderGUID),
+        System = RawData.System,
+        ProcessDetails = RawData.ProcessDetails
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        ProcessName,
+        ProcessPath,
+        CommandLine,
+        Username,
+        ProcessID,
+        EventData,
+        EventTime,
+        ProviderGUID,
+        System,
+        ProcessDetails,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWDotNetRundown policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDotNetRundown()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

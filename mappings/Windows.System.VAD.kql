@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.System.VAD
+//NOTE: Timestamp = ProcessCreateTime (sections have no own time); YaraRule/YaraHit/HitContext only with SuspiciousContent, SectionDump only with UploadSection
+.create table WindowsSystemVAD (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Name: string,
+    MappingName: string,
+    Protection: string,
+    ProtectionMsg: string,
+    State: string,
+    Type: string,
+    AddressRange: string,
+    SectionSize: long,
+    YaraRule: string,
+    YaraHit: dynamic,
+    HitContext: dynamic,
+    SectionDump: dynamic,
+    ProcessChain: dynamic,
+    ProcessCreateTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemVAD() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.VAD"
+    | extend 
+        Pid = tolong(RawData.Pid),
+        Name = tostring(RawData.Name),
+        MappingName = tostring(RawData.MappingName),
+        Protection = tostring(RawData.Protection),
+        ProtectionMsg = tostring(RawData.ProtectionMsg),
+        State = tostring(RawData.State),
+        Type = tostring(RawData["Type"]),
+        AddressRange = tostring(RawData.AddressRange),
+        SectionSize = tolong(RawData.SectionSize),
+        YaraRule = tostring(RawData.YaraHit.Rule),
+        YaraHit = RawData.YaraHit,
+        HitContext = RawData.HitContext,
+        SectionDump = RawData.SectionDump,
+        ProcessChain = RawData.ProcessChain,
+        ProcessCreateTime = todatetime(RawData.ProcessCreateTime)
+    | extend Timestamp = coalesce(ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Name,
+        MappingName,
+        Protection,
+        ProtectionMsg,
+        State,
+        Type,
+        AddressRange,
+        SectionSize,
+        YaraRule,
+        YaraHit,
+        HitContext,
+        SectionDump,
+        ProcessChain,
+        ProcessCreateTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemVAD policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

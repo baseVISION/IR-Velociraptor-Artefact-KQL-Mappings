@@ -1,0 +1,65 @@
+//ARTIFACT: MacOS.Applications.Firefox.History
+//NOTE: One row per visit; Timestamp = visit_time (UTC); last_visit_date converted from PRTime microseconds
+.create table MacOSApplicationsFirefoxHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    visited_url: string,
+    Title: string,
+    visit_time: datetime,
+    visit_count: long,
+    typed: long,
+    last_visit_date: datetime,
+    description: string,
+    frecency: long,
+    rev_host: string,
+    preview_image_url: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsFirefoxHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Firefox.History"
+    | extend 
+        User = tostring(RawData.User),
+        visited_url = tostring(RawData.visited_url),
+        Title = tostring(RawData["title"]),
+        visit_time = todatetime(RawData.visit_time),
+        visit_count = tolong(RawData.visit_count),
+        typed = tolong(RawData.typed),
+        last_visit_date = unixtime_microseconds_todatetime(tolong(RawData.last_visit_date)),
+        description = tostring(RawData.description),
+        frecency = tolong(RawData.frecency),
+        rev_host = tostring(RawData.rev_host),
+        preview_image_url = tostring(RawData.preview_image_url),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(visit_time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        visited_url,
+        Title,
+        visit_time,
+        visit_count,
+        typed,
+        last_visit_date,
+        description,
+        frecency,
+        rev_host,
+        preview_image_url,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsFirefoxHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsFirefoxHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,43 @@
+//ARTIFACT: Windows.Utils.DefenderExclusion/InitialExclusions
+//NOTE: Defender exclusions (MSFT_MpPreference *Exclusion* properties) when the monitor starts, before Velociraptor adds its own; ExtraFields = other matched properties (e.g. AttackSurfaceReductionOnlyExclusions, DisableAutoExclusions). ApplyExclusion source not mapped (one row per minute with an expression as column name, no content); Timestamp = collection time (no event time in output)
+.create table WindowsUtilsDefenderExclusionInitialExclusions (
+    Timestamp: datetime,
+    Hostname: string,
+    ExclusionPath: dynamic,
+    ExclusionProcess: dynamic,
+    ExclusionExtension: dynamic,
+    ExclusionIpAddress: dynamic,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsUtilsDefenderExclusionInitialExclusions() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Utils.DefenderExclusion/InitialExclusions"
+    | extend 
+        ExclusionPath = RawData.ExclusionPath,
+        ExclusionProcess = RawData.ExclusionProcess,
+        ExclusionExtension = RawData.ExclusionExtension,
+        ExclusionIpAddress = RawData.ExclusionIpAddress,
+        ExtraFields = bag_remove_keys(RawData, dynamic(["ExclusionPath", "ExclusionProcess", "ExclusionExtension", "ExclusionIpAddress"]))
+    | project
+        Timestamp,
+        Hostname,
+        ExclusionPath,
+        ExclusionProcess,
+        ExclusionExtension,
+        ExclusionIpAddress,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsUtilsDefenderExclusionInitialExclusions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsUtilsDefenderExclusionInitialExclusions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

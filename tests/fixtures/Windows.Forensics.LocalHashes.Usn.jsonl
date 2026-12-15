@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Forensics.LocalHashes.Usn", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"OSPath": "C:\\Users\\alice\\vrtest.txt", "Hash": "d41d8cd98f00b204e9800998ecf8427e", "Size": 0, "Time": 1796119200}}

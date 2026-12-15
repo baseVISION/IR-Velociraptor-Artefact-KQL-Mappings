@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.Detection.ISOMount
+//NOTE: VHDMP-Operational mount events (1,2,12,22,23) of user iso/vhd/img files; Timestamp = EventTime; the artifact's FullPath column is always empty (EvtxHunter returns OSPath) and is not mapped
+.create table WindowsDetectionISOMount (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Filename: string,
+    Username: string,
+    EventID: long,
+    Computer: string,
+    Channel: string,
+    EventRecordID: long,
+    Message: string,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionISOMount() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ISOMount"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Filename = tostring(RawData.Filename),
+        Username = tostring(RawData.Username),
+        EventID = tolong(RawData.EventID),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Filename,
+        Username,
+        EventID,
+        Computer,
+        Channel,
+        EventRecordID,
+        Message,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionISOMount policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionISOMount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

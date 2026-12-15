@@ -1,0 +1,122 @@
+//ARTIFACT: MacOS.Sys.Automator/Actions
+//NOTE: Timestamp = Mtime of the action Info.plist (source emits no path, see Upload/Content); Upload only with UploadActions
+.create table MacOSSysAutomatorActions (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    BundleIdentifier: string,
+    ExecutableName: string,
+    Application: dynamic,
+    Description: dynamic,
+    PrincipalClass: string,
+    IconName: string,
+    DefaultParameters: dynamic,
+    Copyright: string,
+    Mtime: datetime,
+    Upload: dynamic,
+    Content: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSysAutomatorActions() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Sys.Automator/Actions"
+    | extend 
+        Name = tostring(RawData.Name),
+        BundleIdentifier = tostring(RawData.BundleIdentifier),
+        ExecutableName = tostring(RawData.ExecutableName),
+        Application = RawData.Application,
+        Description = RawData.Description,
+        PrincipalClass = tostring(RawData.PrincipalClass),
+        IconName = tostring(RawData.IconName),
+        DefaultParameters = RawData.DefaultParameters,
+        Copyright = tostring(RawData.Copyright),
+        Mtime = todatetime(RawData.Timestamp),
+        Upload = RawData.Upload,
+        Content = RawData._Content
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        BundleIdentifier,
+        ExecutableName,
+        Application,
+        Description,
+        PrincipalClass,
+        IconName,
+        DefaultParameters,
+        Copyright,
+        Mtime,
+        Upload,
+        Content,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSysAutomatorActions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysAutomatorActions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Sys.Automator/Workflows
+//NOTE: Name = path of the .wflow file; Timestamp = its Mtime; Actions = ActionName list; Upload only with UploadWorkflows
+.create table MacOSSysAutomatorWorkflows (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Actions: dynamic,
+    Shared: string,
+    State: dynamic,
+    WorkflowMetadata: dynamic,
+    Connectors: dynamic,
+    Mtime: datetime,
+    Upload: dynamic,
+    Content: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSysAutomatorWorkflows() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Sys.Automator/Workflows"
+    | extend 
+        Name = tostring(RawData.Name),
+        Actions = RawData.Actions,
+        Shared = tostring(RawData.Shared),
+        State = RawData.State,
+        WorkflowMetadata = RawData.WorkflowMetadata,
+        Connectors = RawData.Connectors,
+        Mtime = todatetime(RawData.Timestamp),
+        Upload = RawData.Upload,
+        Content = RawData._Content
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Actions,
+        Shared,
+        State,
+        WorkflowMetadata,
+        Connectors,
+        Mtime,
+        Upload,
+        Content,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSysAutomatorWorkflows policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysAutomatorWorkflows()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

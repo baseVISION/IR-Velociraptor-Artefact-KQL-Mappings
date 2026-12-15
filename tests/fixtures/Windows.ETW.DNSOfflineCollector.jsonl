@@ -1,0 +1,1 @@
+{"_artifact": "Windows.ETW.DNSOfflineCollector", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Error"], "_collection_time": true, "row": {"Container": "C:\\Windows\\Temp\\Collection-wintest01-2026-12-01T10_00_00Z.zip", "Error": null}}

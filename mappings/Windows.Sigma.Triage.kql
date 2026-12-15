@@ -1,0 +1,70 @@
+//ARTIFACT: Windows.Sigma.Triage
+//NOTE: sigma() match on live VQL log sources (pslist, modules, netstat, services, schtasks, prefetch, USN, WMI, IIS, glob); Timestamp = source time (process CreateTime, file Mtime, prefetch mtime...), collection time for sources without one (services, schtasks, vql/*)
+//NOTE: wrapper: SELECT * FROM Artifact.Windows.Sigma.BaseVQL() with a bundled rule set; Source = inner artifact name
+//NOTE: EID/RecordID are always null for these VQL sources and are not mapped; Image/CommandLine/User come from _Event.EventData (empty for services/schtasks/IIS matches, whose fields are only in the Debug output)
+//NOTE: ExtraFields only filled with Debug=Y (then the full sigma row incl. _Rule/_Match is emitted)
+.create table WindowsSigmaTriage (
+    Timestamp: datetime,
+    Hostname: string,
+    Title: string,
+    Level: string,
+    Channel: string,
+    Computer: string,
+    Image: string,
+    CommandLine: string,
+    User: string,
+    Details: dynamic,
+    EventTimestamp: datetime,
+    Event: dynamic,
+    Enrichment: dynamic,
+    Source: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSigmaTriage() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sigma.Triage"
+    | extend
+        Title = tostring(RawData.Title),
+        Level = tostring(RawData.Level),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        Image = tostring(RawData._Event.EventData.Image),
+        CommandLine = tostring(RawData._Event.EventData.CommandLine),
+        User = tostring(RawData._Event.EventData.User),
+        Details = RawData.Details,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Event = RawData._Event,
+        Enrichment = RawData.Enrichment,
+        Source = tostring(RawData._Source),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "EID", "Level", "Title", "RecordID", "Details", "_Event", "Enrichment", "_Source"]))
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Title,
+        Level,
+        Channel,
+        Computer,
+        Image,
+        CommandLine,
+        User,
+        Details,
+        EventTimestamp,
+        Event,
+        Enrichment,
+        Source,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSigmaTriage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSigmaTriage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

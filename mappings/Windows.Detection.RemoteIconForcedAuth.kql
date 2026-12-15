@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Detection.RemoteIconForcedAuth
+//NOTE: url/scf files on shares with UNC IconFile; Timestamp = file Mtime; FullPath/ModTime always empty in 0.77 and the lnk branch reads a non-existent Lnk 'Icons' field
+.create table WindowsDetectionRemoteIconForcedAuth (
+    Timestamp: datetime,
+    Hostname: string,
+    TargetHost: string,
+    IconLocation: string,
+    OSPath: string,
+    Name: string,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Data: string,
+    FullPath: string,
+    ModTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionRemoteIconForcedAuth() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.RemoteIconForcedAuth"
+    | extend
+        TargetHost = tostring(RawData.TargetHost),
+        IconLocation = tostring(RawData.IconLocation),
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Data = tostring(RawData.Data),
+        FullPath = tostring(RawData.FullPath),
+        ModTime = todatetime(RawData.ModTime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TargetHost,
+        IconLocation,
+        OSPath,
+        Name,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        Data,
+        FullPath,
+        ModTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionRemoteIconForcedAuth policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionRemoteIconForcedAuth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,70 @@
+//ARTIFACT: Windows.Detection.Service.Upload
+//NOTE: System EventID 7045 (via Windows.Events.ServiceCreation) + upload of the service binary; Timestamp = event time, Upload null if the binary could not be read
+.create table WindowsDetectionServiceUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    ServiceName: string,
+    ImagePath: string,
+    UploadPath: string,
+    SHA256: string,
+    MD5: string,
+    UploadSize: long,
+    ServiceType: string,
+    StartType: string,
+    AccountName: string,
+    UserSID: string,
+    EventTime: datetime,
+    Upload: dynamic,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionServiceUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Service.Upload"
+    | extend
+        ServiceName = tostring(RawData.ServiceName),
+        ImagePath = tostring(RawData._EventData.ImagePath),
+        UploadPath = tostring(RawData.Upload.Path),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        UploadSize = tolong(RawData.Upload.Size),
+        ServiceType = tostring(RawData._EventData.ServiceType),
+        StartType = tostring(RawData._EventData.StartType),
+        AccountName = tostring(RawData._EventData.AccountName),
+        UserSID = tostring(RawData._System.Security.UserID),
+        EventTime = todatetime(RawData.Timestamp),
+        Upload = RawData.Upload,
+        EventData = RawData._EventData,
+        System = RawData._System
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ServiceName,
+        ImagePath,
+        UploadPath,
+        SHA256,
+        MD5,
+        UploadSize,
+        ServiceType,
+        StartType,
+        AccountName,
+        UserSID,
+        EventTime,
+        Upload,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionServiceUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionServiceUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

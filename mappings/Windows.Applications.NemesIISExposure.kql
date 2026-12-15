@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Applications.NemesIISExposure/Summary
-//NOTE: one row per host (also non-IIS hosts: 'Not exposed'); current state, Timestamp = collection time
+//NOTE: one row per host (also non-IIS hosts: 'Not exposed'); current state: Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureSummary (
     Timestamp: datetime,
     Hostname: string,
@@ -58,7 +58,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/AppPools
-//NOTE: from applicationHost.config; ManagedCode = pool runs .NET CLR (in scope for NemesIIS)
+//NOTE: from applicationHost.config; ManagedCode = pool runs .NET CLR (in scope for NemesIIS); Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureAppPools (
     Timestamp: datetime,
     Hostname: string,
@@ -111,6 +111,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureAppPools()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/Sites
+//NOTE: Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureSites (
     Timestamp: datetime,
     Hostname: string,
@@ -166,7 +167,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSites()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/Framework
-//NOTE: registry rows fill Version/Release, System.Web.dll rows FileVersion/FileBuildTime/NemesIISPatchState; FileBuildTime = DLL Mtime (build, not install): Timestamp = collection time
+//NOTE: registry rows fill Version/Release, System.Web.dll rows FileVersion/FileBuildTime/NemesIISPatchState; FileBuildTime = DLL Mtime (build, not install): Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureFramework (
     Timestamp: datetime,
     Hostname: string,
@@ -379,7 +380,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHotfixes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/IISPatch
-//NOTE: CVE-2026-105519 OOB patch state; LastBootTime parsed from the WMI CIM datetime (yyyyMMddHHmmss.ffffff+UUU) if it is not ISO; Timestamp = collection time
+//NOTE: CVE-2026-105519 OOB patch state; LastBootTime parsed from the WMI CIM datetime (yyyyMMddHHmmss.ffffff+UUU) if it is not ISO; Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureIISPatch (
     Timestamp: datetime,
     Hostname: string,
@@ -439,7 +440,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureIISPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/HttpSysPatch
-//NOTE: IIS2Bleed (CVE-2026-145705) patch state from OS build / UBR; Timestamp = collection time
+//NOTE: IIS2Bleed (CVE-2026-145705) patch state from OS build / UBR; Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureHttpSysPatch (
     Timestamp: datetime,
     Hostname: string,
@@ -492,7 +493,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpSysPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/HttpProtocols
-//NOTE: HTTP.sys HTTP/2 / HTTP/3 registry values (empty = not set = OS default on)
+//NOTE: HTTP.sys HTTP/2 / HTTP/3 registry values (empty = not set = OS default on); Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsNemesIISExposureHttpProtocols (
     Timestamp: datetime,
     Hostname: string,

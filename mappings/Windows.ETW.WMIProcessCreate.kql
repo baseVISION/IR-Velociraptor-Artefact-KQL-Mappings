@@ -1,0 +1,68 @@
+//ARTIFACT: Windows.ETW.WMIProcessCreate
+//NOTE: WMI-Activity event 23 (Win32_Process.Create); result field Hostname (= WMI client machine) renamed ClientMachine; Timestamp = ETW event time; process info from live pslist (empty if the process already exited)
+.create table WindowsETWWMIProcessCreate (
+    Timestamp: datetime,
+    Hostname: string,
+    ClientMachine: string,
+    User: string,
+    Commandline: string,
+    CreatedProcessExe: string,
+    CreatedProcessPid: long,
+    ClientProcessExe: string,
+    ClientProcessPid: long,
+    CreatedProcessCreationTime: datetime,
+    ClientProcessCreationTime: datetime,
+    ID: int,
+    EventTime: datetime,
+    CreatedProcessInfo: dynamic,
+    ClientProcessInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWWMIProcessCreate() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.WMIProcessCreate"
+    | extend
+        ClientMachine = tostring(RawData.Hostname),
+        User = tostring(RawData.User),
+        Commandline = tostring(RawData.Commandline),
+        CreatedProcessExe = tostring(RawData.CreatedProcessInfo.Exe),
+        CreatedProcessPid = tolong(RawData.CreatedProcessInfo.Pid),
+        ClientProcessExe = tostring(RawData.ClientProcessInfo.Exe),
+        ClientProcessPid = tolong(RawData.ClientProcessInfo.Pid),
+        CreatedProcessCreationTime = todatetime(RawData.CreatedProcessCreationTime),
+        ClientProcessCreationTime = todatetime(RawData.ClientProcessCreationTime),
+        ID = toint(RawData.ID),
+        EventTime = todatetime(RawData.Timestamp),
+        CreatedProcessInfo = RawData.CreatedProcessInfo,
+        ClientProcessInfo = RawData.ClientProcessInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ClientMachine,
+        User,
+        Commandline,
+        CreatedProcessExe,
+        CreatedProcessPid,
+        ClientProcessExe,
+        ClientProcessPid,
+        CreatedProcessCreationTime,
+        ClientProcessCreationTime,
+        ID,
+        EventTime,
+        CreatedProcessInfo,
+        ClientProcessInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWWMIProcessCreate policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWWMIProcessCreate()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

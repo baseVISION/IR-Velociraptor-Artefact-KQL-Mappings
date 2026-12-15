@@ -1,0 +1,207 @@
+//ARTIFACT: Windows.Forensics.Recall/StorageValidation
+//NOTE: Timestamp = database file Mtime
+.create table WindowsForensicsRecallStorageValidation (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    OSPath: string,
+    StorageStatus: string,
+    SHA256: string,
+    Size: long,
+    Mtime: datetime,
+    Ctime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRecallStorageValidation() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Recall/StorageValidation"
+    | extend
+        User = tostring(RawData.User),
+        OSPath = tostring(RawData.OSPath),
+        StorageStatus = tostring(RawData.StorageStatus),
+        SHA256 = tostring(RawData.SHA256),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        OSPath,
+        StorageStatus,
+        SHA256,
+        Size,
+        Mtime,
+        Ctime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRecallStorageValidation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecallStorageValidation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.Recall/WindowCaptures
+//NOTE: Timestamp = Recall CaptureTime
+.create table WindowsForensicsRecallWindowCaptures (
+    Timestamp: datetime,
+    Hostname: string,
+    CaptureTime: datetime,
+    User: string,
+    WindowTitle: string,
+    ImageToken: string,
+    IsForeground: int,
+    CaptureId: long,
+    WindowId: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRecallWindowCaptures() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Recall/WindowCaptures"
+    | extend
+        CaptureTime = todatetime(RawData.CaptureTime),
+        User = tostring(RawData.User),
+        WindowTitle = tostring(RawData.WindowTitle),
+        ImageToken = tostring(RawData.ImageToken),
+        IsForeground = toint(RawData.IsForeground),
+        CaptureId = tolong(RawData.CaptureId),
+        WindowId = tolong(RawData.WindowId),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(CaptureTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        CaptureTime,
+        User,
+        WindowTitle,
+        ImageToken,
+        IsForeground,
+        CaptureId,
+        WindowId,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRecallWindowCaptures policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecallWindowCaptures()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.Recall/TextSearch
+//NOTE: OCR text has no time of its own: Timestamp = collection time (no event time in output) (join TextIndexId/WindowTitle to WindowCaptures)
+.create table WindowsForensicsRecallTextSearch (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    WindowTitle: string,
+    OcrText: string,
+    TextIndexId: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRecallTextSearch() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Recall/TextSearch"
+    | extend
+        User = tostring(RawData.User),
+        WindowTitle = tostring(RawData.WindowTitle),
+        OcrText = tostring(RawData.OcrText),
+        TextIndexId = tolong(RawData.TextIndexId),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        WindowTitle,
+        OcrText,
+        TextIndexId,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRecallTextSearch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecallTextSearch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.Recall/ImageSnapshots
+//NOTE: Timestamp = CaptureTime from the database, else screenshot file Mtime; Upload only with UploadImages
+.create table WindowsForensicsRecallImageSnapshots (
+    Timestamp: datetime,
+    Hostname: string,
+    CaptureTime: datetime,
+    User: string,
+    WindowTitle: string,
+    ImageToken: string,
+    SHA256: string,
+    Size: long,
+    FileMtime: datetime,
+    FileCtime: datetime,
+    OSPath: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRecallImageSnapshots() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Recall/ImageSnapshots"
+    | extend
+        CaptureTime = todatetime(RawData.CaptureTime),
+        User = tostring(RawData.User),
+        WindowTitle = tostring(RawData.WindowTitle),
+        ImageToken = tostring(RawData.ImageToken),
+        SHA256 = tostring(RawData.SHA256),
+        Size = tolong(RawData.Size),
+        FileMtime = todatetime(RawData.FileMtime),
+        FileCtime = todatetime(RawData.FileCtime),
+        OSPath = tostring(RawData.OSPath),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(CaptureTime, FileMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        CaptureTime,
+        User,
+        WindowTitle,
+        ImageToken,
+        SHA256,
+        Size,
+        FileMtime,
+        FileCtime,
+        OSPath,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRecallImageSnapshots policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecallImageSnapshots()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

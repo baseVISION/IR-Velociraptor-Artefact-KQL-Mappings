@@ -1,0 +1,113 @@
+//ARTIFACT: Windows.System.Powershell.ISEAutoSave
+//NOTE: unsaved PowerShell ISE script buffers (AutoSaveFiles); UserName parsed from OSPath; Timestamp = file mtime
+.create table WindowsSystemPowershellISEAutoSave (
+    Timestamp: datetime,
+    Hostname: string,
+    UserName: string,
+    OSPath: string,
+    Content: string,
+    Size: long,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPowershellISEAutoSave() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Powershell.ISEAutoSave"
+    | extend
+        UserName = extract(@'(?i)\\Users\\([^\\]+)\\', 1, tostring(RawData.OSPath)),
+        OSPath = tostring(RawData.OSPath),
+        Content = tostring(RawData.Content),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        UserName,
+        OSPath,
+        Content,
+        Size,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPowershellISEAutoSave policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellISEAutoSave()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.System.Powershell.ISEAutoSave/UserConfig
+//NOTE: ISE user.config; MRU = recently opened script files (setting[5], position depends on the ISE version); Timestamp = file mtime
+.create table WindowsSystemPowershellISEAutoSaveUserConfig (
+    Timestamp: datetime,
+    Hostname: string,
+    UserName: string,
+    OSPath: string,
+    MRU: dynamic,
+    Size: long,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Configuration: dynamic,
+    RawXml: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPowershellISEAutoSaveUserConfig() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Powershell.ISEAutoSave/UserConfig"
+    | extend
+        UserName = extract(@'(?i)\\Users\\([^\\]+)\\', 1, tostring(RawData.OSPath)),
+        OSPath = tostring(RawData.OSPath),
+        MRU = RawData.MRU,
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Configuration = RawData.Configuration,
+        RawXml = tostring(RawData.RawXml)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        UserName,
+        OSPath,
+        MRU,
+        Size,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        Configuration,
+        RawXml,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPowershellISEAutoSaveUserConfig policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellISEAutoSaveUserConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

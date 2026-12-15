@@ -1,0 +1,44 @@
+//ARTIFACT: Linux.Applications.WgetHSTS
+//NOTE: hosts contacted by wget over HTTPS with HSTS (~/.wget-hsts); the artifact does not return the file path/user; Timestamp = Created (first HSTS entry for the host)
+.create table LinuxApplicationsWgetHSTS (
+    Timestamp: datetime,
+    Hostname: string,
+    Domain: string,
+    Port: int,
+    IncSubdomains: string,
+    Created: datetime,
+    MaxAge: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxApplicationsWgetHSTS() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Applications.WgetHSTS"
+    | extend
+        Domain = tostring(RawData.Domain),
+        Port = toint(RawData.Port),
+        IncSubdomains = tostring(RawData.IncSubdomains),
+        Created = todatetime(RawData.Created),
+        MaxAge = tolong(RawData.MaxAge)
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Domain,
+        Port,
+        IncSubdomains,
+        Created,
+        MaxAge,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxApplicationsWgetHSTS policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsWgetHSTS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

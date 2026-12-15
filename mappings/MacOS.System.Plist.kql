@@ -1,0 +1,41 @@
+//ARTIFACT: MacOS.System.Plist
+//NOTE: Timestamp = Mtime of the plist file; Upload only with Upload_File
+.create table MacOSSystemPlist (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Mtime: datetime,
+    Content: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemPlist() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.Plist"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Content = RawData.Content,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Mtime,
+        Content,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemPlist policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemPlist()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

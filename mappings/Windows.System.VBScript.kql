@@ -1,0 +1,31 @@
+//ARTIFACT: Windows.System.VBScript
+//NOTE: Timestamp = collection time (no event time in output); one row per output line of the cscript run
+.create table WindowsSystemVBScript (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemVBScript() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.VBScript"
+    | extend 
+        Stdout = tostring(RawData.Stdout)
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemVBScript policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemVBScript()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,182 @@
+//ARTIFACT: Windows.Detection.HyperV
+//NOTE: open .vhd(x) handles of vmwp.exe (running Hyper-V VMs, servers skipped unless RunOnAll): Timestamp = FileBtime (disk image created), else FileMtime; OSPath = disk image path (__OSPath), DefaultLocation = WSL/AppData image
+.create table WindowsDetectionHyperV (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    DefaultLocation: bool,
+    ProcName: string,
+    ProcPid: long,
+    Username: string,
+    CommandLine: string,
+    Exe: string,
+    HandleName: string,
+    HandleType: string,
+    FileSize: long,
+    FileMtime: datetime,
+    FileBtime: datetime,
+    FileMagic: string,
+    FileInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionHyperV() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.HyperV"
+    | extend
+        OSPath = tostring(RawData["__OSPath"]),
+        DefaultLocation = tobool(RawData.DefaultLocation),
+        ProcName = tostring(RawData.ProcName),
+        ProcPid = tolong(RawData.ProcPid),
+        Username = tostring(RawData.Username),
+        CommandLine = tostring(RawData.CommandLine),
+        Exe = tostring(RawData.Exe),
+        HandleName = tostring(RawData.HandleName),
+        HandleType = tostring(RawData["Type"]),
+        FileSize = tolong(RawData.FileInfo.Size),
+        FileMtime = todatetime(RawData.FileInfo.Mtime),
+        FileBtime = todatetime(RawData.FileInfo.Btime),
+        FileMagic = tostring(RawData.FileInfo.FileMagic),
+        FileInfo = RawData.FileInfo
+    | extend Timestamp = coalesce(FileBtime, FileMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        DefaultLocation,
+        ProcName,
+        ProcPid,
+        Username,
+        CommandLine,
+        Exe,
+        HandleName,
+        HandleType,
+        FileSize,
+        FileMtime,
+        FileBtime,
+        FileMagic,
+        FileInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionHyperV policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperV()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.HyperV/Microsoft-Windows-Hyper-V-VMMS-Admin, Windows.Detection.HyperV/Microsoft_Windows_Hyper_V_VMMS_Admin
+//NOTE: Hyper-V-VMMS-Admin events naming a VM; Timestamp = EventTime
+.create table WindowsDetectionHyperVVMMSAdmin (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventID: long,
+    VmName: string,
+    VmId: string,
+    Message: string,
+    Username: string,
+    UserSID: string,
+    Provider: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionHyperVVMMSAdmin() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.HyperV/Microsoft-Windows-Hyper-V-VMMS-Admin", "Windows.Detection.HyperV/Microsoft_Windows_Hyper_V_VMMS_Admin")
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventID = tolong(RawData.EventID),
+        VmName = tostring(RawData.VmName),
+        VmId = tostring(RawData.VmId),
+        Message = tostring(RawData.Message),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        Provider = tostring(RawData.Provider),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventID,
+        VmName,
+        VmId,
+        Message,
+        Username,
+        UserSID,
+        Provider,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionHyperVVMMSAdmin policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperVVMMSAdmin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.HyperV/Microsoft-Windows-VHDMP-Operational, Windows.Detection.HyperV/Microsoft_Windows_VHDMP_Operational
+//NOTE: VHDMP-Operational events for .vhd(x)/.avhdx files; Timestamp = EventTime
+.create table WindowsDetectionHyperVVHDMPOperational (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventID: long,
+    VhdFileName: string,
+    Username: string,
+    UserSID: string,
+    Message: string,
+    Provider: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionHyperVVHDMPOperational() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.HyperV/Microsoft-Windows-VHDMP-Operational", "Windows.Detection.HyperV/Microsoft_Windows_VHDMP_Operational")
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventID = tolong(RawData.EventID),
+        VhdFileName = tostring(RawData.VhdFileName),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        Message = tostring(RawData.Message),
+        Provider = tostring(RawData.Provider),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventID,
+        VhdFileName,
+        Username,
+        UserSID,
+        Message,
+        Provider,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionHyperVVHDMPOperational policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperVVHDMPOperational()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

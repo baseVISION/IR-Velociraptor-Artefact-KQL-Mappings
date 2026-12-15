@@ -1,0 +1,54 @@
+//ARTIFACT: Windows.System.PowerShell
+//NOTE: Both (precondition-selected) sources arrive as Windows.System.PowerShell; stateful session rows: Command = stdin sent, first row of every command is an ack with CommandId and empty output; Timestamp = row Timestamp (EventTime)
+//NOTE: ReturnCode only in the non-stateful (execve) source
+.create table WindowsSystemPowerShell (
+    Timestamp: datetime,
+    Hostname: string,
+    Command: string,
+    CommandId: string,
+    Stdout: string,
+    Stderr: string,
+    EventTime: datetime,
+    ReturnCode: int,
+    StdoutUpload: dynamic,
+    StderrUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPowerShell() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.PowerShell"
+    | extend 
+        Command = tostring(RawData.Command),
+        CommandId = tostring(RawData.CommandId),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        EventTime = todatetime(RawData.Timestamp),
+        ReturnCode = toint(RawData.ReturnCode),
+        StdoutUpload = RawData.StdoutUpload,
+        StderrUpload = RawData.StderrUpload
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Command,
+        CommandId,
+        Stdout,
+        Stderr,
+        EventTime,
+        ReturnCode,
+        StdoutUpload,
+        StderrUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPowerShell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowerShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

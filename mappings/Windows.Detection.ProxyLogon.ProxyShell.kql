@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Detection.ProxyLogon.ProxyShell
+//NOTE: MSExchange Management log cmdlets with aspx/script payloads; Timestamp = CreationTime
+.create table WindowsDetectionProxyLogonProxyShell (
+    Timestamp: datetime,
+    Hostname: string,
+    Cmdlet: string,
+    Payload: string,
+    EventID: long,
+    Channel: string,
+    Message: string,
+    CreationTime: datetime,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionProxyLogonProxyShell() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ProxyLogon.ProxyShell"
+    | extend
+        Cmdlet = tostring(RawData.Cmdlet),
+        Payload = tostring(RawData.Payload),
+        EventID = tolong(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Message = tostring(RawData.Message),
+        CreationTime = todatetime(RawData.CreationTime),
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(CreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Cmdlet,
+        Payload,
+        EventID,
+        Channel,
+        Message,
+        CreationTime,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionProxyLogonProxyShell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionProxyLogonProxyShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

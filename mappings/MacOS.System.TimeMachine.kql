@@ -1,0 +1,43 @@
+//ARTIFACT: MacOS.System.TimeMachine
+//NOTE: Timestamp = collection time (no event time in output); snapshot dates are inside Destinations
+.create table MacOSSystemTimeMachine (
+    Timestamp: datetime,
+    Hostname: string,
+    VolumeName: string,
+    AutoBackup: bool,
+    LastDestination: string,
+    HostUUID: string,
+    Destinations: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemTimeMachine() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.TimeMachine"
+    | extend
+        VolumeName = tostring(RawData.VolumeName),
+        AutoBackup = tobool(RawData.AutoBackup),
+        LastDestination = tostring(RawData.LastDestination),
+        HostUUID = tostring(RawData.HostUUID),
+        Destinations = RawData.Destinations
+    | project
+        Timestamp,
+        Hostname,
+        VolumeName,
+        AutoBackup,
+        LastDestination,
+        HostUUID,
+        Destinations,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemTimeMachine policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemTimeMachine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.ETW.EdgeURLs
+//NOTE: URLMon event 805; ProcInfo from a 30s memoized pslist (may be empty for short-lived processes); Timestamp = ETW event time
+.create table WindowsETWEdgeURLs (
+    Timestamp: datetime,
+    Hostname: string,
+    URL: string,
+    Exe: string,
+    Username: string,
+    Pid: long,
+    ID: int,
+    EventTime: datetime,
+    ProcInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWEdgeURLs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.EdgeURLs"
+    | extend
+        URL = tostring(RawData.URL),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        Username = tostring(RawData.ProcInfo.Username),
+        Pid = tolong(RawData.ProcInfo.Pid),
+        ID = toint(RawData.ID),
+        EventTime = todatetime(RawData.Timestamp),
+        ProcInfo = RawData.ProcInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        URL,
+        Exe,
+        Username,
+        Pid,
+        ID,
+        EventTime,
+        ProcInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWEdgeURLs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWEdgeURLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

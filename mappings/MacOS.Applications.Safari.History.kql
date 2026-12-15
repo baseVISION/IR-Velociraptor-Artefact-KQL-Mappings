@@ -1,0 +1,53 @@
+//ARTIFACT: MacOS.Applications.Safari.History/History
+//NOTE: One row per visit; Timestamp = visit_time
+.create table MacOSApplicationsSafariHistoryHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    URL: string,
+    PageTitle: string,
+    Domain: string,
+    VisitTime: datetime,
+    VisitCount: long,
+    IsLoadSuccessful: bool,
+    FilePath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsSafariHistoryHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Safari.History/History"
+    | extend 
+        User = tostring(RawData.User),
+        URL = tostring(RawData.URL),
+        PageTitle = tostring(RawData.PageTitle),
+        Domain = tostring(RawData.Domain),
+        VisitTime = todatetime(RawData.VisitTime),
+        VisitCount = tolong(RawData.VisitCount),
+        IsLoadSuccessful = tobool(RawData.IsLoadSuccessful),
+        FilePath = tostring(RawData.FilePath)
+    | extend Timestamp = coalesce(VisitTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        URL,
+        PageTitle,
+        Domain,
+        VisitTime,
+        VisitCount,
+        IsLoadSuccessful,
+        FilePath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsSafariHistoryHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariHistoryHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

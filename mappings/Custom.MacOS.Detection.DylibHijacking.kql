@@ -1,0 +1,96 @@
+//ARTIFACT: Custom.MacOS.Detection.DylibHijacking/dylib loads
+//NOTE: only duplicate dylib/folder names found via LC_RPATH are reported; TempPath = the binary whose rpath led to the file; no file time in the output: Timestamp = collection time (no event time in output)
+.create table CustomMacOSDetectionDylibHijackingDylibLoads (
+    Timestamp: datetime,
+    Hostname: string,
+    Result: string,
+    Type: string,
+    Name: string,
+    OSPath: string,
+    Count: long,
+    TempPath: string,
+    SHA256: string,
+    MD5: string,
+    SHA1: string,
+    Authenticode: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteCustomMacOSDetectionDylibHijackingDylibLoads() {
+    RawVelociraptorEvents
+    | where Artifact == "Custom.MacOS.Detection.DylibHijacking/dylib loads"
+    | extend
+        Result = tostring(RawData.Result),
+        Type = tostring(RawData["Type"]),
+        Name = tostring(RawData.Name),
+        OSPath = tostring(RawData.OSPath),
+        Count = tolong(RawData["Count"]),
+        TempPath = tostring(RawData.TempPath),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        Authenticode = RawData.Authenticode
+    | project
+        Timestamp,
+        Hostname,
+        Result,
+        Type,
+        Name,
+        OSPath,
+        Count,
+        TempPath,
+        SHA256,
+        MD5,
+        SHA1,
+        Authenticode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table CustomMacOSDetectionDylibHijackingDylibLoads policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingDylibLoads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Custom.MacOS.Detection.DylibHijacking/library validation
+//NOTE: Keys = entitlement keys from codesign; Result names disable-library-validation / allow-dyld-environment-variables; Timestamp = collection time (no event time in output)
+.create table CustomMacOSDetectionDylibHijackingLibraryValidation (
+    Timestamp: datetime,
+    Hostname: string,
+    AppName: string,
+    Result: string,
+    Keys: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteCustomMacOSDetectionDylibHijackingLibraryValidation() {
+    RawVelociraptorEvents
+    | where Artifact == "Custom.MacOS.Detection.DylibHijacking/library validation"
+    | extend
+        AppName = tostring(RawData.AppName),
+        Result = tostring(RawData.Result),
+        Keys = RawData.keys
+    | project
+        Timestamp,
+        Hostname,
+        AppName,
+        Result,
+        Keys,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table CustomMacOSDetectionDylibHijackingLibraryValidation policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingLibraryValidation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

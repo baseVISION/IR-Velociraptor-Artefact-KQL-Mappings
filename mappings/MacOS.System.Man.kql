@@ -1,0 +1,38 @@
+//ARTIFACT: MacOS.System.Man
+//NOTE: Only non-default MANPAGER/WHATISPAGER lines (possible persistence); Timestamp = man.conf Mtime
+.create table MacOSSystemMan (
+    Timestamp: datetime,
+    Hostname: string,
+    Line: string,
+    OSPath: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemMan() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.Man"
+    | extend 
+        Line = tostring(RawData.Line),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Line,
+        OSPath,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemMan policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemMan()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.DefenderConfig
+//NOTE: Defender policy values (DisableAntiSpyware, Exclusions...); Timestamp = key LastWrite
+.create table WindowsRegistryDefenderConfig (
+    Timestamp: datetime,
+    Hostname: string,
+    LastWriteTime: datetime,
+    RegKey: string,
+    KeyName: string,
+    KeyValue: string,
+    KeyType: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryDefenderConfig() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.DefenderConfig"
+    | extend
+        LastWriteTime = todatetime(RawData.LastWriteTime),
+        RegKey = tostring(RawData.RegKey),
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tostring(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType)
+    | extend Timestamp = coalesce(LastWriteTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastWriteTime,
+        RegKey,
+        KeyName,
+        KeyValue,
+        KeyType,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryDefenderConfig policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryDefenderConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

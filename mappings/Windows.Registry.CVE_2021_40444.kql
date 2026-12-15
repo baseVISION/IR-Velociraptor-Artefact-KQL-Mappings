@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Registry.CVE_2021_40444
+//NOTE: Internet Settings zone DWORDs; 1001/1004 = 3 means the CVE-2021-40444 ActiveX mitigation is set (AddMitigation/DeleteMitigation change the registry)
+.create table WindowsRegistryCVE202140444 (
+    Timestamp: datetime,
+    Hostname: string,
+    ModifiedTime: datetime,
+    KeyPath: string,
+    Value: long,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryCVE202140444() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.CVE_2021_40444"
+    | extend
+        ModifiedTime = todatetime(RawData.ModifiedTime),
+        KeyPath = tostring(RawData.KeyPath),
+        Value = tolong(RawData["Value"]),
+        Description = tostring(RawData.Description)
+    | extend Timestamp = coalesce(ModifiedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModifiedTime,
+        KeyPath,
+        Value,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryCVE202140444 policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCVE202140444()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

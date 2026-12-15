@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.Search.VSS
+//NOTE: Raw glob() rows over the ntfs_vss accessor (live volume + every shadow copy); ShadowCopy = HarddiskVolumeShadowCopyN parsed from OSPath (empty for the live volume); Timestamp = Mtime
+.create table WindowsSearchVSS (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    ShadowCopy: string,
+    Name: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Mode: string,
+    IsDir: bool,
+    IsLink: bool,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSearchVSS() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Search.VSS"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        ShadowCopy = extract(@"(HarddiskVolumeShadowCopy\d+)", 1, tostring(RawData.OSPath)),
+        Name = tostring(RawData.Name),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Mode = tostring(RawData.Mode),
+        IsDir = tobool(RawData.IsDir),
+        IsLink = tobool(RawData.IsLink),
+        Data = RawData.Data
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        ShadowCopy,
+        Name,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Mode,
+        IsDir,
+        IsLink,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSearchVSS policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchVSS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

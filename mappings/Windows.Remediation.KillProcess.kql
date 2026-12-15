@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Remediation.KillProcess
+//NOTE: Process started that matched ProcessToKill and was killed via pskill(); Timestamp = process start time. TaskKill = pskill() return value (usually empty, errors only in the client log)
+.create table WindowsRemediationKillProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    ImageName: string,
+    Pid: long,
+    TaskKill: string,
+    MandatoryLabel: string,
+    ProcessTokenElevationType: string,
+    TokenIsElevated: string,
+    CreateTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationKillProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.KillProcess"
+    | extend 
+        ImageName = tostring(RawData.ImageName),
+        Pid = tolong(RawData.Pid),
+        TaskKill = tostring(RawData.TaskKill),
+        MandatoryLabel = tostring(RawData.MandatoryLabel),
+        ProcessTokenElevationType = tostring(RawData.ProcessTokenElevationType),
+        TokenIsElevated = tostring(RawData.TokenIsElevated),
+        CreateTime = todatetime(RawData.CreateTime)
+    | extend Timestamp = coalesce(CreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ImageName,
+        Pid,
+        TaskKill,
+        MandatoryLabel,
+        ProcessTokenElevationType,
+        TokenIsElevated,
+        CreateTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationKillProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationKillProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.CriticalServices", "_source": "synthetic from artifact definition 2026-12-15", "row": {"Name": "WinDefend", "DisplayName": "Microsoft Defender Antivirus Service", "Created": "2026-12-14T08:55:02Z", "State": "Stopped", "Critical": [{"ServiceName": "WinDefend"}]}}

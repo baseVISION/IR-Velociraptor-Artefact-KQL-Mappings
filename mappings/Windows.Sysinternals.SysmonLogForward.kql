@@ -1,0 +1,92 @@
+//ARTIFACT: Windows.Sysinternals.SysmonLogForward
+//NOTE: All Sysmon event IDs in one table; EventData schema varies per ID -> common fields typed, rest in EventData; Timestamp = Sysmon UtcTime, else ETW event time
+.create table WindowsSysinternalsSysmonLogForward (
+    Timestamp: datetime,
+    Hostname: string,
+    ID: int,
+    RuleName: string,
+    Image: string,
+    CommandLine: string,
+    User: string,
+    ProcessId: long,
+    ProcessGuid: string,
+    ParentImage: string,
+    ParentCommandLine: string,
+    TargetFilename: string,
+    TargetObject: string,
+    Details: string,
+    QueryName: string,
+    SourceIp: string,
+    DestinationIp: string,
+    DestinationPort: int,
+    DestinationHostname: string,
+    Hashes: string,
+    UtcTime: datetime,
+    EventTime: datetime,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysinternalsSysmonLogForward() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sysinternals.SysmonLogForward"
+    | extend
+        ID = toint(RawData.ID),
+        RuleName = tostring(RawData.EventData.RuleName),
+        Image = tostring(RawData.EventData.Image),
+        CommandLine = tostring(RawData.EventData.CommandLine),
+        User = tostring(RawData.EventData.User),
+        ProcessId = tolong(RawData.EventData.ProcessId),
+        ProcessGuid = tostring(RawData.EventData.ProcessGuid),
+        ParentImage = tostring(RawData.EventData.ParentImage),
+        ParentCommandLine = tostring(RawData.EventData.ParentCommandLine),
+        TargetFilename = tostring(RawData.EventData.TargetFilename),
+        TargetObject = tostring(RawData.EventData.TargetObject),
+        Details = tostring(RawData.EventData.Details),
+        QueryName = tostring(RawData.EventData.QueryName),
+        SourceIp = tostring(RawData.EventData.SourceIp),
+        DestinationIp = tostring(RawData.EventData.DestinationIp),
+        DestinationPort = toint(RawData.EventData.DestinationPort),
+        DestinationHostname = tostring(RawData.EventData.DestinationHostname),
+        Hashes = tostring(RawData.EventData.Hashes),
+        UtcTime = todatetime(RawData.EventData.UtcTime),
+        EventTime = todatetime(RawData.Timestamp),
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(UtcTime, EventTime)
+    | project
+        Timestamp,
+        Hostname,
+        ID,
+        RuleName,
+        Image,
+        CommandLine,
+        User,
+        ProcessId,
+        ProcessGuid,
+        ParentImage,
+        ParentCommandLine,
+        TargetFilename,
+        TargetObject,
+        Details,
+        QueryName,
+        SourceIp,
+        DestinationIp,
+        DestinationPort,
+        DestinationHostname,
+        Hashes,
+        UtcTime,
+        EventTime,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysinternalsSysmonLogForward policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsSysmonLogForward()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

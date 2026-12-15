@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.Detection.Yara.NTFS
+//NOTE: Timestamp = file ModTime; Upload only with UploadHits (then one row per file)
+.create table WindowsDetectionYaraNTFS (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    OSPath: string,
+    FileName: string,
+    YaraString: string,
+    HitOffset: long,
+    Size: long,
+    ModTime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionYaraNTFS() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Yara.NTFS"
+    | extend
+        Rule = tostring(RawData.Rule),
+        OSPath = tostring(RawData.OSPath),
+        FileName = tostring(RawData.FileName),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Size = tolong(RawData.Size),
+        ModTime = todatetime(RawData.ModTime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        OSPath,
+        FileName,
+        YaraString,
+        HitOffset,
+        Size,
+        ModTime,
+        Tags,
+        Meta,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionYaraNTFS policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraNTFS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.ETW.DetectProcessSpoofing
+//NOTE: PPID spoofing: ClaimedParent (PPID in the event) != RealParent (creating process); CommandLine/Username empty for short-lived processes
+.create table WindowsETWDetectProcessSpoofing (
+    Timestamp: datetime,
+    Hostname: string,
+    SuspiciousImage: string,
+    SuspiciousPid: long,
+    SuspiciousCommandLine: string,
+    SuspiciousUsername: string,
+    ClaimedParentImage: string,
+    ClaimedParentPid: long,
+    RealParentImage: string,
+    RealParentPid: long,
+    RealParentCommandLine: string,
+    EventTime: datetime,
+    SuspiciousProcess: dynamic,
+    ClaimedParent: dynamic,
+    RealParent: dynamic,
+    System: dynamic,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWDetectProcessSpoofing() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.DetectProcessSpoofing"
+    | extend 
+        SuspiciousImage = tostring(RawData.SuspiciousProcess.ImageName),
+        SuspiciousPid = tolong(RawData.SuspiciousProcess.Pid),
+        SuspiciousCommandLine = tostring(RawData.SuspiciousProcess.CommandLine),
+        SuspiciousUsername = tostring(RawData.SuspiciousProcess.Username),
+        ClaimedParentImage = tostring(RawData.ClaimedParent.ImageName),
+        ClaimedParentPid = tolong(RawData.ClaimedParent.Pid),
+        RealParentImage = tostring(RawData.RealParent.ImageName),
+        RealParentPid = tolong(RawData.RealParent.Pid),
+        RealParentCommandLine = tostring(RawData.RealParent.CommandLine),
+        EventTime = todatetime(RawData.EventTime),
+        SuspiciousProcess = RawData.SuspiciousProcess,
+        ClaimedParent = RawData.ClaimedParent,
+        RealParent = RawData.RealParent,
+        System = RawData._System,
+        EventData = RawData._EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SuspiciousImage,
+        SuspiciousPid,
+        SuspiciousCommandLine,
+        SuspiciousUsername,
+        ClaimedParentImage,
+        ClaimedParentPid,
+        RealParentImage,
+        RealParentPid,
+        RealParentCommandLine,
+        EventTime,
+        SuspiciousProcess,
+        ClaimedParent,
+        RealParent,
+        System,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWDetectProcessSpoofing policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDetectProcessSpoofing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.AteraNetworks", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"LastModified": "2026-12-01T10:00:00Z", "FullPath": "HKEY_LOCAL_MACHINE\\SOFTWARE\\ATERA Networks\\AlphaAgent\\IntegratorLogin", "KeyName": "IntegratorLogin", "KeyValue": "alice@example.org", "KeyType": "SZ"}}

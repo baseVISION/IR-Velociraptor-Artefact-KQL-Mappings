@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.BackupRestore
+//NOTE: Control\BackupRestore (FilesNotToBackup / FilesNotToSnapshot / KeysNotToRestore) values, tampering hides files from VSS/backups; KeyValue MULTI_SZ lists are JSON strings; Timestamp = ModTime
+.create table WindowsRegistryBackupRestore (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyName: string,
+    KeyValue: string,
+    KeyType: string,
+    OSPath: string,
+    ModTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryBackupRestore() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.BackupRestore"
+    | extend
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tostring(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        OSPath = tostring(RawData.OSPath),
+        ModTime = todatetime(RawData.ModTime)
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyName,
+        KeyValue,
+        KeyType,
+        OSPath,
+        ModTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryBackupRestore policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryBackupRestore()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

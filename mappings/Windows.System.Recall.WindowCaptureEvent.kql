@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.System.Recall.WindowCaptureEvent
+//NOTE: Recall window captures with OCR text and the uploaded screenshot (ImageStore); OcrText can contain anything that was on screen; Timestamp = WindowCapture TimeStamp (row field Timestamp, kept as EventTime)
+.create table WindowsSystemRecallWindowCaptureEvent (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventName: string,
+    Process: string,
+    WindowTitle: string,
+    WindowId: long,
+    OcrText: string,
+    CapturePath: string,
+    Capture: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemRecallWindowCaptureEvent() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Recall.WindowCaptureEvent"
+    | extend
+        EventTime = todatetime(RawData.Timestamp),
+        EventName = tostring(RawData.EventName),
+        Process = tostring(RawData.Process),
+        WindowTitle = tostring(RawData.WindowTitle),
+        WindowId = tolong(RawData.WindowId),
+        OcrText = tostring(RawData.OcrText),
+        CapturePath = tostring(RawData.Capture.Path),
+        Capture = RawData.Capture
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventName,
+        Process,
+        WindowTitle,
+        WindowId,
+        OcrText,
+        CapturePath,
+        Capture,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemRecallWindowCaptureEvent policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRecallWindowCaptureEvent()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

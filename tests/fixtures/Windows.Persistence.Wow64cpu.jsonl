@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Persistence.Wow64cpu", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"KeyPath": "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Wow64\\x86", "KeyName": "@", "Value": "vrtest.dll", "LastModified": "2026-12-01T10:00:00Z"}}

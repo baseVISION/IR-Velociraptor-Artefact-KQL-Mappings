@@ -1,0 +1,59 @@
+//ARTIFACT: MacOS.System.Dock
+//NOTE: Timestamp = FileModDate (mod date of the docked app); User derived from the plist path (/Users/<user>/...)
+.create table MacOSSystemDock (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    FileLabel: string,
+    AppLocation: string,
+    BundleIdentifier: string,
+    FileModDate: datetime,
+    ParentModDate: datetime,
+    GUID: long,
+    DockExtra: bool,
+    Book: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemDock() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.Dock"
+    | extend
+        User = tostring(split(tostring(RawData.OSPath), "/")[2]),
+        FileLabel = tostring(RawData.FileLabel),
+        AppLocation = tostring(RawData.AppLocation),
+        BundleIdentifier = tostring(RawData.BundleIdentifier),
+        FileModDate = todatetime(RawData.FileModDate),
+        ParentModDate = todatetime(RawData.ParentModDate),
+        GUID = tolong(RawData.GUID),
+        DockExtra = tobool(RawData.DockExtra),
+        Book = tostring(RawData.Book),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(FileModDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        FileLabel,
+        AppLocation,
+        BundleIdentifier,
+        FileModDate,
+        ParentModDate,
+        GUID,
+        DockExtra,
+        Book,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemDock policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemDock()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

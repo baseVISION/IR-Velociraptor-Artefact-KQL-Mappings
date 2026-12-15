@@ -1,0 +1,46 @@
+//ARTIFACT: Windows.Applications.DIEC
+//NOTE: two row shapes: deep scan (default: PEInfo, Detects) or EntropyScan=Y (Entropy, Status, Records); Timestamp = collection time (no event time in output)
+.create table WindowsApplicationsDIEC (
+    Timestamp: datetime,
+    Hostname: string,
+    FullPath: string,
+    Detects: dynamic,
+    PEInfo: dynamic,
+    Entropy: real,
+    Status: string,
+    Records: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsDIEC() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.DIEC"
+    | extend
+        FullPath = tostring(RawData.FullPath),
+        Detects = RawData.Detects,
+        PEInfo = RawData.PEInfo,
+        Entropy = todouble(RawData.Entropy),
+        Status = tostring(RawData.Status),
+        Records = RawData.Records
+    | project
+        Timestamp,
+        Hostname,
+        FullPath,
+        Detects,
+        PEInfo,
+        Entropy,
+        Status,
+        Records,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsDIEC policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDIEC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

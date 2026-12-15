@@ -1,0 +1,41 @@
+//ARTIFACT: Generic.Forensic.LocalHashes.Query
+//NOTE: hits of the queried MD5 hashes in the client-side hash database (filled by LocalHashes.Glob); HashedTime = when the file was hashed into the database (artifact column 'Timestamp'); Timestamp = HashedTime
+.create table GenericForensicLocalHashesQuery (
+    Timestamp: datetime,
+    Hostname: string,
+    MD5: string,
+    Path: string,
+    Size: long,
+    HashedTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicLocalHashesQuery() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensic.LocalHashes.Query"
+    | extend
+        MD5 = tostring(RawData.MD5),
+        Path = tostring(RawData.Path),
+        Size = tolong(RawData.Size),
+        HashedTime = todatetime(RawData["Timestamp"])
+    | extend Timestamp = coalesce(HashedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        MD5,
+        Path,
+        Size,
+        HashedTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicLocalHashesQuery policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicLocalHashesQuery()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

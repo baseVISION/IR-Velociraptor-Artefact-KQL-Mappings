@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Applications.Edge.Favicons
+//NOTE: Timestamp = LastUpdated, which sqlite renders in the CLIENT LOCAL time zone (not UTC); _image_hex (raw bitmap) not mapped
+.create table WindowsApplicationsEdgeFavicons (
+    Timestamp: datetime,
+    Hostname: string,
+    PageURL: string,
+    FaviconURL: string,
+    LastUpdated: datetime,
+    ID: long,
+    IconID: long,
+    Image: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsEdgeFavicons() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Edge.Favicons"
+    | extend
+        PageURL = tostring(RawData.PageURL),
+        FaviconURL = tostring(RawData.FaviconURL),
+        LastUpdated = todatetime(RawData.LastUpdated),
+        ID = tolong(RawData.ID),
+        IconID = tolong(RawData.IconID),
+        Image = RawData.Image,
+        OSPath = tostring(RawData._OSPath)
+    | extend Timestamp = coalesce(LastUpdated, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        PageURL,
+        FaviconURL,
+        LastUpdated,
+        ID,
+        IconID,
+        Image,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsEdgeFavicons policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsEdgeFavicons()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

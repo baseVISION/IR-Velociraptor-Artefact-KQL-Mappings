@@ -1,0 +1,59 @@
+//ARTIFACT: MacOS.Events.InfostealerExec
+//NOTE: Timestamp = eslogger exec time. CommandLine of DsclAuthonly/OsascriptPasswordPrompt hits can contain the password the victim typed - handle the table accordingly
+.create table MacOSEventsInfostealerExec (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Exe: string,
+    CommandLine: string,
+    Pid: long,
+    Caller: string,
+    CallerSigningId: string,
+    CallerTeamId: string,
+    CallerPpid: long,
+    Uid: long,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSEventsInfostealerExec() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Events.InfostealerExec"
+    | extend 
+        Rule = tostring(RawData.Rule),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        Pid = tolong(RawData.Pid),
+        Caller = tostring(RawData.Caller),
+        CallerSigningId = tostring(RawData.CallerSigningId),
+        CallerTeamId = tostring(RawData.CallerTeamId),
+        CallerPpid = tolong(RawData.CallerPpid),
+        Uid = tolong(RawData.Uid),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Exe,
+        CommandLine,
+        Pid,
+        Caller,
+        CallerSigningId,
+        CallerTeamId,
+        CallerPpid,
+        Uid,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSEventsInfostealerExec policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSEventsInfostealerExec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

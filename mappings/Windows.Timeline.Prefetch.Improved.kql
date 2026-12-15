@@ -1,0 +1,71 @@
+//ARTIFACT: Windows.Timeline.Prefetch.Improved
+//NOTE: schema of the earlier mapping (commit 54cbeaf^, table may exist in deployed DBs and is used by analysis/Windows.Supertimeline.Timeline.kql); ClientFqdn (row field 'hostname') appended at the end; Timestamp = event_time (execution time / prefetch Btime)
+.create table WindowsTimelinePrefetchImproved (
+    Timestamp: datetime,
+    Hostname: string,
+    FileName: string,
+    Message: string,
+    PrefetchFile: string,
+    PrefetchCount: int,
+    PrefetchHash: string,
+    PrefetchVersion: string,
+    PrefetchSize: long,
+    PrefetchCtime: datetime,
+    PrefetchMtime: datetime,
+    EventTime: datetime,
+    Source: string,
+    Parser: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime,
+    ClientFqdn: string
+)
+
+.create-merge table WindowsTimelinePrefetchImproved (
+    ClientFqdn: string
+)
+
+.create-or-alter function RouteWindowsTimelinePrefetchImproved() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Timeline.Prefetch.Improved"
+    | extend
+        EventTime = todatetime(RawData.event_time),
+        FileName = tostring(RawData.file_name),
+        Message = tostring(RawData.message),
+        Source = tostring(RawData.source),
+        Parser = tostring(RawData.parser),
+        PrefetchFile = tostring(RawData.prefetch_file),
+        PrefetchHash = tostring(RawData.prefetch_hash),
+        PrefetchVersion = tostring(RawData.prefetch_version),
+        PrefetchSize = tolong(RawData.prefetch_size),
+        PrefetchCount = toint(RawData.prefetch_count),
+        PrefetchCtime = todatetime(RawData.prefetch_ctime),
+        PrefetchMtime = todatetime(RawData.prefetch_mtime),
+        ClientFqdn = tostring(RawData.hostname)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FileName,
+        Message,
+        PrefetchFile,
+        PrefetchCount,
+        PrefetchHash,
+        PrefetchVersion,
+        PrefetchSize,
+        PrefetchCtime,
+        PrefetchMtime,
+        EventTime,
+        Source,
+        Parser,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime,
+        ClientFqdn
+}
+
+.alter table WindowsTimelinePrefetchImproved policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTimelinePrefetchImproved()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

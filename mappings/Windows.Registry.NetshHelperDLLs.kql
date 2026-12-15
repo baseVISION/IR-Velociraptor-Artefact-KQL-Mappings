@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Registry.NetshHelperDLLs
+//NOTE: netsh helper DLL persistence (T1546.007); with excludeCommon only non-default Name/HelperDLL pairs are returned; Timestamp = NetSh key LastWrite (Modified)
+.create table WindowsRegistryNetshHelperDLLs (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    HelperDLL: string,
+    FullPath: string,
+    Modified: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryNetshHelperDLLs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.NetshHelperDLLs"
+    | extend
+        Name = tostring(RawData.Name),
+        HelperDLL = tostring(RawData.HelperDLL),
+        FullPath = tostring(RawData.FullPath),
+        Modified = todatetime(RawData.Modified)
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        HelperDLL,
+        FullPath,
+        Modified,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryNetshHelperDLLs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNetshHelperDLLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

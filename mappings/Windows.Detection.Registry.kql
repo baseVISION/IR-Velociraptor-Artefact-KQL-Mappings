@@ -1,0 +1,79 @@
+//ARTIFACT: Windows.Detection.Registry
+//NOTE: Registry value added (DiffSense) under RegistryPath (default HKLM Run key), polled every Period s; Timestamp = key last write time; Hash/Cert* only with Calculate_hashes / CertificateInfo
+.create table WindowsDetectionRegistry (
+    Timestamp: datetime,
+    Hostname: string,
+    Diff: string,
+    OSPath: string,
+    Name: string,
+    Datavalue: string,
+    ExecutablePath: string,
+    SHA256: string,
+    CertTrusted: string,
+    CertSubjectName: string,
+    CertIssuerName: string,
+    DataType: string,
+    Mtime: datetime,
+    AlertSent: bool,
+    FullPath: string,
+    AbsolutePath: dynamic,
+    Hash: dynamic,
+    Certinfo: dynamic,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionRegistry() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Registry"
+    | extend
+        Diff = tostring(RawData.Diff),
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Datavalue = tostring(RawData.Datavalue),
+        ExecutablePath = tostring(RawData.AbsolutePath[0]),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        CertTrusted = tostring(RawData.Certinfo.Trusted),
+        CertSubjectName = tostring(RawData.Certinfo.SubjectName),
+        CertIssuerName = tostring(RawData.Certinfo.IssuerName),
+        DataType = tostring(RawData.Data["type"]),
+        Mtime = todatetime(RawData.Mtime),
+        AlertSent = tobool(RawData.AlertSent),
+        FullPath = tostring(RawData.FullPath),
+        AbsolutePath = RawData.AbsolutePath,
+        Hash = RawData.Hash,
+        Certinfo = RawData.Certinfo,
+        Data = RawData.Data
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Diff,
+        OSPath,
+        Name,
+        Datavalue,
+        ExecutablePath,
+        SHA256,
+        CertTrusted,
+        CertSubjectName,
+        CertIssuerName,
+        DataType,
+        Mtime,
+        AlertSent,
+        FullPath,
+        AbsolutePath,
+        Hash,
+        Certinfo,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionRegistry policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

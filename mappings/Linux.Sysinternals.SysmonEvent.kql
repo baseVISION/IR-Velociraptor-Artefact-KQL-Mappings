@@ -1,0 +1,50 @@
+//ARTIFACT: Linux.Sysinternals.SysmonEvent
+//NOTE: Needs the patched Sysmon for Linux writing JSON to a unix socket; EventData layout depends on that build, kept as dynamic
+.create table LinuxSysinternalsSysmonEvent (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: long,
+    Computer: string,
+    Channel: string,
+    EventRecordID: long,
+    TimeCreated: datetime,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSysinternalsSysmonEvent() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Sysinternals.SysmonEvent"
+    | extend 
+        EventID = coalesce(tolong(RawData.EventID), tolong(RawData.EventID.Value)),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData._Channel),
+        EventRecordID = tolong(RawData.EventRecordID),
+        TimeCreated = todatetime(RawData.TimeCreated),
+        EventData = RawData.EventData,
+        System = RawData.System
+    | extend Timestamp = coalesce(TimeCreated, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        Computer,
+        Channel,
+        EventRecordID,
+        TimeCreated,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSysinternalsSysmonEvent policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysinternalsSysmonEvent()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

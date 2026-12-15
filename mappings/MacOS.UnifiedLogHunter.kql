@@ -1,0 +1,95 @@
+//ARTIFACT: MacOS.UnifiedLogHunter
+//NOTE: Timestamp = EventTime (log entry time); the matching filter (QueryName) is not part of the row, only the log fields
+.create table MacOSUnifiedLogHunter (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventMessage: string,
+    ProcessImagePath: string,
+    PID: long,
+    Subsystem: string,
+    Category: string,
+    EventType: string,
+    MessageType: string,
+    SenderImagePath: string,
+    ProcessImageUUID: string,
+    SenderImageUUID: string,
+    SenderProgramCounter: long,
+    ActivityID: long,
+    ParentActivityID: long,
+    ThreadID: long,
+    TraceID: string,
+    TimeSinceBoot: long,
+    Source: string,
+    FormatString: string,
+    Backtrace: dynamic,
+    BootUUID: string,
+    TimezoneName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSUnifiedLogHunter() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.UnifiedLogHunter"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventMessage = tostring(RawData.EventMessage),
+        ProcessImagePath = tostring(RawData.ProcessImagePath),
+        PID = tolong(RawData.PID),
+        Subsystem = tostring(RawData.Subsystem),
+        Category = tostring(RawData.Category),
+        EventType = tostring(RawData.EventType),
+        MessageType = tostring(RawData.MessageType),
+        SenderImagePath = tostring(RawData.SenderImagePath),
+        ProcessImageUUID = tostring(RawData.ProcessImageUUID),
+        SenderImageUUID = tostring(RawData.SenderImageUUID),
+        SenderProgramCounter = tolong(RawData.SenderProgramCounter),
+        ActivityID = tolong(RawData.ActivityID),
+        ParentActivityID = tolong(RawData.ParentActivityID),
+        ThreadID = tolong(RawData["_ThreadID"]),
+        TraceID = tostring(RawData["_TraceID"]),
+        TimeSinceBoot = tolong(RawData["_TimeSinceBoot"]),
+        Source = tostring(RawData["_Source"]),
+        FormatString = tostring(RawData["_FormatString"]),
+        Backtrace = RawData["_Backtrace"],
+        BootUUID = tostring(RawData["_BootUUID"]),
+        TimezoneName = tostring(RawData["_TimezoneName"])
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventMessage,
+        ProcessImagePath,
+        PID,
+        Subsystem,
+        Category,
+        EventType,
+        MessageType,
+        SenderImagePath,
+        ProcessImageUUID,
+        SenderImageUUID,
+        SenderProgramCounter,
+        ActivityID,
+        ParentActivityID,
+        ThreadID,
+        TraceID,
+        TimeSinceBoot,
+        Source,
+        FormatString,
+        Backtrace,
+        BootUUID,
+        TimezoneName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSUnifiedLogHunter policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSUnifiedLogHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

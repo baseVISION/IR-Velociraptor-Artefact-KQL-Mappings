@@ -1,0 +1,61 @@
+//ARTIFACT: Linux.Events.SSHBruteforce
+//NOTE: Timestamp = collection time (real-time monitor; the syslog timestamp has no year and is kept as SyslogTimestamp). One row per successful password login after > MinimumFailedLogins failed password attempts for the same user within 1h; Failures = the failed auth.log lines
+//NOTE: Grok only matches classic 'Mon DD HH:MM:SS' syslog lines; on ISO-timestamp auth.log (Ubuntu 24.04+, Debian 12+) the artifact emits nothing
+.create table LinuxEventsSSHBruteforce (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    SourceIP: string,
+    SourcePort: int,
+    Method: string,
+    FailureCount: int,
+    Line: string,
+    Pid: long,
+    LogSource: string,
+    SyslogTimestamp: string,
+    Failures: dynamic,
+    Event: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsSSHBruteforce() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.SSHBruteforce"
+    | extend
+        User = tostring(RawData.Event.user),
+        SourceIP = tostring(RawData.Event.ip),
+        SourcePort = toint(RawData.Event.port),
+        Method = tostring(RawData.Event.method),
+        FailureCount = toint(array_length(RawData.Failures)),
+        Line = tostring(RawData.Line),
+        Pid = tolong(RawData.Event.pid),
+        LogSource = tostring(RawData.Event.logsource),
+        SyslogTimestamp = tostring(RawData.Event.timestamp),
+        Failures = RawData.Failures,
+        Event = RawData.Event
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        SourceIP,
+        SourcePort,
+        Method,
+        FailureCount,
+        Line,
+        Pid,
+        LogSource,
+        SyslogTimestamp,
+        Failures,
+        Event,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsSSHBruteforce policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsSSHBruteforce()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Events.EventLogModifications
+//NOTE: diff() rows with Diff=added: channel appeared with a new Enabled state (Enabled=0 -> log disabled); Timestamp = channel registry key Mtime
+.create table WindowsEventsEventLogModifications (
+    Timestamp: datetime,
+    Hostname: string,
+    ChannelName: string,
+    Enabled: long,
+    Publisher: string,
+    Diff: string,
+    Mtime: datetime,
+    QueryKey: string,
+    Key: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsEventLogModifications() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.EventLogModifications"
+    | extend
+        ChannelName = tostring(RawData.ChannelName),
+        Enabled = tolong(RawData.Enabled),
+        Publisher = tostring(RawData.Publisher),
+        Diff = tostring(RawData.Diff),
+        Mtime = todatetime(RawData.Mtime),
+        QueryKey = tostring(RawData.QueryKey),
+        Key = tostring(RawData._Key)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ChannelName,
+        Enabled,
+        Publisher,
+        Diff,
+        Mtime,
+        QueryKey,
+        Key,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsEventLogModifications policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsEventLogModifications()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

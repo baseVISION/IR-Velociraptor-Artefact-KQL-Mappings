@@ -1,0 +1,38 @@
+//ARTIFACT: Linux.RHEL.Packages
+//NOTE: installed packages from 'dnf/yum list installed' (Package = name.arch, Repository starts with @)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table LinuxRHELPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    Package: string,
+    Version: string,
+    Repository: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxRHELPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.RHEL.Packages"
+    | extend
+        Package = tostring(RawData.Package),
+        Version = tostring(RawData.Version),
+        Repository = tostring(RawData.Repository)
+    | project
+        Timestamp,
+        Hostname,
+        Package,
+        Version,
+        Repository,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxRHELPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRHELPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

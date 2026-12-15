@@ -1,0 +1,224 @@
+//ARTIFACT: Windows.EventLogs.RemoteAccessVPN/VPN Server
+//NOTE: RemoteAccess events 20250/20253/20255/20271/20272/20274/20275; ExternalIP only for 20271, TunnelIP only for 20274/20275
+.create table WindowsEventLogsRemoteAccessVPNVPNServer (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    EventID: int,
+    User: string,
+    ExternalIP: string,
+    TunnelIP: string,
+    Message: string,
+    Channel: string,
+    Provider: string,
+    ExtraInfo: dynamic,
+    EventRawData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRemoteAccessVPNVPNServer() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RemoteAccessVPN/VPN Server"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        EventID = toint(RawData.EventID),
+        User = tostring(RawData["User"]),
+        ExternalIP = tostring(RawData.ExternalIP),
+        TunnelIP = tostring(RawData.TunnelIP),
+        Message = tostring(RawData.Message),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        ExtraInfo = RawData.ExtraInfo,
+        EventRawData = RawData._RawData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        EventID,
+        User,
+        ExternalIP,
+        TunnelIP,
+        Message,
+        Channel,
+        Provider,
+        ExtraInfo,
+        EventRawData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRemoteAccessVPNVPNServer policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRemoteAccessVPNVPNServer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.EventLogs.RemoteAccessVPN/VPN Clients
+//NOTE: RasClient events 20220-20227 (VPN client dial/connect/disconnect)
+.create table WindowsEventLogsRemoteAccessVPNVPNClients (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    EventID: int,
+    User: string,
+    Message: string,
+    Channel: string,
+    Provider: string,
+    ExtraInfo: dynamic,
+    EventRawData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRemoteAccessVPNVPNClients() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RemoteAccessVPN/VPN Clients"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        EventID = toint(RawData.EventID),
+        User = tostring(RawData["User"]),
+        Message = tostring(RawData.Message),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        ExtraInfo = RawData.ExtraInfo,
+        EventRawData = RawData._RawData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        EventID,
+        User,
+        Message,
+        Channel,
+        Provider,
+        ExtraInfo,
+        EventRawData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRemoteAccessVPNVPNClients policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRemoteAccessVPNVPNClients()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.EventLogs.RemoteAccessVPN/NPS Server
+//NOTE: NPS/IAS log (IAS format, no header); Timestamp = Record-Date (MM/DD/YYYY) + Record-Time = local time of the NPS server, NOT UTC; PacketType 1=Access-Request 2=Access-Accept 3=Access-Reject 4=Accounting-Request; ReasonCode 0 = success; remaining IAS columns in ExtraFields
+.create table WindowsEventLogsRemoteAccessVPNNPSServer (
+    Timestamp: datetime,
+    Hostname: string,
+    RecordDateTime: datetime,
+    UserName: string,
+    PacketType: int,
+    ReasonCode: int,
+    CallingStationID: string,
+    TunnelClientEndpt: string,
+    FramedIPAddress: string,
+    ClientFriendlyName: string,
+    ClientIPAddress: string,
+    NASIPAddress: string,
+    NASIdentifier: string,
+    CalledStationID: string,
+    PolicyName: string,
+    ProxyPolicyName: string,
+    AuthenticationType: string,
+    FullyQualifiedDistinguishedName: string,
+    AcctStatusType: string,
+    AcctSessionId: string,
+    AcctSessionTime: long,
+    MSRASClientName: string,
+    ComputerName: string,
+    ServiceName: string,
+    RecordDate: string,
+    RecordTime: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRemoteAccessVPNNPSServer() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RemoteAccessVPN/NPS Server"
+    | extend
+        UserName = tostring(RawData["User-Name"]),
+        PacketType = toint(RawData["Packet-Type"]),
+        ReasonCode = toint(RawData["Reason-Code"]),
+        CallingStationID = tostring(RawData["Calling-Station-ID"]),
+        TunnelClientEndpt = tostring(RawData["Tunnel-Client-Endpt"]),
+        FramedIPAddress = tostring(RawData["Framed-IP-Address"]),
+        ClientFriendlyName = tostring(RawData["Client-Friendly-Name"]),
+        ClientIPAddress = tostring(RawData["Client-IP-Address"]),
+        NASIPAddress = tostring(RawData["NAS-IP-Address"]),
+        NASIdentifier = tostring(RawData["NAS-Identifier"]),
+        CalledStationID = tostring(RawData["Called-Station-ID"]),
+        PolicyName = tostring(RawData["Policy-Name"]),
+        ProxyPolicyName = tostring(RawData["Proxy-Policy-Name"]),
+        AuthenticationType = tostring(RawData["Authentication-Type"]),
+        FullyQualifiedDistinguishedName = tostring(RawData["Fully-Qualified-Distinguished-Name"]),
+        AcctStatusType = tostring(RawData["Acct-Status-Type"]),
+        AcctSessionId = tostring(RawData["Acct-Session-Id"]),
+        AcctSessionTime = tolong(RawData["Acct-Session-Time"]),
+        MSRASClientName = tostring(RawData["MS-RAS-Client-Name"]),
+        ComputerName = tostring(RawData.ComputerName),
+        ServiceName = tostring(RawData.ServiceName),
+        RecordDate = tostring(RawData["Record-Date"]),
+        RecordTime = tostring(RawData["Record-Time"]),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["User-Name", "Packet-Type", "Reason-Code", "Calling-Station-ID", "Tunnel-Client-Endpt", "Framed-IP-Address", "Client-Friendly-Name", "Client-IP-Address", "NAS-IP-Address", "NAS-Identifier", "Called-Station-ID", "Policy-Name", "Proxy-Policy-Name", "Authentication-Type", "Fully-Qualified-Distinguished-Name", "Acct-Status-Type", "Acct-Session-Id", "Acct-Session-Time", "MS-RAS-Client-Name", "ComputerName", "ServiceName", "Record-Date", "Record-Time"]))
+    | extend RecordDateTime = todatetime(strcat(substring(RecordDate, 6, 4), '-', substring(RecordDate, 0, 2), '-', substring(RecordDate, 3, 2), ' ', RecordTime))
+    | extend Timestamp = coalesce(RecordDateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        RecordDateTime,
+        UserName,
+        PacketType,
+        ReasonCode,
+        CallingStationID,
+        TunnelClientEndpt,
+        FramedIPAddress,
+        ClientFriendlyName,
+        ClientIPAddress,
+        NASIPAddress,
+        NASIdentifier,
+        CalledStationID,
+        PolicyName,
+        ProxyPolicyName,
+        AuthenticationType,
+        FullyQualifiedDistinguishedName,
+        AcctStatusType,
+        AcctSessionId,
+        AcctSessionTime,
+        MSRASClientName,
+        ComputerName,
+        ServiceName,
+        RecordDate,
+        RecordTime,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRemoteAccessVPNNPSServer policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRemoteAccessVPNNPSServer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

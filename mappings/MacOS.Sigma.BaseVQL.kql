@@ -1,0 +1,68 @@
+//ARTIFACT: MacOS.Sigma.BaseVQL
+//NOTE: sigma() match on live macOS VQL sources (process tracker pslist, TCC.db, vql/*); Timestamp = process CreateTime / TCC last_modified (collection time for vql/* rules)
+//NOTE: Image/CommandLine/User from _Event.EventData (TCC rows: User only, Client/Service stay in Event); ExtraFields only filled with Debug=Y
+.create table MacOSSigmaBaseVQL (
+    Timestamp: datetime,
+    Hostname: string,
+    Title: string,
+    Level: string,
+    Channel: string,
+    Computer: string,
+    Image: string,
+    CommandLine: string,
+    User: string,
+    Details: dynamic,
+    EventTimestamp: datetime,
+    Event: dynamic,
+    Enrichment: dynamic,
+    Source: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSigmaBaseVQL() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Sigma.BaseVQL"
+    | extend
+        Title = tostring(RawData.Title),
+        Level = tostring(RawData.Level),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        Image = tostring(RawData._Event.EventData.Image),
+        CommandLine = tostring(RawData._Event.EventData.CommandLine),
+        User = tostring(RawData._Event.EventData.User),
+        Details = RawData.Details,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Event = RawData._Event,
+        Enrichment = RawData.Enrichment,
+        Source = tostring(RawData._Source),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "Level", "Title", "Details", "_Event", "Enrichment", "_Source", "_Match"]))
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Title,
+        Level,
+        Channel,
+        Computer,
+        Image,
+        CommandLine,
+        User,
+        Details,
+        EventTimestamp,
+        Event,
+        Enrichment,
+        Source,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSigmaBaseVQL policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSigmaBaseVQL()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

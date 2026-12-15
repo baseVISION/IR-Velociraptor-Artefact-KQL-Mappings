@@ -1,0 +1,98 @@
+//ARTIFACT: Windows.Forensics.Jumplists_JLECmd
+//NOTE: JLECmd CSV over all jump lists on C:; Timestamp = jump list file mtime (= last use of the AppId), TargetCreated/TargetModified = times of the referenced file
+.create table WindowsForensicsJumplistsJLECmd (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceModified: datetime,
+    ProfileUser: string,
+    AppIdDescription: string,
+    LocalPath: string,
+    Arguments: string,
+    TargetCreated: datetime,
+    TargetModified: datetime,
+    SourceCreated: datetime,
+    CommonPath: string,
+    VolumeLabel: string,
+    DriveType: string,
+    VolumeSerialNumber: string,
+    MachineID: string,
+    MachineMACAddress: string,
+    TargetIDAbsolutePath: string,
+    TargetMFTEntryNumber: string,
+    TargetSequenceNumber: string,
+    TrackerCreatedOn: string,
+    ExtraBlocksPresent: string,
+    HeaderFlags: string,
+    FileAttributes: string,
+    FileSize: long,
+    SourceFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsJumplistsJLECmd() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Jumplists_JLECmd"
+    | extend
+        SourceModified = todatetime(RawData.SourceModified),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.SourceFile)),
+        AppIdDescription = tostring(RawData.AppIdDescription),
+        LocalPath = tostring(RawData.LocalPath),
+        Arguments = tostring(RawData.Arguments),
+        TargetCreated = todatetime(RawData.TargetCreated),
+        TargetModified = todatetime(RawData.TargetModified),
+        SourceCreated = todatetime(RawData.SourceCreated),
+        CommonPath = tostring(RawData.CommonPath),
+        VolumeLabel = tostring(RawData.VolumeLabel),
+        DriveType = tostring(RawData.DriveType),
+        VolumeSerialNumber = tostring(RawData.VolumeSerialNumber),
+        MachineID = tostring(RawData.MachineID),
+        MachineMACAddress = tostring(RawData.MachineMACAddress),
+        TargetIDAbsolutePath = tostring(RawData.TargetIDAbsolutePath),
+        TargetMFTEntryNumber = tostring(RawData.TargetMFTEntryNumber),
+        TargetSequenceNumber = tostring(RawData.TargetSequenceNumber),
+        TrackerCreatedOn = tostring(RawData.TrackerCreatedOn),
+        ExtraBlocksPresent = tostring(RawData.ExtraBlocksPresent),
+        HeaderFlags = tostring(RawData.HeaderFlags),
+        FileAttributes = tostring(RawData.FileAttributes),
+        FileSize = tolong(RawData.FileSize),
+        SourceFile = tostring(RawData.SourceFile)
+    | extend Timestamp = coalesce(SourceModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceModified,
+        ProfileUser,
+        AppIdDescription,
+        LocalPath,
+        Arguments,
+        TargetCreated,
+        TargetModified,
+        SourceCreated,
+        CommonPath,
+        VolumeLabel,
+        DriveType,
+        VolumeSerialNumber,
+        MachineID,
+        MachineMACAddress,
+        TargetIDAbsolutePath,
+        TargetMFTEntryNumber,
+        TargetSequenceNumber,
+        TrackerCreatedOn,
+        ExtraBlocksPresent,
+        HeaderFlags,
+        FileAttributes,
+        FileSize,
+        SourceFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsJumplistsJLECmd policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsJumplistsJLECmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

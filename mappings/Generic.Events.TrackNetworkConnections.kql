@@ -1,0 +1,77 @@
+//ARTIFACT: Generic.Events.TrackNetworkConnections
+//NOTE: Diff = added/removed connection since the last poll; Timestamp = ConnectionTime (socket create time) for 'added' rows; row time (when the change was seen) for 'removed' rows and on Linux (ConnectionTime 0001-01-01)
+.create table GenericEventsTrackNetworkConnections (
+    Timestamp: datetime,
+    Hostname: string,
+    Diff: string,
+    Pid: long,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    LocalAddress: string,
+    LocalPort: int,
+    RemoteAddress: string,
+    RemotePort: int,
+    Status: string,
+    FamilyString: string,
+    TypeString: string,
+    ConnectionTime: datetime,
+    DiffKey: string,
+    ProcInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericEventsTrackNetworkConnections() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Events.TrackNetworkConnections"
+    | extend 
+        Diff = tostring(RawData.Diff),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcInfo.Data.Name),
+        Exe = tostring(RawData.ProcInfo.Data.Exe),
+        CommandLine = tostring(RawData.ProcInfo.Data.CommandLine),
+        Username = tostring(RawData.ProcInfo.Data.Username),
+        LocalAddress = tostring(RawData.Laddr.IP),
+        LocalPort = toint(RawData.Laddr.Port),
+        RemoteAddress = tostring(RawData.Raddr.IP),
+        RemotePort = toint(RawData.Raddr.Port),
+        Status = tostring(RawData.Status),
+        FamilyString = tostring(RawData.FamilyString),
+        TypeString = tostring(RawData.TypeString),
+        ConnectionTime = todatetime(RawData.Timestamp),
+        DiffKey = tostring(RawData.DiffKey),
+        ProcInfo = RawData.ProcInfo
+    | extend Timestamp = iff(Diff == "added" and ConnectionTime > datetime(1971-01-01), ConnectionTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Diff,
+        Pid,
+        ProcessName,
+        Exe,
+        CommandLine,
+        Username,
+        LocalAddress,
+        LocalPort,
+        RemoteAddress,
+        RemotePort,
+        Status,
+        FamilyString,
+        TypeString,
+        ConnectionTime,
+        DiffKey,
+        ProcInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericEventsTrackNetworkConnections policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericEventsTrackNetworkConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

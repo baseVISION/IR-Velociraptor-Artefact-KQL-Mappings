@@ -1,0 +1,55 @@
+//ARTIFACT: PSList.VTLookup
+//NOTE: live process list: Timestamp = collection time (no event time in output); VTResults = VTRating ('malicious/total') from Server.Enrichment.Virustotal, empty when the lookup failed; ParentName/VTResults become a list if the subquery returns several rows
+.create table PSListVTLookup (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    Ppid: long,
+    ParentName: string,
+    Username: string,
+    Exe: string,
+    CommandLine: string,
+    SHA1: string,
+    VTResults: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RoutePSListVTLookup() {
+    RawVelociraptorEvents
+    | where Artifact == "PSList.VTLookup"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
+        ParentName = tostring(RawData.ParentName),
+        Username = tostring(RawData.Username),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        SHA1 = tostring(RawData.SHA1),
+        VTResults = tostring(RawData.VTResults)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        Ppid,
+        ParentName,
+        Username,
+        Exe,
+        CommandLine,
+        SHA1,
+        VTResults,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table PSListVTLookup policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RoutePSListVTLookup()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

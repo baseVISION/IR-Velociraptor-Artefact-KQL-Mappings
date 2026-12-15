@@ -1,0 +1,54 @@
+//ARTIFACT: Generic.Forensics.HashSameness
+//NOTE: no event time (live check of a manifest): Timestamp = collection time (no event time in output). Outcome BYTEN:RL-001 = digests equal, BYTEN:RL-003 = digests differ (file changed), NOT_EVALUATED = see Reason
+.create table GenericForensicsHashSameness (
+    Timestamp: datetime,
+    Hostname: string,
+    Outcome: string,
+    Path: string,
+    Algorithm: string,
+    RecordedHash: string,
+    ComputedHash: string,
+    WeakAlgorithm: bool,
+    Reason: string,
+    Size: long,
+    Rule: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicsHashSameness() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensics.HashSameness"
+    | extend
+        Outcome = tostring(RawData.Outcome),
+        Path = tostring(RawData.Path),
+        Algorithm = tostring(RawData.Algorithm),
+        RecordedHash = tostring(RawData.RecordedHash),
+        ComputedHash = tostring(RawData.ComputedHash),
+        WeakAlgorithm = tobool(RawData.WeakAlgorithm),
+        Reason = tostring(RawData.Reason),
+        Size = tolong(RawData.Size),
+        Rule = tostring(RawData.Rule)
+    | project
+        Timestamp,
+        Hostname,
+        Outcome,
+        Path,
+        Algorithm,
+        RecordedHash,
+        ComputedHash,
+        WeakAlgorithm,
+        Reason,
+        Size,
+        Rule,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicsHashSameness policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicsHashSameness()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

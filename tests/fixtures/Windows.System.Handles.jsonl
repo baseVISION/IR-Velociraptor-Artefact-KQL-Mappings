@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.Handles", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"ProcPid": 4242, "ProcName": "notepad.exe", "Exe": "C:\\Windows\\System32\\notepad.exe", "Type": "File", "Name": "C:\\Users\\alice\\Documents\\secret.txt", "Handle": 132, "AccessMaskPerms": ["FILE_READ_DATA", "SYNCHRONIZE"]}}

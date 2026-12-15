@@ -1,0 +1,173 @@
+//ARTIFACT: Windows.Forensics.FileZilla/FileZilla
+//NOTE: open tabs from filezilla.xml (one row per tab, XML elements as columns); ProfileUser = Windows profile, User = FTP login; Timestamp = collection time (no event time in output); Pass (saved password) is never mapped, it stays in RawData only
+.create table WindowsForensicsFileZillaFileZilla (
+    Timestamp: datetime,
+    Hostname: string,
+    ProfileUser: string,
+    Host: string,
+    Port: int,
+    User: string,
+    Protocol: string,
+    ServerType: string,
+    Logontype: string,
+    Name: string,
+    RemotePath: string,
+    LocalPath: string,
+    SourceFilePath: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsFileZillaFileZilla() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.FileZilla/FileZilla"
+    | extend
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.SourceFilePath)),
+        Host = tostring(RawData.Host),
+        Port = toint(RawData.Port),
+        User = tostring(RawData["User"]),
+        Protocol = tostring(RawData.Protocol),
+        ServerType = tostring(RawData["Type"]),
+        Logontype = tostring(RawData.Logontype),
+        Name = tostring(RawData.Name),
+        RemotePath = tostring(RawData.RemotePath),
+        LocalPath = tostring(RawData.Attrlocal),
+        SourceFilePath = tostring(RawData.SourceFilePath),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Host", "Port", "User", "Protocol", "Type", "Logontype", "Name", "RemotePath", "Attrlocal", "SourceFilePath", "Pass"]))
+    | project
+        Timestamp,
+        Hostname,
+        ProfileUser,
+        Host,
+        Port,
+        User,
+        Protocol,
+        ServerType,
+        Logontype,
+        Name,
+        RemotePath,
+        LocalPath,
+        SourceFilePath,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsFileZillaFileZilla policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaFileZilla()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.FileZilla/RecentServers
+//NOTE: recentservers.xml (FTP/SFTP servers the user connected to); Protocol 0=FTP 1=SFTP; Timestamp = collection time (no event time in output); Pass (base64 saved password) is never mapped, it stays in RawData only
+.create table WindowsForensicsFileZillaRecentServers (
+    Timestamp: datetime,
+    Hostname: string,
+    ProfileUser: string,
+    Host: string,
+    Port: int,
+    User: string,
+    Protocol: string,
+    ServerType: string,
+    Logontype: string,
+    PasvMode: string,
+    EncodingType: string,
+    BypassProxy: string,
+    SourceFilePath: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsFileZillaRecentServers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.FileZilla/RecentServers"
+    | extend
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.SourceFilePath)),
+        Host = tostring(RawData.Host),
+        Port = toint(RawData.Port),
+        User = tostring(RawData["User"]),
+        Protocol = tostring(RawData.Protocol),
+        ServerType = tostring(RawData["Type"]),
+        Logontype = tostring(RawData.Logontype),
+        PasvMode = tostring(RawData.PasvMode),
+        EncodingType = tostring(RawData.EncodingType),
+        BypassProxy = tostring(RawData.BypassProxy),
+        SourceFilePath = tostring(RawData.SourceFilePath),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Host", "Port", "User", "Protocol", "Type", "Logontype", "PasvMode", "EncodingType", "BypassProxy", "SourceFilePath", "Pass"]))
+    | project
+        Timestamp,
+        Hostname,
+        ProfileUser,
+        Host,
+        Port,
+        User,
+        Protocol,
+        ServerType,
+        Logontype,
+        PasvMode,
+        EncodingType,
+        BypassProxy,
+        SourceFilePath,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsFileZillaRecentServers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaRecentServers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.FileZilla/Queue_SQLITE3
+//NOTE: queued transfers from queue.sqlite3 (RemoteHost = FTP server, LocalPath + File = local file); Timestamp = collection time (no event time in output)
+.create table WindowsForensicsFileZillaQueueSQLITE3 (
+    Timestamp: datetime,
+    Hostname: string,
+    ProfileUser: string,
+    RemoteHost: string,
+    File: string,
+    LocalPath: string,
+    SourceFilePath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsFileZillaQueueSQLITE3() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.FileZilla/Queue_SQLITE3"
+    | extend
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.SourceFilePath)),
+        RemoteHost = tostring(RawData.host),
+        File = tostring(RawData.File),
+        LocalPath = tostring(RawData["PATH"]),
+        SourceFilePath = tostring(RawData.SourceFilePath)
+    | project
+        Timestamp,
+        Hostname,
+        ProfileUser,
+        RemoteHost,
+        File,
+        LocalPath,
+        SourceFilePath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsFileZillaQueueSQLITE3 policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaQueueSQLITE3()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

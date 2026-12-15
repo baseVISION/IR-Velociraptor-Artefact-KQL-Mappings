@@ -1,0 +1,62 @@
+//ARTIFACT: Linux.Debian.GPGKeys/KeyringKeys
+//NOTE: one row per key in the apt keyrings; UserID = first uid, UserIDs = all ([[{UserID}]]); Timestamp = key creation
+.create table LinuxDebianGPGKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    UserID: string,
+    KeyID: string,
+    Fingerprint: string,
+    KeyType: string,
+    Validity: string,
+    Algorithm: int,
+    Created: datetime,
+    Expiry: datetime,
+    UserIDs: dynamic,
+    SubKeys: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDebianGPGKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Debian.GPGKeys/KeyringKeys"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        UserID = tostring(RawData.UserIDs[0][0].UserID),
+        KeyID = tostring(RawData.KeyInfo["ID"]),
+        Fingerprint = tostring(RawData.KeyInfo.Fingerprint),
+        KeyType = tostring(RawData.KeyInfo["Type"]),
+        Validity = tostring(RawData.KeyInfo.Validity),
+        Algorithm = toint(RawData.KeyInfo.Algorithm),
+        Created = todatetime(RawData.KeyInfo.Created),
+        Expiry = todatetime(RawData.KeyInfo.Expiry),
+        UserIDs = RawData.UserIDs,
+        SubKeys = RawData.SubKeys
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        UserID,
+        KeyID,
+        Fingerprint,
+        KeyType,
+        Validity,
+        Algorithm,
+        Created,
+        Expiry,
+        UserIDs,
+        SubKeys,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDebianGPGKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianGPGKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

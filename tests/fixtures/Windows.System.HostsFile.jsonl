@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.HostsFile", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"Resolution": "203.0.113.50", "Hostname": ["login.example.org", "www.example.org"], "Comment": "added by setup"}}

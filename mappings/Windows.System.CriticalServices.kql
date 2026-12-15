@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.System.CriticalServices
+//NOTE: Critical security services that are NOT running; Timestamp = Created (service registry key last write time)
+.create table WindowsSystemCriticalServices (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DisplayName: string,
+    State: string,
+    Created: datetime,
+    Critical: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemCriticalServices() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.CriticalServices"
+    | extend 
+        Name = tostring(RawData.Name),
+        DisplayName = tostring(RawData.DisplayName),
+        State = tostring(RawData.State),
+        Created = todatetime(RawData.Created),
+        Critical = RawData.Critical
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DisplayName,
+        State,
+        Created,
+        Critical,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemCriticalServices policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCriticalServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

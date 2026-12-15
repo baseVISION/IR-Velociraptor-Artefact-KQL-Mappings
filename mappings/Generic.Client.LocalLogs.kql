@@ -1,0 +1,37 @@
+//ARTIFACT: Generic.Client.LocalLogs
+//NOTE: Rows only reach the server when AlsoForward=Y (otherwise logs go to the local encrypted file only); Timestamp = log time
+.create table GenericClientLocalLogs (
+    Timestamp: datetime,
+    Hostname: string,
+    Level: string,
+    Msg: string,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientLocalLogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.LocalLogs"
+    | extend
+        Level = tostring(RawData.Level),
+        Msg = tostring(RawData.Msg),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, todatetime(RawData.Timestamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Level,
+        Msg,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientLocalLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientLocalLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

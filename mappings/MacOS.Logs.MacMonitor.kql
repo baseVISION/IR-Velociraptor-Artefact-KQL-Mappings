@@ -1,0 +1,89 @@
+//ARTIFACT: MacOS.Logs.MacMonitor
+//NOTE: Parses Red Canary Mac Monitor JSONL (JSONLGlob has no default); Timestamp = activity_at_ts; upstream bug: InitiatingEffectiveUserId is filled from initiating_ruid, not euid
+.create table MacOSLogsMacMonitor (
+    Timestamp: datetime,
+    Hostname: string,
+    EventType: string,
+    ProcessName: string,
+    InitiatingProcessName: string,
+    InitiatingProcessPath: string,
+    InitiatingUser: string,
+    InitiatingEffectiveUser: string,
+    InitiatingPID: long,
+    InitiatingProcessSigningID: string,
+    InitiatingProcessCDHash: string,
+    InitiatingProcessQuarantineType: long,
+    InitiatingUserId: long,
+    InitiatingEffectiveUserId: long,
+    InitiatingProcessGID: long,
+    AuditToken: string,
+    ResponseAuditToken: string,
+    ParentAuditToken: string,
+    OSVersion: string,
+    SensorId: string,
+    PathIsTruncated: bool,
+    ActivityTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSLogsMacMonitor() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Logs.MacMonitor"
+    | extend 
+        EventType = tostring(RawData.EventType),
+        ProcessName = tostring(RawData.ProcessName),
+        InitiatingProcessName = tostring(RawData.InitiatingProcessName),
+        InitiatingProcessPath = tostring(RawData.InitiatingProcessPath),
+        InitiatingUser = tostring(RawData.InitiatingUser),
+        InitiatingEffectiveUser = tostring(RawData.InitiatingEffectiveUser),
+        InitiatingPID = tolong(RawData.InitiatingPID),
+        InitiatingProcessSigningID = tostring(RawData.InitiatingProcessSigningID),
+        InitiatingProcessCDHash = tostring(RawData.InitiatingProcessCDHash),
+        InitiatingProcessQuarantineType = tolong(RawData.InitiatingProcessQuarantineType),
+        InitiatingUserId = tolong(RawData.InitiatingUserId),
+        InitiatingEffectiveUserId = tolong(RawData.InitiatingEffectiveUserId),
+        InitiatingProcessGID = tolong(RawData.InitiatingProcessGID),
+        AuditToken = tostring(RawData.AuditToken),
+        ResponseAuditToken = tostring(RawData.ResponseAuditToken),
+        ParentAuditToken = tostring(RawData.ParentAuditToken),
+        OSVersion = tostring(RawData.OSVersion),
+        SensorId = tostring(RawData.SensorId),
+        PathIsTruncated = tobool(RawData.PathIsTruncated),
+        ActivityTime = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(ActivityTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventType,
+        ProcessName,
+        InitiatingProcessName,
+        InitiatingProcessPath,
+        InitiatingUser,
+        InitiatingEffectiveUser,
+        InitiatingPID,
+        InitiatingProcessSigningID,
+        InitiatingProcessCDHash,
+        InitiatingProcessQuarantineType,
+        InitiatingUserId,
+        InitiatingEffectiveUserId,
+        InitiatingProcessGID,
+        AuditToken,
+        ResponseAuditToken,
+        ParentAuditToken,
+        OSVersion,
+        SensorId,
+        PathIsTruncated,
+        ActivityTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSLogsMacMonitor policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSLogsMacMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

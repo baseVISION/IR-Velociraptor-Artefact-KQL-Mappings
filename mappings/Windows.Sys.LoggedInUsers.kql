@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Sys.LoggedInUsers
+//NOTE: current logon sessions (WMI Win32_LogonSession) with process count; LogonTime = the row's own Timestamp field (session StartTime); Timestamp = logon session start
+.create table WindowsSysLoggedInUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    LogonName: string,
+    Domain: string,
+    LogonType: int,
+    LogonID: string,
+    AuthenticationPackage: string,
+    ProcessCount: long,
+    LogonTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysLoggedInUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.LoggedInUsers"
+    | extend
+        LogonName = tostring(RawData.LogonName),
+        Domain = tostring(RawData.Domain),
+        LogonType = toint(RawData.LogonType),
+        LogonID = tostring(RawData.LogonID),
+        AuthenticationPackage = tostring(RawData.AuthenticationPackage),
+        ProcessCount = tolong(RawData.ProcessCount),
+        LogonTime = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(LogonTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LogonName,
+        Domain,
+        LogonType,
+        LogonID,
+        AuthenticationPackage,
+        ProcessCount,
+        LogonTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysLoggedInUsers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysLoggedInUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,65 @@
+//ARTIFACT: MacOS.System.Users
+//NOTE: Timestamp = CreationTime of the account (accountPolicyData)
+.create table MacOSSystemUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    RealName: string,
+    Uid: string,
+    Gid: string,
+    UUid: string,
+    UserShell: string,
+    HomeDir: string,
+    AppleId: string,
+    CreationTime: datetime,
+    PasswordLastSetTime: datetime,
+    FailedLoginCount: long,
+    FailedLoginTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.Users"
+    | extend
+        Name = tostring(RawData.Name),
+        RealName = tostring(RawData.RealName),
+        Uid = tostring(RawData.Uid),
+        Gid = tostring(RawData.Gid),
+        UUid = tostring(RawData.UUid),
+        UserShell = tostring(RawData.UserShell),
+        HomeDir = tostring(RawData.HomeDir),
+        AppleId = tostring(RawData.AppleId),
+        CreationTime = todatetime(RawData.CreationTime),
+        PasswordLastSetTime = todatetime(RawData.PasswordLastSetTime),
+        FailedLoginCount = tolong(RawData.FailedLoginCount),
+        FailedLoginTimestamp = todatetime(RawData.FailedLoginTimestamp)
+    | extend Timestamp = coalesce(CreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        RealName,
+        Uid,
+        Gid,
+        UUid,
+        UserShell,
+        HomeDir,
+        AppleId,
+        CreationTime,
+        PasswordLastSetTime,
+        FailedLoginCount,
+        FailedLoginTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemUsers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Detection.Ntdsutil
+//NOTE: Application.evtx ESENT events 216/325/326/327 mentioning ntds.dit; FullPath always empty in 0.77 (EvtxHunter returns OSPath)
+.create table WindowsDetectionNtdsutil (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    EventID: long,
+    EventRecordID: long,
+    Message: string,
+    EventData: dynamic,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionNtdsutil() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Ntdsutil"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        EventID = tolong(RawData.EventID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        Channel,
+        EventID,
+        EventRecordID,
+        Message,
+        EventData,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionNtdsutil policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNtdsutil()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

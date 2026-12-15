@@ -1,0 +1,80 @@
+//ARTIFACT: Windows.NTFS.MFT.HiveNightmare
+//NOTE: MFT entries named like HiveNightmare/SeriousSAM exploit output (SAM/SYSTEM/SECURITY copies from VSS); Timestamp = creation time ($SI)
+.create table WindowsNTFSMFTHiveNightmare (
+    Timestamp: datetime,
+    Hostname: string,
+    Created0x10: datetime,
+    FileName: string,
+    FullPath: string,
+    FileSize: long,
+    Created0x30: datetime,
+    LastModified0x10: datetime,
+    LastModified0x30: datetime,
+    LastRecordChange0x10: datetime,
+    LastRecordChange0x30: datetime,
+    LastAccess0x10: datetime,
+    LastAccess0x30: datetime,
+    InUse: bool,
+    IsDir: bool,
+    EntryNumber: long,
+    ParentEntryNumber: long,
+    ReferenceCount: long,
+    MFTPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNTFSMFTHiveNightmare() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.NTFS.MFT.HiveNightmare"
+    | extend
+        Created0x10 = todatetime(RawData.Created0x10),
+        FileName = tostring(RawData.FileName),
+        FullPath = tostring(RawData.FullPath),
+        FileSize = tolong(RawData.FileSize),
+        Created0x30 = todatetime(RawData.Created0x30),
+        LastModified0x10 = todatetime(RawData.LastModified0x10),
+        LastModified0x30 = todatetime(RawData.LastModified0x30),
+        LastRecordChange0x10 = todatetime(RawData.LastRecordChange0x10),
+        LastRecordChange0x30 = todatetime(RawData.LastRecordChange0x30),
+        LastAccess0x10 = todatetime(RawData.LastAccess0x10),
+        LastAccess0x30 = todatetime(RawData.LastAccess0x30),
+        InUse = tobool(RawData.InUse),
+        IsDir = tobool(RawData.IsDir),
+        EntryNumber = tolong(RawData.EntryNumber),
+        ParentEntryNumber = tolong(RawData.ParentEntryNumber),
+        ReferenceCount = tolong(RawData.ReferenceCount),
+        MFTPath = tostring(RawData.MFTPath)
+    | extend Timestamp = coalesce(Created0x10, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Created0x10,
+        FileName,
+        FullPath,
+        FileSize,
+        Created0x30,
+        LastModified0x10,
+        LastModified0x30,
+        LastRecordChange0x10,
+        LastRecordChange0x30,
+        LastAccess0x10,
+        LastAccess0x30,
+        InUse,
+        IsDir,
+        EntryNumber,
+        ParentEntryNumber,
+        ReferenceCount,
+        MFTPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNTFSMFTHiveNightmare policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSMFTHiveNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,83 @@
+//ARTIFACT: Generic.Detection.Yara.Zip
+//NOTE: YARA hit in a member of a (nested) zip; Container = the zip on disk, FilePath = member path inside it, hashes of the member; ContainerUpload only with UploadHits=Y; Timestamp = Mtime of the zip member
+.create table GenericDetectionYaraZip (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Container: string,
+    ExtractedPath: string,
+    FilePath: string,
+    SHA256: string,
+    MD5: string,
+    SHA1: string,
+    YaraString: string,
+    HitOffset: long,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    ContainerUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionYaraZip() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.Yara.Zip"
+    | extend
+        Rule = tostring(RawData.Rule),
+        Container = tostring(RawData.Container),
+        ExtractedPath = tostring(RawData.ExtractedPath),
+        FilePath = tostring(RawData.FilePath),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        ContainerUpload = RawData.ContainerUpload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Container,
+        ExtractedPath,
+        FilePath,
+        SHA256,
+        MD5,
+        SHA1,
+        YaraString,
+        HitOffset,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Tags,
+        Meta,
+        HitContext,
+        ContainerUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionYaraZip policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraZip()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

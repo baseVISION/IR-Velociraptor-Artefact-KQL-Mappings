@@ -1,0 +1,37 @@
+//ARTIFACT: MacOS.System.MountedDiskImages
+//NOTE: Live hdiutil info (Timestamp = collection time (no event time in output))
+.create table MacOSSystemMountedDiskImages (
+    Timestamp: datetime,
+    Hostname: string,
+    Image: string,
+    MountPoint: string,
+    ImageDetails: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemMountedDiskImages() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.MountedDiskImages"
+    | extend 
+        Image = tostring(RawData.Image),
+        MountPoint = tostring(RawData.MountPoint),
+        ImageDetails = RawData.ImageDetails
+    | project
+        Timestamp,
+        Hostname,
+        Image,
+        MountPoint,
+        ImageDetails,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemMountedDiskImages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemMountedDiskImages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

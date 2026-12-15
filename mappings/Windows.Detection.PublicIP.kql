@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.Detection.PublicIP
+//NOTE: Windows.EventLogs.RDPAuth rows with a public SourceIP; LogonType may be the string 'null' for non-Security channels
+.create table WindowsDetectionPublicIP (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: long,
+    Description: string,
+    UserName: string,
+    DomainName: string,
+    SourceIP: string,
+    LogonType: string,
+    Computer: string,
+    Channel: string,
+    EventTime: datetime,
+    EventRecordID: long,
+    Message: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionPublicIP() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.PublicIP"
+    | extend
+        EventID = tolong(RawData.EventID),
+        Description = tostring(RawData.Description),
+        UserName = tostring(RawData.UserName),
+        DomainName = tostring(RawData.DomainName),
+        SourceIP = tostring(RawData.SourceIP),
+        LogonType = tostring(RawData.LogonType),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        EventTime = todatetime(RawData.EventTime),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        Description,
+        UserName,
+        DomainName,
+        SourceIP,
+        LogonType,
+        Computer,
+        Channel,
+        EventTime,
+        EventRecordID,
+        Message,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionPublicIP policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPublicIP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,88 @@
+//ARTIFACT: Generic.Applications.Chrome.Cache
+//NOTE: Timestamp = LastUsed of the cache entry, else ResponseTime, else CreationTime (all UTC). Body only with IncludeBody/BodyRegex, Upload only with AlsoUpload; State empty for the simple cache format
+.create table GenericApplicationsChromeCache (
+    Timestamp: datetime,
+    Hostname: string,
+    URL: string,
+    TopFrameSite: string,
+    Status: string,
+    ContentType: string,
+    ContentEncoding: string,
+    BodySize: long,
+    LastUsed: datetime,
+    ResponseTime: datetime,
+    RequestTime: datetime,
+    CreationTime: datetime,
+    CacheDir: string,
+    Format: string,
+    EntryID: string,
+    Key: string,
+    State: string,
+    Headers: dynamic,
+    BodyStatus: string,
+    Body: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericApplicationsChromeCache() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Applications.Chrome.Cache"
+    | extend
+        URL = tostring(RawData.URL),
+        TopFrameSite = tostring(RawData.TopFrameSite),
+        Status = tostring(RawData.Status),
+        ContentType = tostring(RawData.ContentType),
+        ContentEncoding = tostring(RawData.ContentEncoding),
+        BodySize = tolong(RawData.BodySize),
+        LastUsed = todatetime(RawData.LastUsed),
+        ResponseTime = todatetime(RawData.ResponseTime),
+        RequestTime = todatetime(RawData.RequestTime),
+        CreationTime = todatetime(RawData.CreationTime),
+        CacheDir = tostring(RawData.CacheDir),
+        Format = tostring(RawData.Format),
+        EntryID = tostring(RawData.EntryID),
+        Key = tostring(RawData.Key),
+        State = tostring(RawData.State),
+        Headers = RawData.Headers,
+        BodyStatus = tostring(RawData.BodyStatus),
+        Body = tostring(RawData.Body),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(LastUsed, ResponseTime, CreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        URL,
+        TopFrameSite,
+        Status,
+        ContentType,
+        ContentEncoding,
+        BodySize,
+        LastUsed,
+        ResponseTime,
+        RequestTime,
+        CreationTime,
+        CacheDir,
+        Format,
+        EntryID,
+        Key,
+        State,
+        Headers,
+        BodyStatus,
+        Body,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericApplicationsChromeCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsChromeCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

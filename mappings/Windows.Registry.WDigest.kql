@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.WDigest
+//NOTE: WDigest UseLogonCredential/Negotiate DWORD != 0 = cleartext credentials kept in LSASS (T1112 before credential dumping); Timestamp = WDigest key LastModified
+.create table WindowsRegistryWDigest (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyName: string,
+    KeyValue: long,
+    KeyType: string,
+    KeyPath: string,
+    LastModified: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryWDigest() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.WDigest"
+    | extend
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tolong(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        KeyPath = tostring(RawData.KeyPath),
+        LastModified = todatetime(RawData.LastModified)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyName,
+        KeyValue,
+        KeyType,
+        KeyPath,
+        LastModified,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryWDigest policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryWDigest()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

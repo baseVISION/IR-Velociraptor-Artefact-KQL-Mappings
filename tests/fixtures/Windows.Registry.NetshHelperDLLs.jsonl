@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.NetshHelperDLLs", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Name": "vrtest", "FullPath": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\NetSh\\vrtest", "HelperDLL": "C:\\Users\\Public\\vrtest.dll", "Modified": "2026-12-01T10:05:00Z"}}

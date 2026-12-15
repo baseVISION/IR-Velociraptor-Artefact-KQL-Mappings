@@ -1,0 +1,44 @@
+//ARTIFACT: Linux.Ssh.PrivateKeys
+//NOTE: private key files found on disk; the key material itself is NOT in the output (only type, cipher, PEM header and the matching .pub file); Cipher 'none' = unencrypted private key
+//NOTE: Timestamp = collection time (no event time in output)
+.create table LinuxSshPrivateKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    KeyType: string,
+    Cipher: string,
+    Header: string,
+    PublicKey: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSshPrivateKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Ssh.PrivateKeys"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        KeyType = tostring(RawData.KeyType),
+        Cipher = tostring(RawData.Cipher),
+        Header = tostring(RawData.Header),
+        PublicKey = tostring(RawData.PublicKey)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        KeyType,
+        Cipher,
+        Header,
+        PublicKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSshPrivateKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshPrivateKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

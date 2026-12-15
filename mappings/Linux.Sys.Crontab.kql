@@ -37,6 +37,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabCronScripts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Sys.Crontab/CronTabs
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxSysCrontabCronTabs (
     Timestamp: datetime,
     Hostname: string,
@@ -92,6 +93,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabCronTabs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Sys.Crontab/Uploaded
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxSysCrontabUploaded (
     Timestamp: datetime,
     Hostname: string,

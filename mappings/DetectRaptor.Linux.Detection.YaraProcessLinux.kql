@@ -1,5 +1,5 @@
 //ARTIFACT: DetectRaptor.Linux.Detection.YaraProcessLinux
-//NOTE: hits in the velociraptor process itself are false positives (it holds the YARA rules in memory)
+//NOTE: hits in the velociraptor process itself are false positives (it holds the YARA rules in memory); Timestamp = collection time (no event time in output)
 .create table DetectRaptorLinuxDetectionYaraProcessLinux (
     Timestamp: datetime,
     Hostname: string,

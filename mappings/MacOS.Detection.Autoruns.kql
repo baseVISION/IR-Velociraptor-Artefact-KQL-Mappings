@@ -1,0 +1,248 @@
+//ARTIFACT: MacOS.Detection.Autoruns/Sandboxed Loginitems
+//NOTE: launchd disabled.*.plist (label -> disabled flag); Timestamp = plist Mtime
+.create table MacOSDetectionAutorunsSandboxedLoginitems (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Mtime: datetime,
+    Disabled: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSDetectionAutorunsSandboxedLoginitems() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Detection.Autoruns/Sandboxed Loginitems"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Disabled = RawData.Disabled,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Mtime,
+        Disabled,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSDetectionAutorunsSandboxedLoginitems policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsSandboxedLoginitems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Detection.Autoruns/crontabs
+//NOTE: one row per crontab entry; User = crontab file name; Event = @reboot style entries; Timestamp = crontab file Mtime
+.create table MacOSDetectionAutorunsCrontabs (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Command: string,
+    Event: string,
+    Minute: string,
+    Hour: string,
+    DayOfMonth: string,
+    Month: string,
+    DayOfWeek: string,
+    Path: string,
+    Mtime: datetime,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSDetectionAutorunsCrontabs() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Detection.Autoruns/crontabs"
+    | extend
+        User = tostring(RawData.User),
+        Command = tostring(RawData.Command),
+        Event = tostring(RawData.Event),
+        Minute = tostring(RawData.Minute),
+        Hour = tostring(RawData.Hour),
+        DayOfMonth = tostring(RawData.DayOfMonth),
+        Month = tostring(RawData.Month),
+        DayOfWeek = tostring(RawData.DayOfWeek),
+        Path = tostring(RawData.Path),
+        Mtime = todatetime(RawData.Mtime),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Command,
+        Event,
+        Minute,
+        Hour,
+        DayOfMonth,
+        Month,
+        DayOfWeek,
+        Path,
+        Mtime,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSDetectionAutorunsCrontabs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsCrontabs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Detection.Autoruns/LaunchAgentsDaemons
+//NOTE: LaunchAgents/LaunchDaemons plists; Program = Program or ProgramArguments[0], hashes of that program; Timestamp = plist Mtime
+.create table MacOSDetectionAutorunsLaunchAgentsDaemons (
+    Timestamp: datetime,
+    Hostname: string,
+    Program: string,
+    Label: string,
+    ProgramArguments: dynamic,
+    RunAtLoad: bool,
+    SHA256: string,
+    MD5: string,
+    OSPath: string,
+    Mtime: datetime,
+    LaunchdConfig: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSDetectionAutorunsLaunchAgentsDaemons() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Detection.Autoruns/LaunchAgentsDaemons"
+    | extend
+        Program = tostring(RawData.Program),
+        Label = tostring(RawData.LaunchdConfig.Label),
+        ProgramArguments = RawData.LaunchdConfig.ProgramArguments,
+        RunAtLoad = tobool(RawData.LaunchdConfig.RunAtLoad),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        LaunchdConfig = RawData.LaunchdConfig,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Program,
+        Label,
+        ProgramArguments,
+        RunAtLoad,
+        SHA256,
+        MD5,
+        OSPath,
+        Mtime,
+        LaunchdConfig,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSDetectionAutorunsLaunchAgentsDaemons policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsLaunchAgentsDaemons()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Detection.Autoruns/ScriptingAdditions, MacOS.Detection.Autoruns/StartupItems, MacOS.Detection.Autoruns/MiscItems
+//NOTE: ScriptingAdditions, StartupItems and MiscItems (periodic, rc, emond) share this table (SourceView); Timestamp = file Mtime
+.create table MacOSDetectionAutorunsFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceView: string,
+    OSPath: string,
+    Mtime: datetime,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSDetectionAutorunsFiles() {
+    RawVelociraptorEvents
+    | where Artifact in ("MacOS.Detection.Autoruns/ScriptingAdditions", "MacOS.Detection.Autoruns/StartupItems", "MacOS.Detection.Autoruns/MiscItems")
+    | extend
+        SourceView = tostring(split(Artifact, '/')[1]),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceView,
+        OSPath,
+        Mtime,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSDetectionAutorunsFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Detection.Autoruns/LoginItems
+//NOTE: com.apple.loginitems.plist per user; Timestamp = plist Mtime
+.create table MacOSDetectionAutorunsLoginItems (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Mtime: datetime,
+    LoginItemConfig: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSDetectionAutorunsLoginItems() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Detection.Autoruns/LoginItems"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        LoginItemConfig = RawData.LoginItemConfig,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Mtime,
+        LoginItemConfig,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSDetectionAutorunsLoginItems policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsLoginItems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

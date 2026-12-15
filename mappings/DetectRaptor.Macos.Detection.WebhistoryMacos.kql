@@ -1,0 +1,73 @@
+//ARTIFACT: DetectRaptor.Macos.Detection.WebhistoryMacos
+//NOTE: Same columns as DetectRaptor.Linux.Detection.WebhistoryLinux plus Safari (History.db + Downloads.plist); URL also takes Tab_URL/Places_URL/DownloadURL and Timestamp also Download_Date for download rows; Safari Origin (Local/iCloud Sync) and DownloadPath stay in ArtifactData
+.create table DetectRaptorMacosDetectionWebhistoryMacos (
+    Timestamp: datetime,
+    Hostname: string,
+    DetectionCategory: string,
+    User: string,
+    Domain: string,
+    URL: string,
+    Title: string,
+    VisitDate: datetime,
+    LastVisitDate: datetime,
+    BrowserArtifact: string,
+    Category: string,
+    OSPath: string,
+    DetectionDomainRegex: string,
+    DetectionAllowRegex: string,
+    DetectionComment: string,
+    ArtifactData: dynamic,
+    Detection: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorMacosDetectionWebhistoryMacos() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Macos.Detection.WebhistoryMacos"
+    | extend
+        DetectionCategory = tostring(RawData.Detection.Category),
+        User = tostring(RawData.ArtifactData.User),
+        Domain = tostring(RawData.Domain),
+        URL = tostring(coalesce(tostring(RawData.ArtifactData.URL), tostring(RawData.ArtifactData.Tab_URL), tostring(RawData.ArtifactData.Places_URL), tostring(RawData.ArtifactData.DownloadURL))),
+        Title = tostring(RawData.ArtifactData.Title),
+        VisitDate = todatetime(RawData.ArtifactData.Visit_Date),
+        LastVisitDate = todatetime(RawData.ArtifactData.Last_Visit_Date),
+        BrowserArtifact = tostring(RawData.BrowserArtifact),
+        Category = tostring(RawData.Category),
+        OSPath = tostring(RawData.ArtifactData.OSPath),
+        DetectionDomainRegex = tostring(RawData.Detection.DomainRegex),
+        DetectionAllowRegex = tostring(RawData.Detection.AllowRegex),
+        DetectionComment = tostring(RawData.Detection.Comment),
+        ArtifactData = RawData.ArtifactData,
+        Detection = RawData.Detection
+    | extend Timestamp = coalesce(VisitDate, todatetime(RawData.ArtifactData.Download_Date), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DetectionCategory,
+        User,
+        Domain,
+        URL,
+        Title,
+        VisitDate,
+        LastVisitDate,
+        BrowserArtifact,
+        Category,
+        OSPath,
+        DetectionDomainRegex,
+        DetectionAllowRegex,
+        DetectionComment,
+        ArtifactData,
+        Detection,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorMacosDetectionWebhistoryMacos policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorMacosDetectionWebhistoryMacos()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

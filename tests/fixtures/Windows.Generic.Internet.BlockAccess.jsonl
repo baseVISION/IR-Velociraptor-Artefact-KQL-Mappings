@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Generic.Internet.BlockAccess", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Time": "2026-12-01T10:00:00Z", "Result": "Rule added: netsh advfirewall firewall add rule name=VeloBlockAccess dir=out interface=any action=block remoteip=203.0.113.10 protocol=any enable=yes"}}

@@ -1,0 +1,71 @@
+//ARTIFACT: Generic.Detection.log4jRCE
+//NOTE: first YARA hit per log file (CVE-2021-44228 exploit strings); the log line time is not in the output (HitContext = matched string only): Timestamp = Mtime of the log file (last write, the hit is at or before it); Upload only with UploadHits
+.create table GenericDetectionlog4jRCE (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    FullPath: string,
+    HitContext: string,
+    HitOffset: long,
+    MetaDescription: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionlog4jRCE() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.log4jRCE"
+    | extend
+        Rule = tostring(RawData.Rule),
+        FullPath = tostring(RawData.FullPath),
+        HitContext = tostring(RawData.HitContext),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaDescription = tostring(RawData.Meta.description),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        FullPath,
+        HitContext,
+        HitOffset,
+        MetaDescription,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Tags,
+        Meta,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionlog4jRCE policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionlog4jRCE()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

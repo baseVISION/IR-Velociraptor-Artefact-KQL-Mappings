@@ -1,0 +1,66 @@
+//ARTIFACT: Windows.Hayabusa.Monitoring
+//NOTE: sigma() match on Windows event logs (Hayabusa-style output, same column names as WindowsHayabusaRules); Timestamp = System.TimeCreated of the matched event; Details = rule/default details string; Event = System+EventData+Message
+//NOTE: wrapper: SELECT * FROM Artifact.Windows.Sigma.BaseEvents() with a bundled rule set; Source = inner artifact name
+//NOTE: ExtraFields only filled with Debug=Y (then the full sigma row incl. _Rule/_Match is emitted)
+.create table WindowsHayabusaMonitoring (
+    Timestamp: datetime,
+    Hostname: string,
+    Title: string,
+    Level: string,
+    EID: int,
+    Channel: string,
+    Computer: string,
+    Provider: string,
+    RecordID: long,
+    Details: dynamic,
+    EventTimestamp: datetime,
+    Event: dynamic,
+    Source: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsHayabusaMonitoring() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Hayabusa.Monitoring"
+    | extend
+        Title = tostring(RawData.Title),
+        Level = tostring(RawData.Level),
+        EID = toint(RawData.EID),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        Provider = tostring(RawData._Event.System.Provider.Name),
+        RecordID = tolong(RawData.RecordID),
+        Details = RawData.Details,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Event = RawData._Event,
+        Source = tostring(RawData._Source),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "EID", "Level", "Title", "RecordID", "Details", "_Event", "_Source"]))
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Title,
+        Level,
+        EID,
+        Channel,
+        Computer,
+        Provider,
+        RecordID,
+        Details,
+        EventTimestamp,
+        Event,
+        Source,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsHayabusaMonitoring policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHayabusaMonitoring()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

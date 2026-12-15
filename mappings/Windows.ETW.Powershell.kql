@@ -1,0 +1,80 @@
+//ARTIFACT: Windows.ETW.Powershell
+//NOTE: EventID 4104 = scriptblock (Payload = ScriptBlockText, ScriptBlockId/ScriptPath set), else commandlet (Payload = command name, HostApplication/PSUser from ContextInfo)
+.create table WindowsETWPowershell (
+    Timestamp: datetime,
+    Hostname: string,
+    DetectionName: string,
+    DetectionType: string,
+    EventID: int,
+    Payload: string,
+    ScriptPath: string,
+    ScriptBlockId: string,
+    HostApplication: string,
+    PSUser: string,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    Pid: long,
+    EventTime: datetime,
+    Detection: dynamic,
+    EventData: dynamic,
+    ProcessInfo: dynamic,
+    ProcessChain: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWPowershell() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.Powershell"
+    | extend 
+        DetectionName = tostring(RawData.Detection.Name),
+        DetectionType = tostring(RawData.Detection["Type"]),
+        EventID = toint(RawData.EventID),
+        Payload = tostring(RawData.Payload),
+        ScriptPath = tostring(coalesce(tostring(RawData.EventData.Path), tostring(RawData.EventData.ContextInfo.ScriptName))),
+        ScriptBlockId = tostring(RawData.EventData.ScriptBlockId),
+        HostApplication = tostring(RawData.EventData.ContextInfo.HostApplication),
+        PSUser = tostring(RawData.EventData.ContextInfo.User),
+        Exe = tostring(RawData.ProcessInfo.Exe),
+        CommandLine = tostring(RawData.ProcessInfo.CommandLine),
+        Username = tostring(RawData.ProcessInfo.Username),
+        Pid = tolong(RawData.ProcessInfo.Pid),
+        EventTime = todatetime(RawData.EventTime),
+        Detection = RawData.Detection,
+        EventData = RawData.EventData,
+        ProcessInfo = RawData.ProcessInfo,
+        ProcessChain = RawData.ProcessChain
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DetectionName,
+        DetectionType,
+        EventID,
+        Payload,
+        ScriptPath,
+        ScriptBlockId,
+        HostApplication,
+        PSUser,
+        Exe,
+        CommandLine,
+        Username,
+        Pid,
+        EventTime,
+        Detection,
+        EventData,
+        ProcessInfo,
+        ProcessChain,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWPowershell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWPowershell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

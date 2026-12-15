@@ -1,0 +1,59 @@
+//ARTIFACT: Linux.Forensics.ImmutableFiles
+//NOTE: files with the ext4 IMMUTABLE flag (chattr +i, often used by Linux malware for persistence); Timestamp = CTime (setting the flag changes the inode ctime); Inode = Sys.mft, usually empty with the ext4 accessor
+.create table LinuxForensicsImmutableFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Flags: string,
+    Size: long,
+    Mode: string,
+    IsDir: bool,
+    CTime: datetime,
+    MTime: datetime,
+    ATime: datetime,
+    Inode: long,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxForensicsImmutableFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Forensics.ImmutableFiles"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Flags = tostring(RawData.Data.Flags),
+        Size = tolong(RawData.Size),
+        Mode = tostring(RawData.Mode),
+        IsDir = tobool(RawData.IsDir),
+        CTime = todatetime(RawData.CTime),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        Inode = tolong(RawData.Inode),
+        Data = RawData.Data
+    | extend Timestamp = coalesce(CTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Flags,
+        Size,
+        Mode,
+        IsDir,
+        CTime,
+        MTime,
+        ATime,
+        Inode,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxForensicsImmutableFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsImmutableFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

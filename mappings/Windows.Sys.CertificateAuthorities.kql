@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Sys.CertificateAuthorities
-//NOTE: Certificates in the Windows system stores (dedup by SHA1); no install time -> Timestamp = collection time. Subject/Issuer are Go pkix.Name objects (CommonName, Organization[]...) - CN/O extracted, raw kept; SignatureAlgorithm/PublicKeyAlgorithm are Go enum numbers, translated to names
+//NOTE: Certificates in the Windows system stores (dedup by SHA1); Timestamp = collection time (no event time in output). Subject/Issuer are Go pkix.Name objects (CommonName, Organization[]...) - CN/O extracted, raw kept; SignatureAlgorithm/PublicKeyAlgorithm are Go enum numbers, translated to names
 .create table WindowsSysCertificateAuthorities (
     Timestamp: datetime,
     Hostname: string,

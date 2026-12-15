@@ -1,0 +1,52 @@
+//ARTIFACT: MacOS.Network.ApplicationLayerFirewall
+//NOTE: Firewall config snapshot (Timestamp = collection time (no event time in output)); values are Enabled/Disabled and Yes/No strings; missing plist keys show as Disabled/No
+.create table MacOSNetworkApplicationLayerFirewall (
+    Timestamp: datetime,
+    Hostname: string,
+    GlobalState: string,
+    StealthEnabled: string,
+    LoggingEnabled: string,
+    AllowSigned: string,
+    AllowDLSigned: string,
+    ExplicitAuths: dynamic,
+    Applications: dynamic,
+    Version: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSNetworkApplicationLayerFirewall() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Network.ApplicationLayerFirewall"
+    | extend 
+        GlobalState = tostring(RawData.GlobalState),
+        StealthEnabled = tostring(RawData.StealthEnabled),
+        LoggingEnabled = tostring(RawData.LoggingEnabled),
+        AllowSigned = tostring(RawData.AllowSigned),
+        AllowDLSigned = tostring(RawData.AllowDLSigned),
+        ExplicitAuths = RawData.ExplicitAuths,
+        Applications = RawData.Applications,
+        Version = tostring(RawData.Version)
+    | project
+        Timestamp,
+        Hostname,
+        GlobalState,
+        StealthEnabled,
+        LoggingEnabled,
+        AllowSigned,
+        AllowDLSigned,
+        ExplicitAuths,
+        Applications,
+        Version,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSNetworkApplicationLayerFirewall policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkApplicationLayerFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

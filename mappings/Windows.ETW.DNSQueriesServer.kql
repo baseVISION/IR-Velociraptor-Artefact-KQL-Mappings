@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.ETW.DNSQueriesServer
+//NOTE: Timestamp = ETW event time (TimeStamp); Source = querying client IP, QNAME = queried name
+.create table WindowsETWDNSQueriesServer (
+    Timestamp: datetime,
+    Hostname: string,
+    QNAME: string,
+    QTYPE: int,
+    Source: string,
+    Port: int,
+    TCP: int,
+    InterfaceIP: string,
+    ID: int,
+    RD: int,
+    XID: long,
+    Flags: long,
+    BufferSize: long,
+    TimeStamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWDNSQueriesServer() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.DNSQueriesServer"
+    | extend
+        QNAME = tostring(RawData.QNAME),
+        QTYPE = toint(RawData.QTYPE),
+        Source = tostring(RawData.Source),
+        Port = toint(RawData.Port),
+        TCP = toint(RawData.TCP),
+        InterfaceIP = tostring(RawData.InterfaceIP),
+        ID = toint(RawData.ID),
+        RD = toint(RawData.RD),
+        XID = tolong(RawData.XID),
+        Flags = tolong(RawData.Flags),
+        BufferSize = tolong(RawData.BufferSize),
+        TimeStamp = todatetime(RawData.TimeStamp)
+    | extend Timestamp = coalesce(TimeStamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        QNAME,
+        QTYPE,
+        Source,
+        Port,
+        TCP,
+        InterfaceIP,
+        ID,
+        RD,
+        XID,
+        Flags,
+        BufferSize,
+        TimeStamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWDNSQueriesServer policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDNSQueriesServer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

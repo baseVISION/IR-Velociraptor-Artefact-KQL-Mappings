@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Applications.Chrome.Cookies
+//NOTE: Timestamp = LastAccess, else Created. Cookie value / EncryptedValue (session secrets) deliberately NOT mapped, only in RawData
+.create table WindowsApplicationsChromeCookies (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    host_key: string,
+    name: string,
+    path: string,
+    Created: datetime,
+    LastAccess: datetime,
+    Expires: datetime,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsChromeCookies() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Chrome.Cookies"
+    | extend
+        User = tostring(RawData.User),
+        host_key = tostring(RawData.host_key),
+        name = tostring(RawData.name),
+        path = tostring(RawData.path),
+        Created = todatetime(RawData.Created),
+        LastAccess = todatetime(RawData.LastAccess),
+        Expires = todatetime(RawData.Expires),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LastAccess, Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        host_key,
+        name,
+        path,
+        Created,
+        LastAccess,
+        Expires,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsChromeCookies policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeCookies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

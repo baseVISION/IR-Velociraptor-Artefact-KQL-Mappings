@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Registry.CapabilityAccessManager
+//NOTE: non-packaged programs that used webcam/microphone/location... (Accessed = capability); Timestamp = LastUsedTimeStart; UserSID empty for SoftwareHive rows
+.create table WindowsRegistryCapabilityAccessManager (
+    Timestamp: datetime,
+    Hostname: string,
+    LastUsedTimeStart: datetime,
+    Program: string,
+    Accessed: string,
+    LastUsedTimeStop: datetime,
+    UserSID: string,
+    SourceLocation: string,
+    KeyPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryCapabilityAccessManager() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.CapabilityAccessManager"
+    | extend
+        LastUsedTimeStart = todatetime(RawData.LastUsedTimeStart),
+        Program = tostring(RawData.Program),
+        Accessed = tostring(RawData.Accessed),
+        LastUsedTimeStop = todatetime(RawData.LastUsedTimeStop),
+        UserSID = extract(@"(?i)HKEY_USERS\\([^\\]+)", 1, tostring(RawData.KeyPath)),
+        SourceLocation = tostring(RawData.SourceLocation),
+        KeyPath = tostring(RawData.KeyPath)
+    | extend Timestamp = coalesce(LastUsedTimeStart, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastUsedTimeStart,
+        Program,
+        Accessed,
+        LastUsedTimeStop,
+        UserSID,
+        SourceLocation,
+        KeyPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryCapabilityAccessManager policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCapabilityAccessManager()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,74 @@
+//ARTIFACT: MacOS.System.TCC
+//NOTE: Timestamp = LastModified of the TCC grant; User = System for the global TCC.db
+.create table MacOSSystemTCC (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Service: string,
+    Client: string,
+    ClientType: string,
+    Allowed: string,
+    IndirectObjectIdentifier: string,
+    LastModified: datetime,
+    AuthReason: long,
+    AuthVersion: long,
+    CSReq: string,
+    PolicyId: long,
+    IndirectObjectIdentifierType: long,
+    IndirectObjectCodeIdentity: string,
+    Flags: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemTCC() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.TCC"
+    | extend
+        User = tostring(RawData.User),
+        Service = tostring(RawData.Service),
+        Client = tostring(RawData.Client),
+        ClientType = tostring(RawData.ClientType),
+        Allowed = tostring(RawData.Allowed),
+        IndirectObjectIdentifier = tostring(RawData.IndirectObjectIdentifier),
+        LastModified = todatetime(RawData.LastModified),
+        AuthReason = tolong(RawData._AuthReason),
+        AuthVersion = tolong(RawData._AuthVersion),
+        CSReq = tostring(RawData._CSReq),
+        PolicyId = tolong(RawData._PolicyId),
+        IndirectObjectIdentifierType = tolong(RawData._IndirectObjectIdentifierType),
+        IndirectObjectCodeIdentity = tostring(RawData._IndirectObjectCodeIdentity),
+        Flags = tolong(RawData._Flags),
+        OSPath = tostring(RawData._OSPath)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Service,
+        Client,
+        ClientType,
+        Allowed,
+        IndirectObjectIdentifier,
+        LastModified,
+        AuthReason,
+        AuthVersion,
+        CSReq,
+        PolicyId,
+        IndirectObjectIdentifierType,
+        IndirectObjectCodeIdentity,
+        Flags,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemTCC policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemTCC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

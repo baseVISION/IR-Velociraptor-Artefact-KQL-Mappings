@@ -1,0 +1,69 @@
+//ARTIFACT: Linux.Sigma.Triage
+//NOTE: sigma() match on Linux log files (auth.log/secure/syslog lines, auditd); always emits the full sigma row (Rule/Match + source fields), auditd fields stay in ExtraFields
+//NOTE: wrapper: SELECT * FROM Artifact.Linux.Sigma.Base() with a bundled rule set; Source = inner artifact name
+//NOTE: Timestamp = auditd event time; syslog lines carry no parsed time upstream, so the time is taken from an ISO-8601 line prefix (rsyslog default on Ubuntu 24.04+/Debian 12+), else collection time
+.create table LinuxSigmaTriage (
+    Timestamp: datetime,
+    Hostname: string,
+    Title: string,
+    Level: string,
+    Channel: string,
+    Computer: string,
+    Line: string,
+    Details: dynamic,
+    RuleId: string,
+    RuleDescription: string,
+    RuleTags: dynamic,
+    EventTimestamp: datetime,
+    Match: dynamic,
+    Source: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSigmaTriage() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Sigma.Triage"
+    | extend
+        Title = tostring(RawData.Title),
+        Level = tostring(RawData.Level),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        Line = tostring(RawData.Line),
+        Details = RawData.Details,
+        RuleId = tostring(RawData._Rule.Id),
+        RuleDescription = tostring(RawData._Rule.Description),
+        RuleTags = RawData._Rule.Tags,
+        EventTimestamp = coalesce(todatetime(RawData.Timestamp), todatetime(extract(@"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)", 1, tostring(RawData.Line)))),
+        Match = RawData._Match,
+        Source = tostring(RawData._Source),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "Level", "Title", "Details", "Line", "_Rule", "_Match", "_Source"]))
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Title,
+        Level,
+        Channel,
+        Computer,
+        Line,
+        Details,
+        RuleId,
+        RuleDescription,
+        RuleTags,
+        EventTimestamp,
+        Match,
+        Source,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSigmaTriage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSigmaTriage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

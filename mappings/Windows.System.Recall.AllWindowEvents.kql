@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.System.Recall.AllWindowEvents
+//NOTE: Windows Recall ukg.db WindowCapture events; output has no user / db path column; Timestamp = WindowCapture TimeStamp (row field Timestamp, kept as EventTime)
+.create table WindowsSystemRecallAllWindowEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventName: string,
+    AppName: string,
+    AppProcess: string,
+    WindowTitle: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemRecallAllWindowEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Recall.AllWindowEvents"
+    | extend
+        EventTime = todatetime(RawData.Timestamp),
+        EventName = tostring(RawData.EventName),
+        AppName = tostring(RawData.AppName),
+        AppProcess = tostring(RawData.AppProcess),
+        WindowTitle = tostring(RawData.WindowTitle)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventName,
+        AppName,
+        AppProcess,
+        WindowTitle,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemRecallAllWindowEvents policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRecallAllWindowEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

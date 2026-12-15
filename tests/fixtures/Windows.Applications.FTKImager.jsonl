@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Applications.FTKImager", "_collection_time": true, "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Stderr"], "row": {"Stdout": "Creating image...\r\nImage creation complete.\r\n", "Stderr": ""}}

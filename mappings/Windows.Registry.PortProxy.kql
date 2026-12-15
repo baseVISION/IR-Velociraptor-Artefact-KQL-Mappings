@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Registry.PortProxy/PortProxy
+//NOTE: netsh interface portproxy rules (T1090 port forwarding); Listening/Destination = address:port; Type = registry value type; Timestamp = protocol key ModifiedTime
+.create table WindowsRegistryPortProxy (
+    Timestamp: datetime,
+    Hostname: string,
+    Listening: string,
+    Destination: string,
+    ProxyType: string,
+    Protocol: string,
+    ModifiedTime: datetime,
+    OSPath: string,
+    Type: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryPortProxy() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.PortProxy/PortProxy"
+    | extend
+        Listening = tostring(RawData.Listening),
+        Destination = tostring(RawData.Destination),
+        ProxyType = tostring(RawData.ProxyType),
+        Protocol = tostring(RawData.Protocol),
+        ModifiedTime = todatetime(RawData.ModifiedTime),
+        OSPath = tostring(RawData.OSPath),
+        Type = tostring(RawData["Type"])
+    | extend Timestamp = coalesce(ModifiedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Listening,
+        Destination,
+        ProxyType,
+        Protocol,
+        ModifiedTime,
+        OSPath,
+        Type,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryPortProxy policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPortProxy()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

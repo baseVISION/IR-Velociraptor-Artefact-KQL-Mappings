@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Detection.ScmanagerBackdoor
+//NOTE: raw execve row: ConvertTo-Json objects in Stdout (parsed below; several hits = concatenated objects, parse fails -> read Stdout); empty Stdout = clean; Timestamp = collection time (no event time in output)
+.create table WindowsDetectionScmanagerBackdoor (
+    Timestamp: datetime,
+    Hostname: string,
+    Message: string,
+    Sid: string,
+    Dacl: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionScmanagerBackdoor() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ScmanagerBackdoor"
+    | extend
+        Message = tostring(parse_json(tostring(RawData.Stdout)).message),
+        Sid = tostring(parse_json(tostring(RawData.Stdout)).sid),
+        Dacl = tostring(parse_json(tostring(RawData.Stdout)).dacl),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        Message,
+        Sid,
+        Dacl,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionScmanagerBackdoor policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionScmanagerBackdoor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

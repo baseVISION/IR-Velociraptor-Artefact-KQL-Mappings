@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.EventLogs.PowershellModule
+//NOTE: PowerShell module logging 4103; ContextInfo holds host application, user and script name; Source = evtx path; Timestamp = EventTime
+.create table WindowsEventLogsPowershellModule (
+    Timestamp: datetime,
+    Hostname: string,
+    Payload: string,
+    ContextInfo: string,
+    SecurityID: string,
+    Message: string,
+    EventID: int,
+    Computer: string,
+    EventRecordID: long,
+    Level: int,
+    Opcode: int,
+    Task: int,
+    Source: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsPowershellModule() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.PowershellModule"
+    | extend
+        Payload = tostring(RawData.Payload),
+        ContextInfo = tostring(RawData.ContextInfo),
+        SecurityID = tostring(RawData.SecurityID),
+        Message = tostring(RawData.Message),
+        EventID = toint(RawData.EventID),
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Level = toint(RawData.Level),
+        Opcode = toint(RawData.Opcode),
+        Task = toint(RawData.Task),
+        Source = tostring(RawData.Source),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Payload,
+        ContextInfo,
+        SecurityID,
+        Message,
+        EventID,
+        Computer,
+        EventRecordID,
+        Level,
+        Opcode,
+        Task,
+        Source,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsPowershellModule policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsPowershellModule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,99 @@
+//ARTIFACT: Windows.System.PrinterDriver
+//NOTE: WMI Win32_PrinterDriver (PrintNightmare / malicious driver hunting); Timestamp = collection time (no event time in output)
+.create table WindowsSystemPrinterDriver (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DriverPath: string,
+    ConfigFile: string,
+    DataFile: string,
+    Version: int,
+    SupportedPlatform: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPrinterDriver() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.PrinterDriver"
+    | extend
+        Name = tostring(RawData.Name),
+        DriverPath = tostring(RawData.DriverPath),
+        ConfigFile = tostring(RawData.ConfigFile),
+        DataFile = tostring(RawData.DataFile),
+        Version = toint(RawData.Version),
+        SupportedPlatform = tostring(RawData.SupportedPlatform)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DriverPath,
+        ConfigFile,
+        DataFile,
+        Version,
+        SupportedPlatform,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPrinterDriver policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPrinterDriver()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.System.PrinterDriver/BinaryCheck
+//NOTE: one row per distinct driver/config/data file with hash, PE info and Authenticode; Timestamp = collection time (no event time in output)
+.create table WindowsSystemPrinterDriverBinaryCheck (
+    Timestamp: datetime,
+    Hostname: string,
+    Binary: string,
+    DriverNames: dynamic,
+    SHA256: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubject: string,
+    Hash: dynamic,
+    PE: dynamic,
+    Authenticode: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPrinterDriverBinaryCheck() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.PrinterDriver/BinaryCheck"
+    | extend
+        Binary = tostring(RawData.Binary),
+        DriverNames = RawData.DriverNames,
+        SHA256 = tostring(RawData.Hash.SHA256),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        AuthenticodeSubject = tostring(RawData.Authenticode.SubjectName),
+        Hash = RawData.Hash,
+        PE = RawData.PE,
+        Authenticode = RawData.Authenticode
+    | project
+        Timestamp,
+        Hostname,
+        Binary,
+        DriverNames,
+        SHA256,
+        AuthenticodeTrusted,
+        AuthenticodeSubject,
+        Hash,
+        PE,
+        Authenticode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPrinterDriverBinaryCheck policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPrinterDriverBinaryCheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,53 @@
+//ARTIFACT: MacOS.Applications.Chrome.History
+//NOTE: Chrome urls table per macOS user; Mtime = History file mtime; Timestamp = last_visit_time
+.create table MacOSApplicationsChromeHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    LastVisitTime: datetime,
+    User: string,
+    VisitedUrl: string,
+    Title: string,
+    VisitCount: long,
+    TypedCount: long,
+    OSPath: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsChromeHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Chrome.History"
+    | extend
+        LastVisitTime = todatetime(RawData.last_visit_time),
+        User = tostring(RawData.User),
+        VisitedUrl = tostring(RawData.visited_url),
+        Title = tostring(RawData["title"]),
+        VisitCount = tolong(RawData.visit_count),
+        TypedCount = tolong(RawData.typed_count),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(LastVisitTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastVisitTime,
+        User,
+        VisitedUrl,
+        Title,
+        VisitCount,
+        TypedCount,
+        OSPath,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsChromeHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsChromeHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,83 @@
+//ARTIFACT: Windows.Monitoring.PrintNightmare
+//NOTE: PrintService EID 316 (printer driver added); DataFile*/DriverPath/ConfigFile empty if the driver was no longer in WMI (Files is then the raw param4 string)
+.create table WindowsMonitoringPrintNightmare (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DataFile: string,
+    DataFileSHA256: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubject: string,
+    DriverPath: string,
+    ConfigFile: string,
+    Platform: string,
+    Version: string,
+    Action: string,
+    EventId: int,
+    Provider: string,
+    DataFileMD5: string,
+    EventTime: datetime,
+    Files: dynamic,
+    DataFileHash: dynamic,
+    DataFileAuthenticode: dynamic,
+    DataFilePE: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMonitoringPrintNightmare() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Monitoring.PrintNightmare"
+    | extend 
+        Name = tostring(RawData.Name),
+        DataFile = tostring(RawData.Files.DataFile),
+        DataFileSHA256 = tostring(RawData.DataFileHash.SHA256),
+        AuthenticodeTrusted = tostring(RawData.DataFileAuthenticode.Trusted),
+        AuthenticodeSubject = tostring(RawData.DataFileAuthenticode.SubjectName),
+        DriverPath = tostring(RawData.Files.DriverPath),
+        ConfigFile = tostring(RawData.Files.ConfigFile),
+        Platform = tostring(RawData.Platform),
+        Version = tostring(RawData.Version),
+        Action = tostring(RawData.Action),
+        EventId = toint(RawData.EventId),
+        Provider = tostring(RawData.Provider),
+        DataFileMD5 = tostring(RawData.DataFileHash.MD5),
+        EventTime = todatetime(RawData.EventTime),
+        Files = RawData.Files,
+        DataFileHash = RawData.DataFileHash,
+        DataFileAuthenticode = RawData.DataFileAuthenticode,
+        DataFilePE = RawData.DataFilePE
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DataFile,
+        DataFileSHA256,
+        AuthenticodeTrusted,
+        AuthenticodeSubject,
+        DriverPath,
+        ConfigFile,
+        Platform,
+        Version,
+        Action,
+        EventId,
+        Provider,
+        DataFileMD5,
+        EventTime,
+        Files,
+        DataFileHash,
+        DataFileAuthenticode,
+        DataFilePE,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMonitoringPrintNightmare policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMonitoringPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

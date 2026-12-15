@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Events.SysmonArchiveMonitor
+//NOTE: Files removed from the Sysmon FileDelete archive to keep it under ArchiveSize (Delete = rm() result); Timestamp = Ctime (time Sysmon archived the file = file deletion on the host); the purge itself happens at collection/ingestion time
+.create table WindowsEventsSysmonArchiveMonitor (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    TotalSize: long,
+    Delete: string,
+    Ctime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsSysmonArchiveMonitor() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.SysmonArchiveMonitor"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        TotalSize = tolong(RawData.TotalSize),
+        Delete = tostring(RawData.Delete),
+        Ctime = todatetime(RawData.Ctime)
+    | extend Timestamp = coalesce(Ctime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        TotalSize,
+        Delete,
+        Ctime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsSysmonArchiveMonitor policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsSysmonArchiveMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

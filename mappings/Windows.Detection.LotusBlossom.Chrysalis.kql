@@ -1,0 +1,325 @@
+//ARTIFACT: Windows.Detection.LotusBlossom.Chrysalis
+//NOTE: Notepad++ 8.8.2-8.8.9 installs (Windows.Sys.Programs); Timestamp = uninstall key last write
+.create table WindowsDetectionLotusBlossomChrysalis (
+    Timestamp: datetime,
+    Hostname: string,
+    DisplayName: string,
+    DisplayVersion: string,
+    Publisher: string,
+    InstallLocation: string,
+    InstallDate: string,
+    InstallSource: string,
+    UninstallString: string,
+    Language: string,
+    KeyName: string,
+    KeyPath: string,
+    KeyLastWriteTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionLotusBlossomChrysalis() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.LotusBlossom.Chrysalis"
+    | extend
+        DisplayName = tostring(RawData.DisplayName),
+        DisplayVersion = tostring(RawData.DisplayVersion),
+        Publisher = tostring(RawData.Publisher),
+        InstallLocation = tostring(RawData.InstallLocation),
+        InstallDate = tostring(RawData.InstallDate),
+        InstallSource = tostring(RawData.InstallSource),
+        UninstallString = tostring(RawData.UninstallString),
+        Language = tostring(RawData.Language),
+        KeyName = tostring(RawData.KeyName),
+        KeyPath = tostring(RawData.KeyPath),
+        KeyLastWriteTimestamp = todatetime(RawData.KeyLastWriteTimestamp)
+    | extend Timestamp = coalesce(KeyLastWriteTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DisplayName,
+        DisplayVersion,
+        Publisher,
+        InstallLocation,
+        InstallDate,
+        InstallSource,
+        UninstallString,
+        Language,
+        KeyName,
+        KeyPath,
+        KeyLastWriteTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionLotusBlossomChrysalis policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionLotusBlossomChrysalis()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.LotusBlossom.Chrysalis/Suspicious files, Windows.Detection.LotusBlossom.Chrysalis/Suspicious_files
+//NOTE: files at published Chrysalis IOC paths; Timestamp = MTime; CetInfo = authenticode result
+.create table WindowsDetectionLotusBlossomChrysalisSuspiciousFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    MTime: datetime,
+    OSPath: string,
+    SHA1: string,
+    Size: long,
+    Magic: string,
+    Trusted: string,
+    BTime: datetime,
+    CTime: datetime,
+    ATime: datetime,
+    Inode: string,
+    Mode: string,
+    CetInfo: dynamic,
+    PEInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionLotusBlossomChrysalisSuspiciousFiles() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.LotusBlossom.Chrysalis/Suspicious files", "Windows.Detection.LotusBlossom.Chrysalis/Suspicious_files")
+    | extend
+        MTime = todatetime(RawData.MTime),
+        OSPath = tostring(RawData.OSPath),
+        SHA1 = tostring(RawData.SHA1),
+        Size = tolong(RawData.Size),
+        Magic = tostring(RawData.Magic),
+        Trusted = tostring(RawData.CetInfo.Trusted),
+        BTime = todatetime(RawData.BTime),
+        CTime = todatetime(RawData.CTime),
+        ATime = todatetime(RawData.ATime),
+        Inode = tostring(RawData.Inode),
+        Mode = tostring(RawData.Mode),
+        CetInfo = RawData.CetInfo,
+        PEInfo = RawData.PEInfo
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        MTime,
+        OSPath,
+        SHA1,
+        Size,
+        Magic,
+        Trusted,
+        BTime,
+        CTime,
+        ATime,
+        Inode,
+        Mode,
+        CetInfo,
+        PEInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionLotusBlossomChrysalisSuspiciousFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionLotusBlossomChrysalisSuspiciousFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.LotusBlossom.Chrysalis/Chrysalis network indicators, Windows.Detection.LotusBlossom.Chrysalis/Chrysalis_network_indicators
+//NOTE: process memory YARA for Chrysalis domains/IPs/URIs (Windows.Detection.Yara.Process): Timestamp = collection time (no event time in output); ProcessDump never set (UploadHits not passed)
+.create table WindowsDetectionLotusBlossomChrysalisNetworkIndicators (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    ExePath: string,
+    CommandLine: string,
+    Rule: string,
+    YaraString: string,
+    HitOffset: long,
+    Meta: dynamic,
+    Tags: dynamic,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionLotusBlossomChrysalisNetworkIndicators() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.LotusBlossom.Chrysalis/Chrysalis network indicators", "Windows.Detection.LotusBlossom.Chrysalis/Chrysalis_network_indicators")
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        ExePath = tostring(RawData.ExePath),
+        CommandLine = tostring(RawData.CommandLine),
+        Rule = tostring(RawData.Rule),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Meta = RawData.Meta,
+        Tags = RawData.Tags,
+        HitContext = RawData.HitContext
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        ExePath,
+        CommandLine,
+        Rule,
+        YaraString,
+        HitOffset,
+        Meta,
+        Tags,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionLotusBlossomChrysalisNetworkIndicators policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionLotusBlossomChrysalisNetworkIndicators()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.LotusBlossom.Chrysalis/Warbird clipc.dll, Windows.Detection.LotusBlossom.Chrysalis/Warbird_clipc.dll
+//NOTE: Warbird payload bytes in clipc.dll executable VAD sections (Windows.System.VAD): Timestamp = ProcessCreateTime (start of the process holding the payload)
+.create table WindowsDetectionLotusBlossomChrysalisWarbird (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    MappingName: string,
+    Rule: string,
+    HitName: string,
+    HitOffset: long,
+    AddressRange: string,
+    SectionType: string,
+    ProtectionMsg: string,
+    SectionSize: long,
+    ProcessCreateTime: datetime,
+    HitContext: dynamic,
+    ProcessChain: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionLotusBlossomChrysalisWarbird() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.LotusBlossom.Chrysalis/Warbird clipc.dll", "Windows.Detection.LotusBlossom.Chrysalis/Warbird_clipc.dll")
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        MappingName = tostring(RawData.MappingName),
+        Rule = tostring(RawData.Rule),
+        HitName = tostring(RawData.HitName),
+        HitOffset = tolong(RawData.HitOffset),
+        AddressRange = tostring(RawData.AddressRange),
+        SectionType = tostring(RawData["Type"]),
+        ProtectionMsg = tostring(RawData.ProtectionMsg),
+        SectionSize = tolong(RawData.SectionSize),
+        ProcessCreateTime = todatetime(RawData.ProcessCreateTime),
+        HitContext = RawData.HitContext,
+        ProcessChain = RawData.ProcessChain
+    | extend Timestamp = coalesce(ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        MappingName,
+        Rule,
+        HitName,
+        HitOffset,
+        AddressRange,
+        SectionType,
+        ProtectionMsg,
+        SectionSize,
+        ProcessCreateTime,
+        HitContext,
+        ProcessChain,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionLotusBlossomChrysalisWarbird policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionLotusBlossomChrysalisWarbird()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.LotusBlossom.Chrysalis/Disk YARA, Windows.Detection.LotusBlossom.Chrysalis/Disk_YARA
+//NOTE: Windows.Detection.Yara.Glob with the Chrysalis rules (DiskYara=Y only); Timestamp = file Mtime; Upload never set (UploadHits not passed)
+.create table WindowsDetectionLotusBlossomChrysalisDiskYARA (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    OSPath: string,
+    Rule: string,
+    YaraString: string,
+    HitOffset: long,
+    Size: long,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Meta: dynamic,
+    Tags: dynamic,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionLotusBlossomChrysalisDiskYARA() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.LotusBlossom.Chrysalis/Disk YARA", "Windows.Detection.LotusBlossom.Chrysalis/Disk_YARA")
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Rule = tostring(RawData.Rule),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Size = tolong(RawData.Size),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Meta = RawData.Meta,
+        Tags = RawData.Tags,
+        HitContext = RawData.HitContext
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        OSPath,
+        Rule,
+        YaraString,
+        HitOffset,
+        Size,
+        Btime,
+        Ctime,
+        Atime,
+        Meta,
+        Tags,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionLotusBlossomChrysalisDiskYARA policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionLotusBlossomChrysalisDiskYARA()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

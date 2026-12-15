@@ -1,0 +1,101 @@
+//ARTIFACT: Windows.Forensics.AdvancedPortScanner/AdvancedPortScanner
+//NOTE: Advanced Port Scanner key of a user hive = the scanner was run by that user; Timestamp = key LastWrite
+.create table WindowsForensicsAdvancedPortScannerAdvancedPortScanner (
+    Timestamp: datetime,
+    Hostname: string,
+    ModificationTime: datetime,
+    UserSID: string,
+    Run: string,
+    Locale: string,
+    LocaleTimestamp: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAdvancedPortScannerAdvancedPortScanner() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.AdvancedPortScanner/AdvancedPortScanner"
+    | extend
+        ModificationTime = todatetime(RawData.ModificationTime),
+        UserSID = extract(@"(?i)HKEY_USERS\\([^\\]+)", 1, tostring(RawData.FullPath)),
+        Run = tostring(RawData.run),
+        Locale = tostring(RawData.locale),
+        LocaleTimestamp = tostring(RawData.locale_timestamp),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModificationTime,
+        UserSID,
+        Run,
+        Locale,
+        LocaleTimestamp,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAdvancedPortScannerAdvancedPortScanner policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAdvancedPortScannerAdvancedPortScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.AdvancedPortScanner/State
+//NOTE: scanned IP ranges / ports of Advanced Port Scanner; Timestamp = State key LastWrite (= last scan)
+.create table WindowsForensicsAdvancedPortScannerState (
+    Timestamp: datetime,
+    Hostname: string,
+    ModificationTime: datetime,
+    UserSID: string,
+    LastRangeUsed: string,
+    LastPortsUsed: string,
+    IpRangesMruList: string,
+    PortsMruList: string,
+    SearchMruList: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAdvancedPortScannerState() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.AdvancedPortScanner/State"
+    | extend
+        ModificationTime = todatetime(RawData.ModificationTime),
+        UserSID = extract(@"(?i)HKEY_USERS\\([^\\]+)", 1, tostring(RawData.FullPath)),
+        LastRangeUsed = tostring(RawData.LastRangeUsed),
+        LastPortsUsed = tostring(RawData.LastPortsUsed),
+        IpRangesMruList = tostring(RawData.IpRangesMruList),
+        PortsMruList = tostring(RawData.PortsMruList),
+        SearchMruList = tostring(RawData.SearchMruList),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModificationTime,
+        UserSID,
+        LastRangeUsed,
+        LastPortsUsed,
+        IpRangesMruList,
+        PortsMruList,
+        SearchMruList,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAdvancedPortScannerState policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAdvancedPortScannerState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

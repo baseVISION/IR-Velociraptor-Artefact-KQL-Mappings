@@ -1,0 +1,2 @@
+{"_artifact": "Linux.Forensics.Journal.Fields/JournalFields", "_collection_time": true, "_source": "local run velo774 2026-12-15 (anonymised)", "_allow_empty": [], "row": {"Field": "_SYSTEMD_UNIT"}}
+{"_artifact": "Linux.Forensics.Journal.Fields/JournalFieldValues", "_source": "local run velo774 2026-12-15 (anonymised)", "_allow_empty": [], "row": {"Value": "NetworkManager.service", "Count": 10555, "First": "2026-05-18T14:02:11.106321Z", "Last": "2026-12-15T02:03:40.518875Z"}}

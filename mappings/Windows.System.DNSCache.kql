@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.System.DNSCache
+//NOTE: Timestamp = collection time (no event time in output); *Code columns = raw numeric values of RecordType/QueryStatus/SectionType
+.create table WindowsSystemDNSCache (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Record: string,
+    RecordType: string,
+    TTL: int,
+    QueryStatus: string,
+    SectionType: string,
+    RecordTypeCode: int,
+    QueryStatusCode: int,
+    SectionTypeCode: int,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemDNSCache() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.DNSCache"
+    | extend 
+        Name = tostring(RawData.Name),
+        Record = tostring(RawData.Record),
+        RecordType = tostring(RawData.RecordType),
+        TTL = toint(RawData.TTL),
+        QueryStatus = tostring(RawData.QueryStatus),
+        SectionType = tostring(RawData.SectionType),
+        RecordTypeCode = toint(RawData._RecordType),
+        QueryStatusCode = toint(RawData._QueryStatus),
+        SectionTypeCode = toint(RawData._SectionType)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Record,
+        RecordType,
+        TTL,
+        QueryStatus,
+        SectionType,
+        RecordTypeCode,
+        QueryStatusCode,
+        SectionTypeCode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemDNSCache policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemDNSCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

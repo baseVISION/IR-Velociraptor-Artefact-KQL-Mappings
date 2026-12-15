@@ -1,0 +1,151 @@
+//ARTIFACT: Windows.Forensics.BitLocker/VolumeStatus
+//NOTE: Current WMI state (Win32_EncryptableVolume): Timestamp = collection time (no event time in output); no key material is emitted
+.create table WindowsForensicsBitLockerVolumeStatus (
+    Timestamp: datetime,
+    Hostname: string,
+    DriveLetter: string,
+    VolumeType: string,
+    ProtectionStatus: string,
+    ConversionStatus: string,
+    EncryptionMethod: string,
+    InitializedForProtection: bool,
+    DeviceID: string,
+    PersistentVolumeID: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsBitLockerVolumeStatus() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.BitLocker/VolumeStatus"
+    | extend
+        DriveLetter = tostring(RawData.DriveLetter),
+        VolumeType = tostring(RawData.VolumeType),
+        ProtectionStatus = tostring(RawData.ProtectionStatus),
+        ConversionStatus = tostring(RawData.ConversionStatus),
+        EncryptionMethod = tostring(RawData.EncryptionMethod),
+        InitializedForProtection = tobool(RawData.InitializedForProtection),
+        DeviceID = tostring(RawData.DeviceID),
+        PersistentVolumeID = tostring(RawData.PersistentVolumeID)
+    | project
+        Timestamp,
+        Hostname,
+        DriveLetter,
+        VolumeType,
+        ProtectionStatus,
+        ConversionStatus,
+        EncryptionMethod,
+        InitializedForProtection,
+        DeviceID,
+        PersistentVolumeID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsBitLockerVolumeStatus policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBitLockerVolumeStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.BitLocker/Policies
+//NOTE: Values under HKLM\SOFTWARE\Policies\Microsoft\FVE and HKLM\SYSTEM\CurrentControlSet\Control\BitLocker; Timestamp = registry Mtime
+.create table WindowsForensicsBitLockerPolicies (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyPath: string,
+    ValueName: string,
+    ValueData: string,
+    ValueType: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsBitLockerPolicies() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.BitLocker/Policies"
+    | extend
+        KeyPath = tostring(RawData.KeyPath),
+        ValueName = tostring(RawData.ValueName),
+        ValueData = tostring(RawData.ValueData),
+        ValueType = tostring(RawData.ValueType),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyPath,
+        ValueName,
+        ValueData,
+        ValueType,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsBitLockerPolicies policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBitLockerPolicies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.BitLocker/ManagementEvents
+//NOTE: Result field Timestamp (event time) renamed EventTime; only IDs (VolumeGuid, protector GUIDs inside EventData) are kept, no recovery keys are emitted
+.create table WindowsForensicsBitLockerManagementEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventID: int,
+    Action: string,
+    DriveVolume: string,
+    VolumeGuid: string,
+    UserSID: string,
+    Computer: string,
+    RecordID: long,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsBitLockerManagementEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.BitLocker/ManagementEvents"
+    | extend
+        EventTime = todatetime(RawData.Timestamp),
+        EventID = toint(RawData.EventID),
+        Action = tostring(RawData.Action),
+        DriveVolume = tostring(RawData.DriveVolume),
+        VolumeGuid = tostring(RawData.VolumeGuid),
+        UserSID = tostring(RawData.UserSID),
+        Computer = tostring(RawData.Computer),
+        RecordID = tolong(RawData.RecordID),
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventID,
+        Action,
+        DriveVolume,
+        VolumeGuid,
+        UserSID,
+        Computer,
+        RecordID,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsBitLockerManagementEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBitLockerManagementEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

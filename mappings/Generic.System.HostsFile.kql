@@ -1,0 +1,83 @@
+//ARTIFACT: Generic.System.HostsFile/Hosts
+//NOTE: one row per hosts file line; HostNames = hostname + aliases (artifact column 'Hostname')
+//NOTE: Timestamp = collection time (no event time in output)
+.create table GenericSystemHostsFileHosts (
+    Timestamp: datetime,
+    Hostname: string,
+    Address: string,
+    HostNames: dynamic,
+    Comment: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericSystemHostsFileHosts() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.System.HostsFile/Hosts"
+    | extend
+        Address = tostring(RawData.Address),
+        HostNames = RawData["Hostname"],
+        Comment = tostring(RawData.Comment),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Address,
+        HostNames,
+        Comment,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericSystemHostsFileHosts policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemHostsFileHosts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.System.HostsFile/HostsFlattened
+//NOTE: one row per address/hostname pair; MappedHostname = artifact column 'Hostname'
+//NOTE: Timestamp = collection time (no event time in output)
+.create table GenericSystemHostsFileHostsFlattened (
+    Timestamp: datetime,
+    Hostname: string,
+    Address: string,
+    MappedHostname: string,
+    Comment: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericSystemHostsFileHostsFlattened() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.System.HostsFile/HostsFlattened"
+    | extend
+        Address = tostring(RawData.Address),
+        MappedHostname = tostring(RawData["Hostname"]),
+        Comment = tostring(RawData.Comment),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Address,
+        MappedHostname,
+        Comment,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericSystemHostsFileHostsFlattened policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemHostsFileHostsFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

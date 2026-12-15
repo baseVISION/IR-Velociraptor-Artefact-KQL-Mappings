@@ -1,0 +1,64 @@
+//ARTIFACT: Windows.Detection.Usn
+//NOTE: Live USN journal of Device (default C:) filtered by PathRegex (default prefetch files = program execution); OSPath is relative to the device (no drive letter); columns as in Windows.Forensics.Usn
+.create table WindowsDetectionUsn (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Filename: string,
+    Reason: dynamic,
+    FileAttributes: dynamic,
+    EventTimestamp: datetime,
+    MFTId: long,
+    Sequence: int,
+    ParentMFTId: long,
+    ParentSequence: int,
+    Usn: long,
+    Links: dynamic,
+    SourceInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionUsn() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Usn"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Filename = tostring(RawData.Filename),
+        Reason = RawData.Reason,
+        FileAttributes = RawData.FileAttributes,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        MFTId = tolong(RawData._FileMFTID),
+        Sequence = toint(RawData._FileMFTSequence),
+        ParentMFTId = tolong(RawData._ParentMFTID),
+        ParentSequence = toint(RawData._ParentMFTSequence),
+        Usn = tolong(RawData.Usn),
+        Links = RawData._Links,
+        SourceInfo = RawData.SourceInfo
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Filename,
+        Reason,
+        FileAttributes,
+        EventTimestamp,
+        MFTId,
+        Sequence,
+        ParentMFTId,
+        ParentSequence,
+        Usn,
+        Links,
+        SourceInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionUsn policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

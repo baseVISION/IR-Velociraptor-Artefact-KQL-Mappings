@@ -1,0 +1,95 @@
+//ARTIFACT: Windows.Applications.GoodSync/sync files, Windows.Applications.GoodSync/sync_files
+//NOTE: 'Copy New' lines of GoodSync logs; Timestamp = log line Date (local time, no zone); the artifact's Size column is always empty (regex group is named Byte) and is not mapped
+.create table WindowsApplicationsGoodSyncSyncFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Operation: string,
+    Source: string,
+    Destination: string,
+    Protocol: string,
+    Date: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsGoodSyncSyncFiles() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Applications.GoodSync/sync files", "Windows.Applications.GoodSync/sync_files")
+    | extend
+        EventTime = todatetime(RawData.Date),
+        Operation = tostring(RawData.Operation),
+        Source = tostring(RawData.Source),
+        Destination = tostring(RawData.Destination),
+        Protocol = tostring(RawData.Protocol),
+        Date = tostring(RawData.Date)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Operation,
+        Source,
+        Destination,
+        Protocol,
+        Date,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsGoodSyncSyncFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsGoodSyncSyncFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.GoodSync/good_sync_account
+//NOTE: GoodSync account seen in CheckLicenseViaGsAccount log lines; Timestamp = log line Date
+.create table WindowsApplicationsGoodSyncAccount (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    GoodSync_Account: string,
+    Active_Licence: string,
+    Licence_Expiration: datetime,
+    Account_Creation: datetime,
+    Date: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsGoodSyncAccount() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.GoodSync/good_sync_account"
+    | extend
+        EventTime = todatetime(RawData.Date),
+        GoodSync_Account = tostring(RawData.GoodSync_Account),
+        Active_Licence = tostring(RawData.Active_Licence),
+        Licence_Expiration = todatetime(RawData.Licence_Expiration),
+        Account_Creation = todatetime(RawData.Account_Creation),
+        Date = tostring(RawData.Date)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        GoodSync_Account,
+        Active_Licence,
+        Licence_Expiration,
+        Account_Creation,
+        Date,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsGoodSyncAccount policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsGoodSyncAccount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

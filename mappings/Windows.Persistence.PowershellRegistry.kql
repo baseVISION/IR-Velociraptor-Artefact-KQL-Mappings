@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Persistence.PowershellRegistry
+//NOTE: Yara hit (default rule: PowerShell code stored in a registry value) inside a user's NTUSER.DAT; Off = hit offset in the hive, Hex = hexdump context
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsPersistencePowershellRegistry (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Hex: string,
+    Off: long,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistencePowershellRegistry() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.PowershellRegistry"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Hex = tostring(RawData.Hex),
+        Off = tolong(RawData.Off),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Hex,
+        Off,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistencePowershellRegistry policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePowershellRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

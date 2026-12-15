@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Registry.TaskCache.HiddenTasks
+//NOTE: tasks whose TaskCache\Tree key has no SD value (hidden task, Tarrask); Path = task name, TaskXML = Windows.System.TaskScheduler row for the task file (empty if the XML file is gone); Timestamp = TaskCache Date value (task registration time, local time without zone)
+.create table WindowsRegistryTaskCacheHiddenTasks (
+    Timestamp: datetime,
+    Hostname: string,
+    Path: string,
+    TaskID: string,
+    Command: string,
+    Arguments: string,
+    UserId: string,
+    Date: datetime,
+    KeyFullPath: string,
+    TaskXML: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryTaskCacheHiddenTasks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.TaskCache.HiddenTasks"
+    | extend
+        Path = tostring(RawData.Path),
+        TaskID = tostring(RawData.TaskID),
+        Command = tostring(RawData.TaskXML.Command),
+        Arguments = tostring(RawData.TaskXML.Arguments),
+        UserId = tostring(RawData.TaskXML.UserId),
+        Date = todatetime(RawData["Date"]),
+        KeyFullPath = tostring(RawData["Key.FullPath"]),
+        TaskXML = RawData.TaskXML
+    | extend Timestamp = coalesce(Date, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Path,
+        TaskID,
+        Command,
+        Arguments,
+        UserId,
+        Date,
+        KeyFullPath,
+        TaskXML,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryTaskCacheHiddenTasks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryTaskCacheHiddenTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

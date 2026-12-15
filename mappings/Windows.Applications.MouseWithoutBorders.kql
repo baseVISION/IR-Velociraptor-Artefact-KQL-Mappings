@@ -1,0 +1,146 @@
+//ARTIFACT: Windows.Applications.MouseWithoutBorders/RuntimeLogs
+//NOTE: Timestamp = log line time (year from the log file name, local time); 'File Transfer:' = file sent/received
+.create table WindowsApplicationsMouseWithoutBordersRuntimeLogs (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventDescription: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsMouseWithoutBordersRuntimeLogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.MouseWithoutBorders/RuntimeLogs"
+    | extend
+        EventTime = todatetime(RawData.Timestamp),
+        EventDescription = tostring(RawData.EventDescription),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventDescription,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsMouseWithoutBordersRuntimeLogs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersRuntimeLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.MouseWithoutBorders/ModuleInterfaceLogs
+//NOTE: Timestamp = log line time
+.create table WindowsApplicationsMouseWithoutBordersModuleInterfaceLogs (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    RawMessage: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsMouseWithoutBordersModuleInterfaceLogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.MouseWithoutBorders/ModuleInterfaceLogs"
+    | extend
+        EventTime = todatetime(RawData.Timestamp),
+        RawMessage = tostring(RawData.RawMessage),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        RawMessage,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsMouseWithoutBordersModuleInterfaceLogs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersModuleInterfaceLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.MouseWithoutBorders/Configuration
+//NOTE: settings.json; SecurityKey (shared pairing secret) is deliberately not mapped, it stays only in RawData; Timestamp = settings.json mtime
+.create table WindowsApplicationsMouseWithoutBordersConfiguration (
+    Timestamp: datetime,
+    Hostname: string,
+    ModificationTime: datetime,
+    CurrentMachineName: string,
+    MachinePool_ID: string,
+    ConnectedMachines: dynamic,
+    TCPPort: long,
+    ShareClipboard: bool,
+    TransferFile: bool,
+    UseService: bool,
+    ValidateRemoteIP: bool,
+    SameSubnetOnly: bool,
+    FirstRun: bool,
+    IPAddressMapping: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsMouseWithoutBordersConfiguration() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.MouseWithoutBorders/Configuration"
+    | extend
+        ModificationTime = todatetime(RawData.ModificationTime),
+        CurrentMachineName = tostring(RawData.CurrentMachineName),
+        MachinePool_ID = tostring(RawData.MachinePool_ID),
+        ConnectedMachines = RawData.ConnectedMachines,
+        TCPPort = tolong(RawData.TCPPort),
+        ShareClipboard = tobool(RawData.ShareClipboard),
+        TransferFile = tobool(RawData.TransferFile),
+        UseService = tobool(RawData.UseService),
+        ValidateRemoteIP = tobool(RawData.ValidateRemoteIP),
+        SameSubnetOnly = tobool(RawData.SameSubnetOnly),
+        FirstRun = tobool(RawData.FirstRun),
+        IPAddressMapping = tostring(RawData.IPAddressMapping),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModificationTime,
+        CurrentMachineName,
+        MachinePool_ID,
+        ConnectedMachines,
+        TCPPort,
+        ShareClipboard,
+        TransferFile,
+        UseService,
+        ValidateRemoteIP,
+        SameSubnetOnly,
+        FirstRun,
+        IPAddressMapping,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsMouseWithoutBordersConfiguration policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersConfiguration()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

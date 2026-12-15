@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Detection.LOLBins
-//NOTE: live pslist() snapshot, no process start time in the output: Timestamp = collection time; MatchedRule = the Bin regex of the LOLBinTable row that matched, RuleNote/Technique = its Note/Technique
+//NOTE: live pslist() snapshot, no process start time in the output: Timestamp = collection time (no event time in output); MatchedRule = the Bin regex of the LOLBinTable row that matched, RuleNote/Technique = its Note/Technique
 .create table WindowsDetectionLOLBins (
     Timestamp: datetime,
     Hostname: string,

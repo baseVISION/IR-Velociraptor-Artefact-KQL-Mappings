@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Mounted.Mass.Storage
+//NOTE: USBSTOR device instances; Timestamp = instance key LastWrite (approx. last connect/driver change), KeyName = device serial
+.create table WindowsMountedMassStorage (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyLastWriteTimestamp: datetime,
+    FriendlyName: string,
+    KeyName: string,
+    HardwareID: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMountedMassStorage() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Mounted.Mass.Storage"
+    | extend
+        KeyLastWriteTimestamp = todatetime(RawData.KeyLastWriteTimestamp),
+        FriendlyName = tostring(RawData.FriendlyName),
+        KeyName = tostring(RawData.KeyName),
+        HardwareID = RawData.HardwareID
+    | extend Timestamp = coalesce(KeyLastWriteTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyLastWriteTimestamp,
+        FriendlyName,
+        KeyName,
+        HardwareID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMountedMassStorage policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMountedMassStorage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

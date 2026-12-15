@@ -1,0 +1,38 @@
+//ARTIFACT: Generic.Forensic.LocalHashes.Glob
+//NOTE: files hashed into the client-side hash database; Hash = MD5
+//NOTE: Timestamp = collection time (no event time in output)
+.create table GenericForensicLocalHashesGlob (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Hash: string,
+    Size: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicLocalHashesGlob() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensic.LocalHashes.Glob"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Hash = tostring(RawData.Hash),
+        Size = tolong(RawData.Size)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Hash,
+        Size,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicLocalHashesGlob policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicLocalHashesGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

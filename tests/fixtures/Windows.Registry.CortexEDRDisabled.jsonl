@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.CortexEDRDisabled", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Name": "ServiceDll", "DllName": "C:\\Users\\Public\\evil.dll", "Fqdn": null}}

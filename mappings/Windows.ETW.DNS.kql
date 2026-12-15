@@ -1,0 +1,58 @@
+//ARTIFACT: Windows.ETW.DNS
+//NOTE: Microsoft-Windows-DNS-Client ETW event 3008 (query completed); Process* come from the process tracker (Windows.Events.TrackProcesses) and are empty without it
+.create table WindowsETWDNS (
+    Timestamp: datetime,
+    Hostname: string,
+    Query: string,
+    Type: string,
+    Answer: string,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    Pid: long,
+    EventTime: datetime,
+    Process: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWDNS() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.DNS"
+    | extend
+        Query = tostring(RawData.Query),
+        Type = tostring(RawData["Type"]),
+        Answer = tostring(RawData.Answer),
+        ProcessName = tostring(RawData.Process.Name),
+        Exe = tostring(RawData.Process.Exe),
+        CommandLine = tostring(RawData.Process.CommandLine),
+        Username = tostring(RawData.Process.Username),
+        Pid = tolong(RawData.Process.Pid),
+        EventTime = todatetime(RawData.EventTime),
+        Process = RawData.Process
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Query,
+        Type,
+        Answer,
+        ProcessName,
+        Exe,
+        CommandLine,
+        Username,
+        Pid,
+        EventTime,
+        Process,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWDNS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDNS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

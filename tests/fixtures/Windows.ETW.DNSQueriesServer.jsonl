@@ -1,0 +1,1 @@
+{"_artifact": "Windows.ETW.DNSQueriesServer", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"TimeStamp": "2026-12-01T10:00:00.1234567Z", "ID": 256, "BufferSize": "41", "Flags": "256", "InterfaceIP": "192.0.2.10", "Port": "53211", "QNAME": "vrtest.example.org.", "QTYPE": "1", "RD": "1", "Source": "192.0.2.55", "TCP": "0", "XID": "4660"}}

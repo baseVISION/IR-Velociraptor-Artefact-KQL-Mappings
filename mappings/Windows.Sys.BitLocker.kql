@@ -1,0 +1,70 @@
+//ARTIFACT: Windows.Sys.BitLocker
+//NOTE: SECRET: RecoveryPassword (top level and in KeyProtector[]) is deliberately not mapped, KeyProtector is copied without it - the recovery keys stay only in RawData; Get-BitLockerVolume | ConvertTo-Json (Windows PowerShell 5.1: enums as numbers, e.g. VolumeStatus 1 = FullyEncrypted, ProtectionStatus 1 = On); only volumes with a recovery password; Timestamp = collection time (no event time in output)
+.create table WindowsSysBitLocker (
+    Timestamp: datetime,
+    Hostname: string,
+    MountPoint: string,
+    VolumeStatus: string,
+    ProtectionStatus: string,
+    LockStatus: string,
+    EncryptionMethod: string,
+    EncryptionPercentage: real,
+    VolumeType: string,
+    CapacityGB: real,
+    AutoUnlockEnabled: string,
+    AutoUnlockKeyStored: string,
+    MetadataVersion: int,
+    WipePercentage: real,
+    ComputerName: string,
+    KeyProtector: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysBitLocker() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.BitLocker"
+    | extend
+        MountPoint = tostring(RawData.MountPoint),
+        VolumeStatus = tostring(RawData.VolumeStatus),
+        ProtectionStatus = tostring(RawData.ProtectionStatus),
+        LockStatus = tostring(RawData.LockStatus),
+        EncryptionMethod = tostring(RawData.EncryptionMethod),
+        EncryptionPercentage = todouble(RawData.EncryptionPercentage),
+        VolumeType = tostring(RawData.VolumeType),
+        CapacityGB = todouble(RawData.CapacityGB),
+        AutoUnlockEnabled = tostring(RawData.AutoUnlockEnabled),
+        AutoUnlockKeyStored = tostring(RawData.AutoUnlockKeyStored),
+        MetadataVersion = toint(RawData.MetadataVersion),
+        WipePercentage = todouble(RawData.WipePercentage),
+        ComputerName = tostring(RawData.ComputerName)
+    | mv-apply kp = RawData.KeyProtector to typeof(dynamic) on (summarize KeyProtector = make_list(bag_remove_keys(kp, dynamic(["RecoveryPassword"]))))
+    | project
+        Timestamp,
+        Hostname,
+        MountPoint,
+        VolumeStatus,
+        ProtectionStatus,
+        LockStatus,
+        EncryptionMethod,
+        EncryptionPercentage,
+        VolumeType,
+        CapacityGB,
+        AutoUnlockEnabled,
+        AutoUnlockKeyStored,
+        MetadataVersion,
+        WipePercentage,
+        ComputerName,
+        KeyProtector,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysBitLocker policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysBitLocker()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

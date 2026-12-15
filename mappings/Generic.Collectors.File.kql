@@ -1,0 +1,104 @@
+//ARTIFACT: Generic.Collectors.File/All Matches Metadata
+//NOTE: files matched by the collection globs; Timestamp = Modified (Mtime)
+.create table GenericCollectorsFileAllMatchesMetadata (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    Size: long,
+    Modified: datetime,
+    Created: datetime,
+    Changed: datetime,
+    LastAccessed: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericCollectorsFileAllMatchesMetadata() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Collectors.File/All Matches Metadata"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        Size = tolong(RawData.Size),
+        Modified = todatetime(RawData.Modified),
+        Created = todatetime(RawData.Created),
+        Changed = todatetime(RawData.Changed),
+        LastAccessed = todatetime(RawData.LastAccessed)
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        Size,
+        Modified,
+        Created,
+        Changed,
+        LastAccessed,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericCollectorsFileAllMatchesMetadata policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectorsFileAllMatchesMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Collectors.File/Uploads
+//NOTE: uploaded files; CopiedOnTimestamp = now() on the client (epoch seconds); Timestamp = Modified (Mtime)
+.create table GenericCollectorsFileUploads (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    FileSize: long,
+    SourceFileSha256: string,
+    DestinationFile: string,
+    Modified: datetime,
+    Created: datetime,
+    Changed: datetime,
+    LastAccessed: datetime,
+    CopiedOnTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericCollectorsFileUploads() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Collectors.File/Uploads"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        FileSize = tolong(RawData.FileSize),
+        SourceFileSha256 = tostring(RawData.SourceFileSha256),
+        DestinationFile = tostring(RawData.DestinationFile),
+        Modified = todatetime(RawData.Modified),
+        Created = todatetime(RawData.Created),
+        Changed = todatetime(RawData.Changed),
+        LastAccessed = todatetime(RawData.LastAccessed),
+        CopiedOnTimestamp = unixtime_seconds_todatetime(tolong(RawData.CopiedOnTimestamp))
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        FileSize,
+        SourceFileSha256,
+        DestinationFile,
+        Modified,
+        Created,
+        Changed,
+        LastAccessed,
+        CopiedOnTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericCollectorsFileUploads policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectorsFileUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

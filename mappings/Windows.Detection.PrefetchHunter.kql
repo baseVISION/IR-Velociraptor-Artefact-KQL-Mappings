@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Detection.PrefetchHunter
+//NOTE: one row per prefetch file-accessed match; Timestamp = prefetch ModificationTime (~last run)
+.create table WindowsDetectionPrefetchHunter (
+    Timestamp: datetime,
+    Hostname: string,
+    Executable: string,
+    FileAccessed: string,
+    Binary: string,
+    OSPath: string,
+    Hash: string,
+    ModificationTime: datetime,
+    CreationTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionPrefetchHunter() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.PrefetchHunter"
+    | extend
+        Executable = tostring(RawData.Executable),
+        FileAccessed = tostring(RawData.FileAccessed),
+        Binary = tostring(RawData.Binary),
+        OSPath = tostring(RawData.OSPath),
+        Hash = tostring(RawData.Hash),
+        ModificationTime = todatetime(RawData.ModificationTime),
+        CreationTime = todatetime(RawData.CreationTime)
+    | extend Timestamp = coalesce(ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Executable,
+        FileAccessed,
+        Binary,
+        OSPath,
+        Hash,
+        ModificationTime,
+        CreationTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionPrefetchHunter policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPrefetchHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

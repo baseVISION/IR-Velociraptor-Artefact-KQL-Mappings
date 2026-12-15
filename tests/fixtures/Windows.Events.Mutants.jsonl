@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Events.Mutants", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Exe", "ProcName", "ProcPid", "Handle"], "_collection_time": true, "row": {"Name": "\\BaseNamedObjects\\EvilMutant_vrtest", "Type": "Mutant", "Diff": "added", "AlertSent": true}}

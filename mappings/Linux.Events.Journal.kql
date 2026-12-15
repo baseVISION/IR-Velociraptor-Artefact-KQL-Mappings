@@ -1,0 +1,73 @@
+//ARTIFACT: Linux.Events.Journal
+//NOTE: Same row shape as Linux.Forensics.Journal (System = trusted journal fields, EventData = user fields); _COMM/_EXE/_CMDLINE/_SYSTEMD_UNIT are missing for kernel/some transports
+.create table LinuxEventsJournal (
+    Timestamp: datetime,
+    Hostname: string,
+    Message: string,
+    SyslogIdentifier: string,
+    Priority: int,
+    Comm: string,
+    Exe: string,
+    Cmdline: string,
+    Pid: long,
+    Uid: long,
+    SystemdUnit: string,
+    Transport: string,
+    JournalHostname: string,
+    BootID: string,
+    EventTime: datetime,
+    System: dynamic,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsJournal() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.Journal"
+    | extend
+        Message = tostring(RawData.EventData.MESSAGE),
+        SyslogIdentifier = tostring(RawData.EventData.SYSLOG_IDENTIFIER),
+        Priority = toint(RawData.EventData.PRIORITY),
+        Comm = tostring(RawData.System._COMM),
+        Exe = tostring(RawData.System._EXE),
+        Cmdline = tostring(RawData.System._CMDLINE),
+        Pid = tolong(RawData.System._PID),
+        Uid = tolong(RawData.System._UID),
+        SystemdUnit = tostring(RawData.System._SYSTEMD_UNIT),
+        Transport = tostring(RawData.System._TRANSPORT),
+        JournalHostname = tostring(RawData.System._HOSTNAME),
+        BootID = tostring(RawData.System._BOOT_ID),
+        EventTime = todatetime(RawData.System.Timestamp),
+        System = RawData.System,
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Message,
+        SyslogIdentifier,
+        Priority,
+        Comm,
+        Exe,
+        Cmdline,
+        Pid,
+        Uid,
+        SystemdUnit,
+        Transport,
+        JournalHostname,
+        BootID,
+        EventTime,
+        System,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsJournal policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsJournal()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

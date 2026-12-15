@@ -1,0 +1,142 @@
+//ARTIFACT: Windows.Detection.ReflectedAssemblies
+//NOTE: live CLR Rundown ETW: loaded assemblies without file path (reflective load); Timestamp = ProcessStartTime (load time itself is not in the output)
+.create table WindowsDetectionReflectedAssemblies (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    FullyQualifiedAssemblyName: string,
+    ModuleILPath: string,
+    AppDomainName: string,
+    ModuleFlags: string,
+    Username: string,
+    CommandLine: string,
+    Exe: string,
+    ProcessStartTime: datetime,
+    ClrVersion: string,
+    ModuleID: string,
+    AssemblyID: string,
+    ProcessDetails: dynamic,
+    ClrDetails: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionReflectedAssemblies() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ReflectedAssemblies"
+    | extend
+        ProcessName = tostring(RawData.ProcessDetails.Name),
+        Pid = tolong(RawData.ProcessDetails.Pid),
+        FullyQualifiedAssemblyName = tostring(RawData.FullyQualifiedAssemblyName),
+        ModuleILPath = tostring(RawData.ModuleILPath),
+        AppDomainName = tostring(RawData.AppDomainName),
+        ModuleFlags = tostring(RawData.ModuleFlags),
+        Username = tostring(RawData.ProcessDetails.Username),
+        CommandLine = tostring(RawData.ProcessDetails.CommandLine),
+        Exe = tostring(RawData.ProcessDetails.Exe),
+        ProcessStartTime = todatetime(RawData.ProcessDetails.StartTime),
+        ClrVersion = tostring(RawData.ClrDetails.ClrVersion),
+        ModuleID = tostring(RawData.ModuleID),
+        AssemblyID = tostring(RawData.AssemblyID),
+        ProcessDetails = RawData.ProcessDetails,
+        ClrDetails = RawData.ClrDetails
+    | extend Timestamp = coalesce(ProcessStartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        FullyQualifiedAssemblyName,
+        ModuleILPath,
+        AppDomainName,
+        ModuleFlags,
+        Username,
+        CommandLine,
+        Exe,
+        ProcessStartTime,
+        ClrVersion,
+        ModuleID,
+        AssemblyID,
+        ProcessDetails,
+        ClrDetails,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionReflectedAssemblies policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionReflectedAssemblies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.ReflectedAssemblies/Module Methods
+//NOTE: JIT/loaded methods of the reflected modules (ETW 143); Timestamp = collection time (no event time in output)
+.create table WindowsDetectionReflectedAssembliesModuleMethods (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    ProcessID: long,
+    FullyQualifiedAssemblyName: string,
+    MethodNamespace: string,
+    MethodName: string,
+    MethodSignature: string,
+    ModuleID: string,
+    MethodID: string,
+    MethodStartAddress: string,
+    MethodSize: long,
+    MethodToken: string,
+    MethodFlags: string,
+    AssemblyDetails: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionReflectedAssembliesModuleMethods() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ReflectedAssemblies/Module Methods"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        ProcessID = tolong(RawData.ProcessID),
+        FullyQualifiedAssemblyName = tostring(RawData.AssemblyDetails.FullyQualifiedAssemblyName),
+        MethodNamespace = tostring(RawData.MethodNamespace),
+        MethodName = tostring(RawData.MethodName),
+        MethodSignature = tostring(RawData.MethodSignature),
+        ModuleID = tostring(RawData.ModuleID),
+        MethodID = tostring(RawData.MethodID),
+        MethodStartAddress = tostring(RawData.MethodStartAddress),
+        MethodSize = tolong(RawData.MethodSize),
+        MethodToken = tostring(RawData.MethodToken),
+        MethodFlags = tostring(RawData.MethodFlags),
+        AssemblyDetails = RawData.AssemblyDetails
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        ProcessID,
+        FullyQualifiedAssemblyName,
+        MethodNamespace,
+        MethodName,
+        MethodSignature,
+        ModuleID,
+        MethodID,
+        MethodStartAddress,
+        MethodSize,
+        MethodToken,
+        MethodFlags,
+        AssemblyDetails,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionReflectedAssembliesModuleMethods policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionReflectedAssembliesModuleMethods()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

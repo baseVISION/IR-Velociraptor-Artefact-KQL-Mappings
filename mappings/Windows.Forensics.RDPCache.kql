@@ -43,3 +43,58 @@
 }
 
 .alter table WindowsForensicsRDPCacheTargetFiles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRDPCacheTargetFiles()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//ARTIFACT: Windows.Forensics.RDPCache/Parsed
+//NOTE: only with ParseCache=Y (default N; ExtensiveHunt sets Y); one row per cached tile, no per-tile time: Timestamp = collection time (no event time in output) (see WindowsForensicsRDPCacheTargetFiles for the cache file Mtime)
+.create table WindowsForensicsRDPCacheParsed (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    BmpName: string,
+    Width: long,
+    Height: long,
+    DataLength: long,
+    DataOffset: long,
+    BmpUploadSha256: string,
+    BmpUpload: dynamic,
+    Header: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRDPCacheParsed() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.RDPCache/Parsed"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        BmpName = tostring(RawData.BmpName),
+        Width = tolong(RawData.Width),
+        Height = tolong(RawData.Height),
+        DataLength = tolong(RawData.DataLength),
+        DataOffset = tolong(RawData.DataOffset),
+        BmpUploadSha256 = tostring(RawData.BmpUpload.sha256),
+        BmpUpload = RawData.BmpUpload,
+        Header = tostring(RawData.Header)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        BmpName,
+        Width,
+        Height,
+        DataLength,
+        DataOffset,
+        BmpUploadSha256,
+        BmpUpload,
+        Header,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRDPCacheParsed policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRDPCacheParsed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

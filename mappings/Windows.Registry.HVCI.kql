@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.HVCI
+//NOTE: KeyValue 0 = Hypervisor-protected Code Integrity disabled (BlackLotus tampering); rows grouped by KeyName/KeyValue/KeyType over all ControlSets; Timestamp = registry key LastWrite (Mtime)
+.create table WindowsRegistryHVCI (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyName: string,
+    KeyValue: long,
+    KeyType: string,
+    OSPath: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryHVCI() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.HVCI"
+    | extend
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tolong(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyName,
+        KeyValue,
+        KeyType,
+        OSPath,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryHVCI policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHVCI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

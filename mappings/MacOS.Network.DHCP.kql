@@ -1,0 +1,53 @@
+//ARTIFACT: MacOS.Network.DHCP
+//NOTE: Timestamp = LeaseStartDate; LeaseLength in seconds; binary plist fields (_ClientIdentifier, _PacketData, _RouterHardwareAddress) only in RawData
+.create table MacOSNetworkDHCP (
+    Timestamp: datetime,
+    Hostname: string,
+    Interface: string,
+    IPAddress: string,
+    RouterIPAddress: string,
+    SSID: string,
+    LeaseStartDate: datetime,
+    LeaseLength: long,
+    Mtime: datetime,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSNetworkDHCP() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Network.DHCP"
+    | extend 
+        Interface = tostring(RawData.Interface),
+        IPAddress = tostring(RawData.IPAddress),
+        RouterIPAddress = tostring(RawData.RouterIPAddress),
+        SSID = tostring(RawData.SSID),
+        LeaseStartDate = todatetime(RawData.LeaseStartDate),
+        LeaseLength = tolong(RawData.LeaseLength),
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LeaseStartDate, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Interface,
+        IPAddress,
+        RouterIPAddress,
+        SSID,
+        LeaseStartDate,
+        LeaseLength,
+        Mtime,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSNetworkDHCP policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkDHCP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

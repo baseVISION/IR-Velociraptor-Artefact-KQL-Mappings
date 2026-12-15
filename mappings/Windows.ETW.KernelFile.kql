@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.ETW.KernelFile
+//NOTE: Timestamp = ETW event time (_System.TimeStamp); FileName = EventData.FileName or FilePath (Rename/RenamePath); ProcInfo/CallChain need a running process tracker (Windows.Events.TrackProcesses*), content depends on the tracker
+.create table WindowsETWKernelFile (
+    Timestamp: datetime,
+    Hostname: string,
+    EventType: string,
+    FileName: string,
+    Exe: string,
+    Username: string,
+    CommandLine: string,
+    ProcessId: long,
+    EID: int,
+    EventTime: datetime,
+    CallChain: dynamic,
+    ProcInfo: dynamic,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWKernelFile() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.KernelFile"
+    | extend
+        EventType = tostring(RawData.EventType),
+        FileName = tostring(coalesce(RawData.EventData.FileName, RawData.EventData.FilePath)),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        Username = tostring(RawData.ProcInfo.Username),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        ProcessId = tolong(RawData._System.ProcessID),
+        EID = toint(RawData.EID),
+        EventTime = todatetime(RawData._System.TimeStamp),
+        CallChain = RawData.CallChain,
+        ProcInfo = RawData.ProcInfo,
+        EventData = RawData.EventData,
+        System = RawData._System
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventType,
+        FileName,
+        Exe,
+        Username,
+        CommandLine,
+        ProcessId,
+        EID,
+        EventTime,
+        CallChain,
+        ProcInfo,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWKernelFile policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWKernelFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

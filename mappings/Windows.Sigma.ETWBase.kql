@@ -1,0 +1,78 @@
+//ARTIFACT: Windows.Sigma.ETWBase
+//NOTE: sigma() match on live ETW (kernel logger, Kernel-File/Registry/Process, Sysmon, WMI, DNS); Timestamp = ETW event time (kernel sources: time the event was seen)
+//NOTE: EID = System.EventID.Value, falls back to the ETW System.ID (Sysmon/WMI/DNS sources); Image/CommandLine/User = process tracker info of the acting process (EventData.ProcInfo)
+//NOTE: Event = _Correlations instead of the event for correlation rules; ExtraFields only filled with Debug=Y
+.create table WindowsSigmaETWBase (
+    Timestamp: datetime,
+    Hostname: string,
+    Title: string,
+    Level: string,
+    EventType: string,
+    EID: int,
+    Channel: string,
+    Computer: string,
+    ProcessId: long,
+    Image: string,
+    CommandLine: string,
+    User: string,
+    Details: dynamic,
+    EventTimestamp: datetime,
+    Event: dynamic,
+    Enrichment: dynamic,
+    Source: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSigmaETWBase() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sigma.ETWBase"
+    | extend
+        Title = tostring(RawData.Title),
+        Level = tostring(RawData.Level),
+        EventType = tostring(RawData.EventType),
+        EID = toint(coalesce(RawData.EID, RawData._Event.System.ID)),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        ProcessId = tolong(RawData._Event.System.ProcessID),
+        Image = tostring(RawData._Event.EventData.ProcInfo.Exe),
+        CommandLine = tostring(RawData._Event.EventData.ProcInfo.CommandLine),
+        User = tostring(RawData._Event.EventData.ProcInfo.Username),
+        Details = RawData.Details,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Event = RawData._Event,
+        Enrichment = RawData.Enrichment,
+        Source = tostring(RawData._Source),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "EID", "EventType", "Level", "Title", "Details", "_Event", "Enrichment", "_Source"]))
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Title,
+        Level,
+        EventType,
+        EID,
+        Channel,
+        Computer,
+        ProcessId,
+        Image,
+        CommandLine,
+        User,
+        Details,
+        EventTimestamp,
+        Event,
+        Enrichment,
+        Source,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSigmaETWBase policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSigmaETWBase()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

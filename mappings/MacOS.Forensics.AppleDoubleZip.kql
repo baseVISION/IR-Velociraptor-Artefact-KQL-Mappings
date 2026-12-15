@@ -1,0 +1,41 @@
+//ARTIFACT: MacOS.Forensics.AppleDoubleZip
+//NOTE: extended attributes from __MACOSX AppleDouble files inside zips (e.g. com.apple.quarantine = flags;hex epoch;agent;UUID, com.apple.metadata:kMDItemWhereFroms = download URLs)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table MacOSForensicsAppleDoubleZip (
+    Timestamp: datetime,
+    Hostname: string,
+    ZipFile: string,
+    Member: string,
+    Key: string,
+    Value: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSForensicsAppleDoubleZip() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Forensics.AppleDoubleZip"
+    | extend
+        ZipFile = tostring(RawData.ZipFile),
+        Member = tostring(RawData.Member),
+        Key = tostring(RawData.Key),
+        Value = RawData.Value
+    | project
+        Timestamp,
+        Hostname,
+        ZipFile,
+        Member,
+        Key,
+        Value,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSForensicsAppleDoubleZip policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSForensicsAppleDoubleZip()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

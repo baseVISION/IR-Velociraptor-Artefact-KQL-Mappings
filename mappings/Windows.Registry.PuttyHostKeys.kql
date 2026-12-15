@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.Registry.PuttyHostKeys
+//NOTE: PuTTY SshHostKeys = SSH servers the user connected to (KeyName <keytype>@<port>:<host>, KeyValue = public host key, not a secret); RemoteHost/RemotePort/HostKeyType parsed from KeyName; Timestamp = SshHostKeys key Mtime
+.create table WindowsRegistryPuttyHostKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    RemoteHost: string,
+    RemotePort: long,
+    HostKeyType: string,
+    KeyName: string,
+    KeyValue: string,
+    Mtime: datetime,
+    Key: string,
+    SourcePath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryPuttyHostKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.PuttyHostKeys"
+    | extend
+        Username = tostring(RawData.Username),
+        RemoteHost = extract(@"^[^@]+@\d+:(.+)$", 1, tostring(RawData.KeyName)),
+        RemotePort = tolong(extract(@"^[^@]+@(\d+):", 1, tostring(RawData.KeyName))),
+        HostKeyType = extract(@"^([^@]+)@", 1, tostring(RawData.KeyName)),
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tostring(RawData.KeyValue),
+        Mtime = todatetime(RawData.Mtime),
+        Key = tostring(RawData.Key),
+        SourcePath = tostring(RawData.SourcePath)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        RemoteHost,
+        RemotePort,
+        HostKeyType,
+        KeyName,
+        KeyValue,
+        Mtime,
+        Key,
+        SourcePath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryPuttyHostKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPuttyHostKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

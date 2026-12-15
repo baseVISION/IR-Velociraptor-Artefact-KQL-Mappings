@@ -1,0 +1,59 @@
+//ARTIFACT: Generic.VSCode.Extensions
+//NOTE: one row per installed VS Code extension (extensions.json); Timestamp = InstalledAt; UpToDate = metadata.updated
+.create table GenericVSCodeExtensions (
+    Timestamp: datetime,
+    Hostname: string,
+    InstalledAt: datetime,
+    ID: string,
+    Version: string,
+    Publisher: string,
+    UpToDate: bool,
+    ExtensionsFile: string,
+    Location: string,
+    UUID: string,
+    PublisherID: string,
+    Info: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericVSCodeExtensions() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.VSCode.Extensions"
+    | extend
+        InstalledAt = todatetime(RawData.InstalledAt),
+        ID = tostring(RawData["ID"]),
+        Version = tostring(RawData.Version),
+        Publisher = tostring(RawData.Publisher),
+        UpToDate = tobool(RawData.UpToDate),
+        ExtensionsFile = tostring(RawData._ExtensionsFile),
+        Location = tostring(RawData._Location),
+        UUID = tostring(RawData._UUID),
+        PublisherID = tostring(RawData._PublisherID),
+        Info = RawData._Info
+    | extend Timestamp = coalesce(InstalledAt, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        InstalledAt,
+        ID,
+        Version,
+        Publisher,
+        UpToDate,
+        ExtensionsFile,
+        Location,
+        UUID,
+        PublisherID,
+        Info,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericVSCodeExtensions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericVSCodeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

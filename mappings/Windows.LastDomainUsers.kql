@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.LastDomainUsers
+//NOTE: Get-ADUser (enabled users) on a DC; LastLogon/Created are local time of the queried DC (no zone); LastLogonRaw 'Never Logged In' -> LastLogon empty, Timestamp = Created
+.create table WindowsLastDomainUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    LastLogon: datetime,
+    SAMAccountName: string,
+    Name: string,
+    Created: datetime,
+    LastLogonRaw: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsLastDomainUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.LastDomainUsers"
+    | extend
+        LastLogon = todatetime(RawData.LastLogon),
+        SAMAccountName = tostring(RawData.SAMAccountName),
+        Name = tostring(RawData.Name),
+        Created = todatetime(RawData.Created),
+        LastLogonRaw = tostring(RawData.LastLogon)
+    | extend Timestamp = coalesce(LastLogon, Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastLogon,
+        SAMAccountName,
+        Name,
+        Created,
+        LastLogonRaw,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsLastDomainUsers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsLastDomainUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,55 @@
+//ARTIFACT: Linux.Events.ProcessExecutions
+//NOTE: auditd execve events; User = name of the audit actor (UserId), Parent = /proc/<ppid>/cmdline read at event time (empty if the parent already exited)
+.create table LinuxEventsProcessExecutions (
+    Timestamp: datetime,
+    Hostname: string,
+    Exe: string,
+    CmdLine: string,
+    User: string,
+    UserId: long,
+    Pid: long,
+    Ppid: long,
+    Parent: string,
+    CWD: string,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsProcessExecutions() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.ProcessExecutions"
+    | extend
+        Exe = tostring(RawData.Exe),
+        CmdLine = tostring(RawData.CmdLine),
+        User = tostring(RawData.User),
+        UserId = tolong(RawData.UserId),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
+        Parent = tostring(RawData.Parent),
+        CWD = tostring(RawData.CWD),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Exe,
+        CmdLine,
+        User,
+        UserId,
+        Pid,
+        Ppid,
+        Parent,
+        CWD,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsProcessExecutions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsProcessExecutions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

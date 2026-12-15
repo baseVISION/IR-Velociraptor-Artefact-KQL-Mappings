@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.ETW.AMSI
+//NOTE: Content = decoded AMSI buffer (script/command text); Timestamp = AMSI scan time
+.create table WindowsETWAMSI (
+    Timestamp: datetime,
+    Hostname: string,
+    AppName: string,
+    ContentName: string,
+    Content: string,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    Pid: long,
+    AmsiHash: string,
+    EventTime: datetime,
+    ProcessInfo: dynamic,
+    ProcessChain: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWAMSI() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.AMSI"
+    | extend 
+        AppName = tostring(RawData.AppName),
+        ContentName = tostring(RawData.ContentName),
+        Content = tostring(RawData.Content),
+        Exe = tostring(RawData.ProcessInfo.Exe),
+        CommandLine = tostring(RawData.ProcessInfo.CommandLine),
+        Username = tostring(RawData.ProcessInfo.Username),
+        Pid = tolong(RawData.ProcessInfo.Pid),
+        AmsiHash = tostring(RawData.AmsiHash),
+        EventTime = todatetime(RawData.EventTime),
+        ProcessInfo = RawData.ProcessInfo,
+        ProcessChain = RawData.ProcessChain
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        AppName,
+        ContentName,
+        Content,
+        Exe,
+        CommandLine,
+        Username,
+        Pid,
+        AmsiHash,
+        EventTime,
+        ProcessInfo,
+        ProcessChain,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWAMSI policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWAMSI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

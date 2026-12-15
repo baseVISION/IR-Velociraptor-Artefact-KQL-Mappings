@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.NTFS.I30/AnalyzeI30
+//NOTE: $I30 index entries of the directory OSPath; IsSlack = entry recovered from index slack (possibly deleted file); times are the $FILE_NAME copies in the index; Timestamp = Mtime; MFTId feeds Windows.NTFS.Recover
+.create table WindowsNTFSI30 (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Name: string,
+    IsSlack: bool,
+    SlackOffset: long,
+    MFTId: string,
+    Size: long,
+    AllocatedSize: long,
+    NameType: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNTFSI30() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.NTFS.I30/AnalyzeI30"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        IsSlack = tobool(RawData.IsSlack),
+        SlackOffset = tolong(RawData.SlackOffset),
+        MFTId = tostring(RawData.MFTId),
+        Size = tolong(RawData.Size),
+        AllocatedSize = tolong(RawData.AllocatedSize),
+        NameType = tostring(RawData.NameType),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Name,
+        IsSlack,
+        SlackOffset,
+        MFTId,
+        Size,
+        AllocatedSize,
+        NameType,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNTFSI30 policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSI30()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

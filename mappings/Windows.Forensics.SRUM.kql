@@ -238,3 +238,53 @@
 }
 
 .alter table WindowsForensicsSRUMNetworkConnections policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMNetworkConnections()", "IsEnabled": "True", "IsTransactional": true}]'
+
+//NOTE: only when Tables contains 'SruDbIdMapTable' (not in the default Tables list); Timestamp = TimeStamp parsed from the id string (like the other SRUM tables)
+//ARTIFACT: Windows.Forensics.SRUM/SruDbIdMapTable
+.create table WindowsForensicsSRUMSruDbIdMapTable (
+    Timestamp: datetime,
+    Hostname: string,
+    Path: string,
+    PackageName: string,
+    PackageId: string,
+    InstanceID: string,
+    Args: string,
+    IdIndex: long,
+    IdType: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSRUMSruDbIdMapTable() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SRUM/SruDbIdMapTable"
+    | extend
+        Path = tostring(RawData.Path),
+        PackageName = tostring(RawData.PackageName),
+        PackageId = tostring(RawData.PackageId),
+        InstanceID = tostring(RawData.InstanceID),
+        Args = tostring(RawData.Args),
+        IdIndex = tolong(RawData.IdIndex),
+        IdType = tolong(RawData.IdType)
+    | extend Timestamp = coalesce(todatetime(RawData.TimeStamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Path,
+        PackageName,
+        PackageId,
+        InstanceID,
+        Args,
+        IdIndex,
+        IdType,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSRUMSruDbIdMapTable policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMSruDbIdMapTable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

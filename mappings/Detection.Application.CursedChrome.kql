@@ -1,0 +1,59 @@
+//ARTIFACT: Detection.Application.CursedChrome
+//NOTE: one row per YARA string hit in a Chrome extension file with webRequest + <all_urls> permissions; StringData is base64; Timestamp = mtime of the extension file
+.create table DetectionApplicationCursedChrome (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    FileName: string,
+    StringName: string,
+    StringOffset: long,
+    StringData: string,
+    FileSize: long,
+    FileMtime: datetime,
+    Meta: dynamic,
+    Tags: dynamic,
+    File: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectionApplicationCursedChrome() {
+    RawVelociraptorEvents
+    | where Artifact == "Detection.Application.CursedChrome"
+    | extend
+        Rule = tostring(RawData.Rule),
+        FileName = tostring(RawData.FileName),
+        StringName = tostring(RawData.String.Name),
+        StringOffset = tolong(RawData.String.Offset),
+        StringData = tostring(RawData.String.Data),
+        FileSize = tolong(RawData.File.Size),
+        FileMtime = todatetime(RawData.File.Mtime),
+        Meta = RawData.Meta,
+        Tags = RawData.Tags,
+        File = RawData.File
+    | extend Timestamp = coalesce(FileMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        FileName,
+        StringName,
+        StringOffset,
+        StringData,
+        FileSize,
+        FileMtime,
+        Meta,
+        Tags,
+        File,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectionApplicationCursedChrome policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectionApplicationCursedChrome()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

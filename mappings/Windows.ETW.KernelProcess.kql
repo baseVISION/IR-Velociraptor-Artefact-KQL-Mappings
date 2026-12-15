@@ -1,0 +1,75 @@
+//ARTIFACT: Windows.ETW.KernelProcess
+//NOTE: Output has no ETW header time: Timestamp = EventData.ExitTime (ProcessStop) or CreateTime (ProcessStart), else collection time (ImageLoad/ImageUnload); TDH time strings are cleaned of U+200E marks
+//NOTE: ParentProcInfo/ParentCallChain = process that emitted the event (creator for ProcessStart, loading process for ImageLoad), resolved via the process tracker
+.create table WindowsETWKernelProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    EventType: string,
+    ImageName: string,
+    ProcessID: long,
+    ParentProcessID: long,
+    ParentExe: string,
+    ParentCommandLine: string,
+    ParentUsername: string,
+    SessionID: int,
+    CreateTime: datetime,
+    ExitTime: datetime,
+    ExitCode: long,
+    EID: int,
+    ParentCallChain: dynamic,
+    ParentProcInfo: dynamic,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWKernelProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.KernelProcess"
+    | extend
+        EventType = tostring(RawData.EventType),
+        ImageName = tostring(RawData.EventData.ImageName),
+        ProcessID = tolong(RawData.EventData.ProcessID),
+        ParentProcessID = tolong(RawData.EventData.ParentProcessID),
+        ParentExe = tostring(RawData.ParentProcInfo.Exe),
+        ParentCommandLine = tostring(RawData.ParentProcInfo.CommandLine),
+        ParentUsername = tostring(RawData.ParentProcInfo.Username),
+        SessionID = toint(RawData.EventData.SessionID),
+        CreateTime = todatetime(replace_regex(tostring(RawData.EventData.CreateTime), @"[^0-9A-Za-z:.+ -]", "")),
+        ExitTime = todatetime(replace_regex(tostring(RawData.EventData.ExitTime), @"[^0-9A-Za-z:.+ -]", "")),
+        ExitCode = tolong(RawData.EventData.ExitCode),
+        EID = toint(RawData.EID),
+        ParentCallChain = RawData.ParentCallChain,
+        ParentProcInfo = RawData.ParentProcInfo,
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(ExitTime, CreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventType,
+        ImageName,
+        ProcessID,
+        ParentProcessID,
+        ParentExe,
+        ParentCommandLine,
+        ParentUsername,
+        SessionID,
+        CreateTime,
+        ExitTime,
+        ExitCode,
+        EID,
+        ParentCallChain,
+        ParentProcInfo,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWKernelProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWKernelProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

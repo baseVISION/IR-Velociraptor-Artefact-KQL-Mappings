@@ -1,0 +1,68 @@
+//ARTIFACT: Windows.EventLogs.Telerik
+//NOTE: Application EID 1309 (ASP.NET unhandled exception) matching IocRegex (Telerik RAU, CVE-2019-18935 / CVE-2017-11317); fields are positional EventData.Data[n]; Timestamp = EventTime
+.create table WindowsEventLogsTelerik (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceIP: string,
+    Uri: string,
+    User: string,
+    Exception: string,
+    Process: string,
+    Pid: long,
+    SitePath: string,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    EventID: long,
+    EventRecordID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsTelerik() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Telerik"
+    | extend
+        SourceIP = tostring(RawData.SourceIP),
+        Uri = tostring(RawData.Uri),
+        User = tostring(RawData.User),
+        Exception = tostring(RawData.Exception),
+        Process = tostring(RawData.Process),
+        Pid = tolong(RawData.Pid),
+        SitePath = tostring(RawData.SitePath),
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        EventID = tolong(RawData.EventID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceIP,
+        Uri,
+        User,
+        Exception,
+        Process,
+        Pid,
+        SitePath,
+        EventTime,
+        Computer,
+        Channel,
+        EventID,
+        EventRecordID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsTelerik policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsTelerik()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

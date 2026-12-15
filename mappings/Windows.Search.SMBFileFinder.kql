@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.Search.SMBFileFinder
+//NOTE: Timestamp = file MTime on the remote share; OSPath includes server and share; Keywords only with YaraRule, Hash/Upload only when enabled; credentials (Username/Password parameters) are not part of the output
+.create table WindowsSearchSMBFileFinder (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    MTime: datetime,
+    ATime: datetime,
+    CTime: datetime,
+    BTime: datetime,
+    Keywords: string,
+    MD5: string,
+    SHA1: string,
+    SHA256: string,
+    Mode: string,
+    IsDir: bool,
+    Inode: string,
+    Upload: dynamic,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSearchSMBFileFinder() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Search.SMBFileFinder"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        CTime = todatetime(RawData.CTime),
+        BTime = todatetime(RawData.BTime),
+        Keywords = tostring(RawData.Keywords),
+        MD5 = tostring(RawData.Hash.MD5),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        Mode = tostring(RawData.Mode),
+        IsDir = tobool(RawData.IsDir),
+        Inode = tostring(RawData.Inode),
+        Upload = RawData.Upload,
+        Data = RawData.Data
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        MTime,
+        ATime,
+        CTime,
+        BTime,
+        Keywords,
+        MD5,
+        SHA1,
+        SHA256,
+        Mode,
+        IsDir,
+        Inode,
+        Upload,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSearchSMBFileFinder policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchSMBFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,4 +1,5 @@
 //ARTIFACT: Linux.Users.InteractiveUsers
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxUsersInteractiveUsers (
     Timestamp: datetime,
     Hostname: string,

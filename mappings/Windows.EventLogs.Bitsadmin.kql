@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.EventLogs.Bitsadmin
+//NOTE: BITS-Client event 59 (transfer started); Timestamp = EventTime
+.create table WindowsEventLogsBitsadmin (
+    Timestamp: datetime,
+    Hostname: string,
+    Url: string,
+    TLD: string,
+    Name: string,
+    UserId: string,
+    EventId: long,
+    Computer: string,
+    EventTime: datetime,
+    FileTime: datetime,
+    TransferId: string,
+    Id: string,
+    Peer: string,
+    fileLength: long,
+    bytesTotal: long,
+    bytesTransferred: long,
+    bytesTransferredFromPeer: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsBitsadmin() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Bitsadmin"
+    | extend
+        Url = tostring(RawData.Url),
+        TLD = tostring(RawData.TLD),
+        Name = tostring(RawData.Name),
+        UserId = tostring(RawData.UserId),
+        EventId = tolong(RawData.EventId),
+        Computer = tostring(RawData.Computer),
+        EventTime = todatetime(RawData.EventTime),
+        FileTime = todatetime(RawData.FileTime),
+        TransferId = tostring(RawData.TransferId),
+        Id = tostring(RawData.Id),
+        Peer = tostring(RawData.Peer),
+        fileLength = tolong(RawData.fileLength),
+        bytesTotal = tolong(RawData.bytesTotal),
+        bytesTransferred = tolong(RawData.bytesTransferred),
+        bytesTransferredFromPeer = tolong(RawData["EventData.bytesTransferredFromPeer"])
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Url,
+        TLD,
+        Name,
+        UserId,
+        EventId,
+        Computer,
+        EventTime,
+        FileTime,
+        TransferId,
+        Id,
+        Peer,
+        fileLength,
+        bytesTotal,
+        bytesTransferred,
+        bytesTransferredFromPeer,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsBitsadmin policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsBitsadmin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.ETW.ScreenshotTaken
+//NOTE: Process that captured the screen (Win32k BitBlt + bitmap events correlated); Timestamp = ETW event time
+.create table WindowsETWScreenshotTaken (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    EventCount: long,
+    EventTime: datetime,
+    ProcInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWScreenshotTaken() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.ScreenshotTaken"
+    | extend 
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        Username = tostring(RawData.ProcInfo.Username),
+        EventCount = tolong(RawData["Count"]),
+        EventTime = todatetime(RawData.Timestamp),
+        ProcInfo = RawData.ProcInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Exe,
+        CommandLine,
+        Username,
+        EventCount,
+        EventTime,
+        ProcInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWScreenshotTaken policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWScreenshotTaken()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

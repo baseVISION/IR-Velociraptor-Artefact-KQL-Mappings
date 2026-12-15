@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.System.CmdShell
+//NOTE: Both (precondition-selected) sources arrive as Windows.System.CmdShell; stateful session rows: Command = stdin sent, first row of every command is an ack with CommandId and empty output; Timestamp = row Timestamp (EventTime)
+.create table WindowsSystemCmdShell (
+    Timestamp: datetime,
+    Hostname: string,
+    Command: string,
+    CommandId: string,
+    Stdout: string,
+    Stderr: string,
+    EventTime: datetime,
+    StdoutUpload: dynamic,
+    StderrUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemCmdShell() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.CmdShell"
+    | extend 
+        Command = tostring(RawData.Command),
+        CommandId = tostring(RawData.CommandId),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        EventTime = todatetime(RawData.Timestamp),
+        StdoutUpload = RawData.StdoutUpload,
+        StderrUpload = RawData.StderrUpload
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Command,
+        CommandId,
+        Stdout,
+        Stderr,
+        EventTime,
+        StdoutUpload,
+        StderrUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemCmdShell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCmdShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

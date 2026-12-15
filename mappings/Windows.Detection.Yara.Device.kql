@@ -1,0 +1,58 @@
+//ARTIFACT: Windows.Detection.Yara.Device
+//NOTE: yara over a raw device (default \\.\PhysicalDrive0 MBR); HitOffset relative to StartOffest (sic, upstream spelling); Timestamp = collection time (no event time in output)
+.create table WindowsDetectionYaraDevice (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    DevicePath: string,
+    YaraString: string,
+    HitOffset: long,
+    Namespace: string,
+    Tags: dynamic,
+    Meta: dynamic,
+    StartOffest: long,
+    ScanLength: long,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionYaraDevice() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Yara.Device"
+    | extend
+        Rule = tostring(RawData.Rule),
+        DevicePath = tostring(RawData.DevicePath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Namespace = tostring(RawData.Namespace),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        StartOffest = tolong(RawData.StartOffest),
+        ScanLength = tolong(RawData.ScanLength),
+        HitContext = RawData.HitContext
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        DevicePath,
+        YaraString,
+        HitOffset,
+        Namespace,
+        Tags,
+        Meta,
+        StartOffest,
+        ScanLength,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionYaraDevice policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraDevice()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

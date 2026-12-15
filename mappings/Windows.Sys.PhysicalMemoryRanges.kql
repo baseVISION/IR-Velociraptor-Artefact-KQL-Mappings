@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.Sys.PhysicalMemoryRanges
+//NOTE: Timestamp = collection time (no event time in output); Start/Length are hex strings, Type = CM_PARTIAL_RESOURCE_DESCRIPTOR type (3 = memory)
+.create table WindowsSysPhysicalMemoryRanges (
+    Timestamp: datetime,
+    Hostname: string,
+    Start: string,
+    Length: string,
+    Type: int,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysPhysicalMemoryRanges() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.PhysicalMemoryRanges"
+    | extend 
+        Start = tostring(RawData.Start),
+        Length = tostring(RawData.Length),
+        Type = toint(RawData["Type"])
+    | project
+        Timestamp,
+        Hostname,
+        Start,
+        Length,
+        Type,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysPhysicalMemoryRanges policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysPhysicalMemoryRanges()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

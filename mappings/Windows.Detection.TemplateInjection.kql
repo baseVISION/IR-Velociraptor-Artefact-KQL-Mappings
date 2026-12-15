@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Detection.TemplateInjection
+//NOTE: Timestamp = document Mtime; RTF hits have Section 'YaraHit: <rule>' and no SectionMtime/SectionHash; Upload only with UploadDocument
+.create table WindowsDetectionTemplateInjection (
+    Timestamp: datetime,
+    Hostname: string,
+    DocumentPath: string,
+    TemplateTarget: string,
+    Section: string,
+    DocumentSHA256: string,
+    Mtime: datetime,
+    Size: long,
+    SectionMtime: datetime,
+    DocumentHash: dynamic,
+    SectionHash: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionTemplateInjection() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.TemplateInjection"
+    | extend
+        DocumentPath = tostring(RawData.DocumentPath),
+        TemplateTarget = tostring(RawData.TemplateTarget),
+        Section = tostring(RawData.Section),
+        DocumentSHA256 = tostring(RawData.DocumentHash.SHA256),
+        Mtime = todatetime(RawData.Mtime),
+        Size = tolong(RawData.Size),
+        SectionMtime = todatetime(RawData.SectionMtime),
+        DocumentHash = RawData.DocumentHash,
+        SectionHash = RawData.SectionHash,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DocumentPath,
+        TemplateTarget,
+        Section,
+        DocumentSHA256,
+        Mtime,
+        Size,
+        SectionMtime,
+        DocumentHash,
+        SectionHash,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionTemplateInjection policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTemplateInjection()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

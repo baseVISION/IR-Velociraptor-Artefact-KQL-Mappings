@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.ETW.Registry
+//NOTE: Experimental upstream (provider misses events); Timestamp = ETW event time; process fields via the process tracker
+.create table WindowsETWRegistry (
+    Timestamp: datetime,
+    Hostname: string,
+    EventType: string,
+    KeyName: string,
+    ValueName: string,
+    ProcessName: string,
+    Owner: string,
+    CommandLine: string,
+    ProcessId: long,
+    EventId: int,
+    EventTime: datetime,
+    System: dynamic,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWRegistry() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.Registry"
+    | extend
+        EventType = tostring(RawData.EventType),
+        KeyName = tostring(RawData.KeyName),
+        ValueName = tostring(RawData.ValueName),
+        ProcessName = tostring(RawData.ProcessName),
+        Owner = tostring(RawData.Owner),
+        CommandLine = tostring(RawData.CommandLine),
+        ProcessId = tolong(RawData._System.ProcessID),
+        EventId = toint(RawData._System.ID),
+        EventTime = todatetime(RawData.Timestamp),
+        System = RawData._System,
+        EventData = RawData._EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventType,
+        KeyName,
+        ValueName,
+        ProcessName,
+        Owner,
+        CommandLine,
+        ProcessId,
+        EventId,
+        EventTime,
+        System,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWRegistry policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

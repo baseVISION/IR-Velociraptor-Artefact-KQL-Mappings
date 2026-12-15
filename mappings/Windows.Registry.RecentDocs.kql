@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Registry.RecentDocs
+//NOTE: One row per RecentDocs subkey (Type = extension or 'RecentDocs'), MruEntries in MRU order '<index> := <name>'; Timestamp = key LastWriteTime (= time of the first MruEntries item); Username/UUID empty in HiveGlob (offline) mode
+.create table WindowsRegistryRecentDocs (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    Type: string,
+    MruEntries: dynamic,
+    LastWriteTime: datetime,
+    Key: string,
+    HiveName: string,
+    UUID: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryRecentDocs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.RecentDocs"
+    | extend
+        Username = tostring(RawData.Username),
+        Type = tostring(RawData["Type"]),
+        MruEntries = RawData.MruEntries,
+        LastWriteTime = todatetime(RawData.LastWriteTime),
+        Key = tostring(RawData.Key),
+        HiveName = tostring(RawData.HiveName),
+        UUID = tostring(RawData.UUID)
+    | extend Timestamp = coalesce(LastWriteTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        Type,
+        MruEntries,
+        LastWriteTime,
+        Key,
+        HiveName,
+        UUID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryRecentDocs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRecentDocs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

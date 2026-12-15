@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Sysinternals.SysmonArchive
+//NOTE: Sysmon ArchiveDirectory files (deleted/overwritten files kept by Sysmon, newest first); TotalSize = running total; Delete = 'To delete'/'Not to delete' or rm() result; Timestamp = archive file Ctime
+.create table WindowsSysinternalsSysmonArchive (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    TotalSize: long,
+    Delete: string,
+    Ctime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysinternalsSysmonArchive() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sysinternals.SysmonArchive"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        TotalSize = tolong(RawData.TotalSize),
+        Delete = tostring(RawData.Delete),
+        Ctime = todatetime(RawData.Ctime)
+    | extend Timestamp = coalesce(Ctime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        TotalSize,
+        Delete,
+        Ctime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysinternalsSysmonArchive policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsSysmonArchive()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

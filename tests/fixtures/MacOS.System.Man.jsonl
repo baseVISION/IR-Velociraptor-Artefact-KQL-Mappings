@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.System.Man", "_source": "synthetic from artifact definition 2026-12-15", "row": {"OSPath": "/private/etc/man.conf", "Mtime": "2026-12-01T10:00:00Z", "Line": "MANPAGER\t/tmp/.hidden/pager.sh"}}

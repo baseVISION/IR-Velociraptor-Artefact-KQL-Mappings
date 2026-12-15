@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.Detection.UnattendXML
+//NOTE: cleartext/base64 passwords in unattend files: Value and Xml (contain the secret) are NOT mapped, only in RawData; Timestamp = file ModificationTime
+.create table WindowsDetectionUnattendXML (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Type: string,
+    ModificationTime: datetime,
+    CreationTime: datetime,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionUnattendXML() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.UnattendXML"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Type = tostring(RawData["Type"]),
+        ModificationTime = todatetime(RawData.ModificationTime),
+        CreationTime = todatetime(RawData.CreationTime),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Type,
+        ModificationTime,
+        CreationTime,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionUnattendXML policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUnattendXML()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

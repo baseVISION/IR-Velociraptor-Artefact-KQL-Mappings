@@ -1,0 +1,74 @@
+//ARTIFACT: MacOS.Search.FileFinder
+//NOTE: Timestamp = MTime; Keywords only with YaraRule, Hash/Upload/XAttr only when the matching parameter is set; Inode (Sys.mft) is NTFS-only and empty on macOS
+.create table MacOSSearchFileFinder (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    Mode: string,
+    MTime: datetime,
+    ATime: datetime,
+    CTime: datetime,
+    BTime: datetime,
+    MD5: string,
+    SHA1: string,
+    SHA256: string,
+    Keywords: string,
+    Inode: string,
+    Hash: dynamic,
+    XAttr: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSearchFileFinder() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Search.FileFinder"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mode = tostring(RawData.Mode),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        CTime = todatetime(RawData.CTime),
+        BTime = todatetime(RawData.BTime),
+        MD5 = tostring(RawData.Hash.MD5),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        Keywords = tostring(RawData.Keywords),
+        Inode = tostring(RawData.Inode),
+        Hash = RawData.Hash,
+        XAttr = RawData.XAttr,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        Mode,
+        MTime,
+        ATime,
+        CTime,
+        BTime,
+        MD5,
+        SHA1,
+        SHA256,
+        Keywords,
+        Inode,
+        Hash,
+        XAttr,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSearchFileFinder policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

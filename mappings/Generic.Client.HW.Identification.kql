@@ -1,0 +1,82 @@
+//ARTIFACT: Generic.Client.HW.Identification
+//NOTE: one row per client; virtual = product_name matches a known hypervisor/cloud name (heuristic); Linux has no product_manufacturer, macOS only product_*; Timestamp = collection time (no event time in output)
+.create table GenericClientHWIdentification (
+    Timestamp: datetime,
+    Hostname: string,
+    virtual: bool,
+    product_manufacturer: string,
+    product_name: string,
+    product_family: string,
+    product_version: string,
+    product_serial: string,
+    product_uuid: string,
+    product_sku: string,
+    board_manufacturer: string,
+    board_name: string,
+    board_version: string,
+    board_serial: string,
+    chassis_manufacturer: string,
+    chassis_version: string,
+    chassis_serial: string,
+    chassis_asset_tag: string,
+    firmware_version: string,
+    firmware_serial: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientHWIdentification() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.HW.Identification"
+    | extend
+        virtual = tobool(RawData.virtual),
+        product_manufacturer = tostring(RawData.product_manufacturer),
+        product_name = tostring(RawData.product_name),
+        product_family = tostring(RawData.product_family),
+        product_version = tostring(RawData.product_version),
+        product_serial = tostring(RawData.product_serial),
+        product_uuid = tostring(RawData.product_uuid),
+        product_sku = tostring(RawData.product_sku),
+        board_manufacturer = tostring(RawData.board_manufacturer),
+        board_name = tostring(RawData.board_name),
+        board_version = tostring(RawData.board_version),
+        board_serial = tostring(RawData.board_serial),
+        chassis_manufacturer = tostring(RawData.chassis_manufacturer),
+        chassis_version = tostring(RawData.chassis_version),
+        chassis_serial = tostring(RawData.chassis_serial),
+        chassis_asset_tag = tostring(RawData.chassis_asset_tag),
+        firmware_version = tostring(RawData.firmware_version),
+        firmware_serial = tostring(RawData.firmware_serial)
+    | project
+        Timestamp,
+        Hostname,
+        virtual,
+        product_manufacturer,
+        product_name,
+        product_family,
+        product_version,
+        product_serial,
+        product_uuid,
+        product_sku,
+        board_manufacturer,
+        board_name,
+        board_version,
+        board_serial,
+        chassis_manufacturer,
+        chassis_version,
+        chassis_serial,
+        chassis_asset_tag,
+        firmware_version,
+        firmware_serial,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientHWIdentification policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientHWIdentification()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

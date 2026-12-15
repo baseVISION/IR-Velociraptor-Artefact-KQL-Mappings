@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Applications.KACE_SW_Process
+//NOTE: SELECT * from the KACE ksw_process.db 'process' table (schema not documented, only name/user and the stime/etime process start/end times named in the artifact description are known): other columns kept in ExtraFields; Timestamp = Stime (process start), collection time if empty
+.create table WindowsApplicationsKACESWProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    User: string,
+    ExtraFields: dynamic,
+    Stime: datetime,
+    Etime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsKACESWProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.KACE_SW_Process"
+    | extend
+        Name = tostring(RawData.name),
+        User = tostring(RawData.user),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["name", "user", "stime", "etime"])),
+        Stime = iff(tostring(RawData.stime) matches regex @'^\d{9,10}$', unixtime_seconds_todatetime(tolong(RawData.stime)), todatetime(tostring(RawData.stime))),
+        Etime = iff(tostring(RawData.etime) matches regex @'^\d{9,10}$', unixtime_seconds_todatetime(tolong(RawData.etime)), todatetime(tostring(RawData.etime)))
+    | extend Timestamp = coalesce(Stime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        User,
+        ExtraFields,
+        Stime,
+        Etime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsKACESWProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsKACESWProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

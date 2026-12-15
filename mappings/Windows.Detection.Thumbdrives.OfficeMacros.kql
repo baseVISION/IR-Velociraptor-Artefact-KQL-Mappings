@@ -1,0 +1,45 @@
+//ARTIFACT: Windows.Detection.Thumbdrives.OfficeMacros
+//NOTE: Timestamp = collection time (VBA module extracted from an Office file new on a removable drive); one row per VBA module, AutoExec = Code contains an auto-run entry point
+.create table WindowsDetectionThumbdrivesOfficeMacros (
+    Timestamp: datetime,
+    Hostname: string,
+    Filename: string,
+    ModuleName: string,
+    AutoExec: bool,
+    Type: string,
+    StreamName: string,
+    Code: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionThumbdrivesOfficeMacros() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Thumbdrives.OfficeMacros"
+    | extend
+        Filename = tostring(RawData.filename),
+        ModuleName = tostring(RawData.ModuleName),
+        AutoExec = tostring(RawData.Code) matches regex @"(?i)\b(Auto_?Open|AutoExec|AutoClose|Document_Open|Workbook_Open|Document_Close)\b",
+        Type = tostring(RawData["Type"]),
+        StreamName = tostring(RawData.StreamName),
+        Code = tostring(RawData.Code)
+    | project
+        Timestamp,
+        Hostname,
+        Filename,
+        ModuleName,
+        AutoExec,
+        Type,
+        StreamName,
+        Code,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionThumbdrivesOfficeMacros policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionThumbdrivesOfficeMacros()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

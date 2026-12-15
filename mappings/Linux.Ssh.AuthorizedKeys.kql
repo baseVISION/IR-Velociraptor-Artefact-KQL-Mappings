@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Ssh.AuthorizedKeys
-//NOTE: Options like command="..." or from="..." restrict or abuse the key - check them
+//NOTE: Options like command="..." or from="..." restrict or abuse the key - check them; Timestamp = collection time (no event time in output)
 .create table LinuxSshAuthorizedKeys (
     Timestamp: datetime,
     Hostname: string,

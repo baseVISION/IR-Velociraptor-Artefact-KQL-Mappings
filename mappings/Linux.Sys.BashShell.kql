@@ -1,0 +1,50 @@
+//ARTIFACT: Linux.Sys.BashShell
+//NOTE: responder shell session on the client (audit of commands run via Velociraptor); every command first emits an ack row with empty Stdout; large output (non-stateful mode) is uploaded instead of Stdout/Stderr; CommandTime = artifact column 'Timestamp'; Timestamp = CommandTime
+.create table LinuxSysBashShell (
+    Timestamp: datetime,
+    Hostname: string,
+    CommandTime: datetime,
+    Command: string,
+    CommandId: string,
+    Stdout: string,
+    Stderr: string,
+    StdoutUpload: dynamic,
+    StderrUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSysBashShell() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Sys.BashShell"
+    | extend
+        CommandTime = todatetime(RawData["Timestamp"]),
+        Command = tostring(RawData.Command),
+        CommandId = tostring(RawData.CommandId),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        StdoutUpload = RawData.StdoutUpload,
+        StderrUpload = RawData.StderrUpload
+    | extend Timestamp = coalesce(CommandTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        CommandTime,
+        Command,
+        CommandId,
+        Stdout,
+        Stderr,
+        StdoutUpload,
+        StderrUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSysBashShell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysBashShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

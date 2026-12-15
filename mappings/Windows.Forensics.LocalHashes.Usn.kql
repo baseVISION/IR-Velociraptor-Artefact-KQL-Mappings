@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Forensics.LocalHashes.Usn
+//NOTE: Time = when the modified file was hashed (now(), epoch seconds; ~ modification time within UsnCheckPeriod) -> Timestamp; Hash = MD5
+.create table WindowsForensicsLocalHashesUsn (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Hash: string,
+    Size: long,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsLocalHashesUsn() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.LocalHashes.Usn"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Hash = tostring(RawData.Hash),
+        Size = tolong(RawData.Size),
+        Time = iff(gettype(RawData.Time) in ("long", "int", "real"), unixtime_seconds_todatetime(todouble(RawData.Time)), todatetime(RawData.Time))
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Hash,
+        Size,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsLocalHashesUsn policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsLocalHashesUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

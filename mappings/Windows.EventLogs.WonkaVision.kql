@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.EventLogs.WonkaVision
+//NOTE: 9988 = possible compromised session, 9989 = possible forged Kerberos ticket; User/MachineName/Session/TotalScore/ServicePrincipalName/IOAReasons are parsed from EventDataOriginal in KQL: the artifact's grok runs on the EventData dict and returns an empty EventDetails
+.create table WindowsEventLogsWonkaVision (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    EventID: int,
+    Description: string,
+    User: string,
+    MachineName: string,
+    Session: string,
+    TotalScore: string,
+    ServicePrincipalName: string,
+    IOAReasons: string,
+    EventDataOriginal: string,
+    EventDetails: dynamic,
+    Channel: string,
+    Provider: string,
+    EventRecordID: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsWonkaVision() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.WonkaVision"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        EventID = toint(RawData.EventID),
+        Description = tostring(RawData.Description),
+        User = extract(@"(?m)^User(?:name)?: ([^\r\n]*)", 1, tostring(RawData.EventDataOriginal)),
+        MachineName = extract(@"(?m)^Machine Name: ([^\r\n]*)", 1, tostring(RawData.EventDataOriginal)),
+        Session = extract(@"(?m)^Session: ([^\r\n]*)", 1, tostring(RawData.EventDataOriginal)),
+        TotalScore = extract(@"(?m)^Total Score: ([^\r\n]*)", 1, tostring(RawData.EventDataOriginal)),
+        ServicePrincipalName = extract(@"(?m)^Service Principal Name: ([^\r\n]*)", 1, tostring(RawData.EventDataOriginal)),
+        IOAReasons = extract(@"(?m)^IOA Reasons: ([^\r\n]*)", 1, tostring(RawData.EventDataOriginal)),
+        EventDataOriginal = tostring(RawData.EventDataOriginal),
+        EventDetails = RawData.EventDetails,
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventRecordID = tolong(RawData.EventRecordID)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        EventID,
+        Description,
+        User,
+        MachineName,
+        Session,
+        TotalScore,
+        ServicePrincipalName,
+        IOAReasons,
+        EventDataOriginal,
+        EventDetails,
+        Channel,
+        Provider,
+        EventRecordID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsWonkaVision policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsWonkaVision()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,43 @@
+//ARTIFACT: Windows.Sysinternals.PSShutdown
+//NOTE: response action: result of running psshutdown64.exe (Command = argv); Timestamp = collection time (no event time in output) = time the response action ran
+.create table WindowsSysinternalsPSShutdown (
+    Timestamp: datetime,
+    Hostname: string,
+    Command: dynamic,
+    ReturnCode: int,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysinternalsPSShutdown() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sysinternals.PSShutdown"
+    | extend
+        Command = RawData.command,
+        ReturnCode = toint(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        Command,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysinternalsPSShutdown policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsPSShutdown()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

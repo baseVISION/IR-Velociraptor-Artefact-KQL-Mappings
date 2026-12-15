@@ -1,0 +1,1 @@
+{"_artifact": "Generic.Forensic.LocalHashes.Query", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Path": "C:\\Users\\alice\\Downloads\\vrtest.exe", "MD5": "d41d8cd98f00b204e9800998ecf8427e", "Size": 48213, "Timestamp": "2026-12-10T07:30:00Z"}}

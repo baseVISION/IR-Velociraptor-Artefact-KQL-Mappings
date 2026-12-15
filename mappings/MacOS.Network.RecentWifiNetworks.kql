@@ -1,0 +1,68 @@
+//ARTIFACT: MacOS.Network.RecentWifiNetworks
+//NOTE: Timestamp = last join (user or system), else UpdatedAt/AddedAt; the recent-networks file holds no Wi-Fi passwords
+.create table MacOSNetworkRecentWifiNetworks (
+    Timestamp: datetime,
+    Hostname: string,
+    SSID: string,
+    Network: string,
+    JoinedByUserAt: datetime,
+    JoinedBySystemAt: datetime,
+    AddedAt: datetime,
+    UpdatedAt: datetime,
+    AddReason: string,
+    SupportedSecurityTypes: string,
+    Hidden: bool,
+    SystemMode: bool,
+    CaptiveNetwork: bool,
+    ChannelHistory: dynamic,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSNetworkRecentWifiNetworks() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Network.RecentWifiNetworks"
+    | extend 
+        SSID = tostring(RawData.SSID),
+        Network = tostring(RawData.Network),
+        JoinedByUserAt = todatetime(RawData.JoinedByUserAt),
+        JoinedBySystemAt = todatetime(RawData.JoinedBySystemAt),
+        AddedAt = todatetime(RawData.AddedAt),
+        UpdatedAt = todatetime(RawData.UpdatedAt),
+        AddReason = tostring(RawData.AddReason),
+        SupportedSecurityTypes = tostring(RawData.SupportedSecurityTypes),
+        Hidden = tobool(RawData.Hidden),
+        SystemMode = tobool(RawData.SystemMode),
+        CaptiveNetwork = tobool(RawData.CaptiveNetwork),
+        ChannelHistory = RawData.ChannelHistory,
+        Data = RawData._Data
+    | extend Timestamp = coalesce(max_of(JoinedByUserAt, JoinedBySystemAt), UpdatedAt, AddedAt, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SSID,
+        Network,
+        JoinedByUserAt,
+        JoinedBySystemAt,
+        AddedAt,
+        UpdatedAt,
+        AddReason,
+        SupportedSecurityTypes,
+        Hidden,
+        SystemMode,
+        CaptiveNetwork,
+        ChannelHistory,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSNetworkRecentWifiNetworks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkRecentWifiNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

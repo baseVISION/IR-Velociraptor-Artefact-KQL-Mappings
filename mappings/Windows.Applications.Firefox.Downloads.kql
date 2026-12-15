@@ -1,0 +1,71 @@
+//ARTIFACT: Windows.Applications.Firefox.Downloads
+//NOTE: Two rows per download (moz_annos destinationFileURI -> localDirectory, metaData -> endTime/fileSize/state); Timestamp = endTime, else startTime (dateAdded)
+.create table WindowsApplicationsFirefoxDownloads (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    url: string,
+    localDirectory: string,
+    name: string,
+    fileSize: long,
+    state: long,
+    startTime: datetime,
+    endTime: datetime,
+    last_modified: datetime,
+    id: long,
+    place_id: long,
+    Flags: long,
+    expiration: long,
+    Type: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsFirefoxDownloads() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Firefox.Downloads"
+    | extend
+        User = tostring(RawData.User),
+        url = tostring(RawData.url),
+        localDirectory = tostring(RawData.localDirectory),
+        name = tostring(RawData.name),
+        fileSize = tolong(RawData.fileSize),
+        state = tolong(RawData.state),
+        startTime = todatetime(RawData.startTime),
+        endTime = todatetime(RawData.endTime),
+        last_modified = todatetime(RawData.last_modified),
+        id = tolong(RawData.id),
+        place_id = tolong(RawData.place_id),
+        Flags = tolong(RawData["flags"]),
+        expiration = tolong(RawData.expiration),
+        Type = tolong(RawData["type"])
+    | extend Timestamp = coalesce(endTime, startTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        url,
+        localDirectory,
+        name,
+        fileSize,
+        state,
+        startTime,
+        endTime,
+        last_modified,
+        id,
+        place_id,
+        Flags,
+        expiration,
+        Type,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsFirefoxDownloads policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFirefoxDownloads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

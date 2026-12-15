@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.EnabledMacro
+//NOTE: Office TrustRecords entries ending in ffffff7f = user clicked 'Enable Content' (macros) for Document; Timestamp = TrustRecords key LastModified (last trust change in that key, not per document)
+.create table WindowsRegistryEnabledMacro (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    Document: string,
+    Key: string,
+    LastModified: datetime,
+    Userhive: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryEnabledMacro() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.EnabledMacro"
+    | extend
+        Username = tostring(RawData.Username),
+        Document = tostring(RawData.Document),
+        Key = tostring(RawData.Key),
+        LastModified = todatetime(RawData.LastModified),
+        Userhive = tostring(RawData.Userhive)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        Document,
+        Key,
+        LastModified,
+        Userhive,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryEnabledMacro policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryEnabledMacro()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

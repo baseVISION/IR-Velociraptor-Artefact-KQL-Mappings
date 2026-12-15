@@ -1,0 +1,1 @@
+{"_artifact": "Generic.Detection.Logs", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Line": "198.51.100.23 - - [14/Dec/2026:10:12:44 +0100] \"PUT /uploads/vrtest.php HTTP/1.1\" 201 312 \"-\" \"curl/8.5.0\"", "OSPath": "/var/log/apache2/access.log"}}

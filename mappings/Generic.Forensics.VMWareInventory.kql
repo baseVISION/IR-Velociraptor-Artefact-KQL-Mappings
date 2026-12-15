@@ -1,0 +1,65 @@
+//ARTIFACT: Generic.Forensics.VMWareInventory/VMWare_Config_Audit
+//NOTE: one row per .vmx file; Config = all key/value pairs; Timestamp = mtime of the .vmx (last config change / VM use)
+.create table GenericForensicsVMWareInventory (
+    Timestamp: datetime,
+    Hostname: string,
+    DisplayName: string,
+    GuestOS: string,
+    OSPath: string,
+    LastModified: datetime,
+    Ethernet0ConnectionType: string,
+    Ethernet0MAC: string,
+    SharedFoldersEnabled: string,
+    VirtualHWVersion: string,
+    MemSizeMB: long,
+    NumvCPUs: int,
+    BiosUUID: string,
+    Config: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicsVMWareInventory() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensics.VMWareInventory/VMWare_Config_Audit"
+    | extend
+        DisplayName = tostring(RawData.Config.displayName),
+        GuestOS = tostring(RawData.Config.guestOS),
+        OSPath = tostring(RawData.OSPath),
+        LastModified = todatetime(RawData.LastModified),
+        Ethernet0ConnectionType = tostring(RawData.Config["ethernet0.connectionType"]),
+        Ethernet0MAC = coalesce(tostring(RawData.Config["ethernet0.generatedAddress"]), tostring(RawData.Config["ethernet0.address"])),
+        SharedFoldersEnabled = tostring(RawData.Config["isolation.tools.hgfs.disable"]),
+        VirtualHWVersion = tostring(RawData.Config["virtualHW.version"]),
+        MemSizeMB = tolong(RawData.Config.memsize),
+        NumvCPUs = toint(RawData.Config.numvcpus),
+        BiosUUID = tostring(RawData.Config["uuid.bios"]),
+        Config = RawData.Config
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DisplayName,
+        GuestOS,
+        OSPath,
+        LastModified,
+        Ethernet0ConnectionType,
+        Ethernet0MAC,
+        SharedFoldersEnabled,
+        VirtualHWVersion,
+        MemSizeMB,
+        NumvCPUs,
+        BiosUUID,
+        Config,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicsVMWareInventory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicsVMWareInventory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.Forensics.SolarwindsSunburst
+//NOTE: FireEye SUNBURST yara hit on SolarWinds.Orion.Core.BusinessLayer.dll found via MFT; Timestamp = dll ModTime
+.create table WindowsForensicsSolarwindsSunburst (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    FileName: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    ModTime: datetime,
+    HitOffset: long,
+    HitContext: string,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSolarwindsSunburst() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SolarwindsSunburst"
+    | extend
+        Rule = tostring(RawData.Rule),
+        FileName = tostring(RawData.FileName),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Size = tolong(RawData.Size),
+        ModTime = todatetime(RawData.ModTime),
+        HitOffset = tolong(RawData.HitOffset),
+        HitContext = tostring(RawData.HitContext),
+        Hash = RawData.Hash
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        FileName,
+        SHA256,
+        MD5,
+        Size,
+        ModTime,
+        HitOffset,
+        HitContext,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSolarwindsSunburst policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSolarwindsSunburst()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

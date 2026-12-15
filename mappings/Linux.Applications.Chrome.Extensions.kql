@@ -1,0 +1,74 @@
+//ARTIFACT: Linux.Applications.Chrome.Extensions
+//NOTE: installed Chromium-family extensions per user (manifest.json); Key = extension public key from the manifest
+//NOTE: Timestamp = collection time (no event time in output)
+.create table LinuxApplicationsChromeExtensions (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Uid: long,
+    Name: string,
+    Identifier: string,
+    Version: string,
+    Description: string,
+    Author: string,
+    Permissions: dynamic,
+    HostPermissions: dynamic,
+    ContentScriptMatches: dynamic,
+    Scopes: dynamic,
+    ManifestVersion: int,
+    Persistent: bool,
+    Path: string,
+    Key: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxApplicationsChromeExtensions() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Applications.Chrome.Extensions"
+    | extend
+        User = tostring(RawData.User),
+        Uid = tolong(RawData.Uid),
+        Name = tostring(RawData.Name),
+        Identifier = tostring(RawData.Identifier),
+        Version = tostring(RawData.Version),
+        Description = tostring(RawData.Description),
+        Author = tostring(RawData.Author),
+        Permissions = RawData.Permissions,
+        HostPermissions = RawData.HostPermissions,
+        ContentScriptMatches = RawData.ContentScriptMatches,
+        Scopes = RawData.Scopes,
+        ManifestVersion = toint(RawData.ManifestVersion),
+        Persistent = tobool(RawData.Persistent),
+        Path = tostring(RawData.Path),
+        Key = tostring(RawData.Key)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Uid,
+        Name,
+        Identifier,
+        Version,
+        Description,
+        Author,
+        Permissions,
+        HostPermissions,
+        ContentScriptMatches,
+        Scopes,
+        ManifestVersion,
+        Persistent,
+        Path,
+        Key,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxApplicationsChromeExtensions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsChromeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

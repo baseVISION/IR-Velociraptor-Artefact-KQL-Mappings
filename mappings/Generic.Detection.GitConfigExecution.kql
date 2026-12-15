@@ -1,5 +1,5 @@
 //ARTIFACT: Generic.Detection.GitConfigExecution
-//NOTE: no file time in the output: Timestamp = collection time; YaraHits = rule name (one hit) or list of names; Uploads only with UploadArmedFiles=Y and Severity HIGH
+//NOTE: no file time in the output: Timestamp = collection time (no event time in output); YaraHits = rule name (one hit) or list of names; Uploads only with UploadArmedFiles=Y and Severity HIGH
 .create table GenericDetectionGitConfigExecution (
     Timestamp: datetime,
     Hostname: string,

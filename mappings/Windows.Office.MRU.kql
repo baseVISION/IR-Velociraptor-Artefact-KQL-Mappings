@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Office.MRU
+//NOTE: Office File MRU (Word/Excel/PowerPoint = FileType); MRUTimestamp = the artifact's Timestamp field (last open of the document)
+.create table WindowsOfficeMRU (
+    Timestamp: datetime,
+    Hostname: string,
+    MRUTimestamp: datetime,
+    SAMaccountname: string,
+    FileType: string,
+    Path: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsOfficeMRU() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Office.MRU"
+    | extend
+        MRUTimestamp = todatetime(RawData.Timestamp),
+        SAMaccountname = tostring(RawData.SAMaccountname),
+        FileType = tostring(RawData.FileType),
+        Path = tostring(RawData["Path"])
+    | extend Timestamp = coalesce(MRUTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        MRUTimestamp,
+        SAMaccountname,
+        FileType,
+        Path,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsOfficeMRU policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsOfficeMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

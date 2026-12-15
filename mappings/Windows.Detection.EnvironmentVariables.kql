@@ -1,0 +1,46 @@
+//ARTIFACT: Windows.Detection.EnvironmentVariables
+//NOTE: one row per matching environment variable (Var/Value) of a running process (PEB); Timestamp = collection time (no event time in output)
+.create table WindowsDetectionEnvironmentVariables (
+    Timestamp: datetime,
+    Hostname: string,
+    Var: string,
+    Value: string,
+    Name: string,
+    Pid: long,
+    ImagePathName: string,
+    CommandLine: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionEnvironmentVariables() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.EnvironmentVariables"
+    | extend
+        Var = tostring(RawData.Var),
+        Value = tostring(RawData.Value),
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        ImagePathName = tostring(RawData.ImagePathName),
+        CommandLine = tostring(RawData.CommandLine)
+    | project
+        Timestamp,
+        Hostname,
+        Var,
+        Value,
+        Name,
+        Pid,
+        ImagePathName,
+        CommandLine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionEnvironmentVariables policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionEnvironmentVariables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

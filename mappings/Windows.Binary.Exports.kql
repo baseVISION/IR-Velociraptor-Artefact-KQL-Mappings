@@ -1,0 +1,71 @@
+//ARTIFACT: Windows.Binary.Exports
+//NOTE: two row shapes: default (FileDetails + Exports) or AllBinaryInfo=Y (FileDetails, SI times, BinaryInfo, Authenticode, Hash); Timestamp = Mtime (AllBinaryInfo=Y rows); default rows: Timestamp = collection time (no event time in output)
+.create table WindowsBinaryExports (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Name: string,
+    Size: long,
+    IsLink: bool,
+    Exports: dynamic,
+    Mtime: datetime,
+    Btime: datetime,
+    SHA256: string,
+    MD5: string,
+    Trusted: string,
+    SubjectName: string,
+    BinaryInfo: dynamic,
+    Authenticode: dynamic,
+    SI: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsBinaryExports() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Binary.Exports"
+    | extend
+        OSPath = tostring(RawData.FileDetails.OSPath),
+        Name = tostring(RawData.FileDetails.Name),
+        Size = tolong(RawData.FileDetails.Size),
+        IsLink = tobool(RawData.FileDetails.IsLink),
+        Exports = RawData.Exports,
+        Mtime = todatetime(RawData.SI.Mtime),
+        Btime = todatetime(RawData.SI.Btime),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Trusted = tostring(RawData.Authenticode.Trusted),
+        SubjectName = tostring(RawData.Authenticode.SubjectName),
+        BinaryInfo = RawData.BinaryInfo,
+        Authenticode = RawData.Authenticode,
+        SI = RawData.SI
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Name,
+        Size,
+        IsLink,
+        Exports,
+        Mtime,
+        Btime,
+        SHA256,
+        MD5,
+        Trusted,
+        SubjectName,
+        BinaryInfo,
+        Authenticode,
+        SI,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsBinaryExports policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBinaryExports()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

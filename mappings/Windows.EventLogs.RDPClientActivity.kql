@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.EventLogs.RDPClientActivity
+//NOTE: one row per outgoing RDP session (events 1024/1026/1027/1029 grouped by ActivityID); Timestamp = session start, Duration in seconds; DisconnectReasonID / DisconnectReason are VQL-formatted lists upstream (e.g. '[{"_value":"3"}]')
+.create table WindowsEventLogsRDPClientActivity (
+    Timestamp: datetime,
+    Hostname: string,
+    Start: datetime,
+    End: datetime,
+    Duration: real,
+    SourceUser: string,
+    DestinationHost: string,
+    ConnectedDomain: string,
+    SourceHost: string,
+    SourceUserSID: string,
+    DisconnectReasonID: string,
+    DisconnectReason: string,
+    DestinationUsernameHash: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRDPClientActivity() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RDPClientActivity"
+    | extend
+        Start = todatetime(RawData.Start),
+        End = todatetime(RawData.End),
+        Duration = todouble(RawData.Duration),
+        SourceUser = tostring(RawData.SourceUser),
+        DestinationHost = tostring(RawData.DestinationHost),
+        ConnectedDomain = tostring(RawData.ConnectedDomain),
+        SourceHost = tostring(RawData.SourceHost),
+        SourceUserSID = tostring(RawData.SourceUserSID),
+        DisconnectReasonID = tostring(RawData.DisconnectReasonID),
+        DisconnectReason = tostring(RawData.DisconnectReason),
+        DestinationUsernameHash = tostring(RawData.DestinationUsernameHash)
+    | extend Timestamp = coalesce(Start, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Start,
+        End,
+        Duration,
+        SourceUser,
+        DestinationHost,
+        ConnectedDomain,
+        SourceHost,
+        SourceUserSID,
+        DisconnectReasonID,
+        DisconnectReason,
+        DestinationUsernameHash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRDPClientActivity policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRDPClientActivity()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

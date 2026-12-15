@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Detection.SSHKeyFileCmd/findSSHAuthKeyCmd", "_collection_time": true, "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"OSPath": "/home/alice/.ssh/authorized_keys", "CMD": "command=\"/tmp/vrtest/backdoor.sh\""}}

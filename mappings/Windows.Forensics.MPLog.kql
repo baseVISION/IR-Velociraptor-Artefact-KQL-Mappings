@@ -1,0 +1,143 @@
+//ARTIFACT: Windows.Forensics.MPLog/Lines
+//NOTE: Timestamp = MPLog line time (LogTime, UTC); ThreatName/ProcessImageName lifted from Details (DetectionAdd/DetectionEvent/EMSDetection resp. EstimatedImpact rows), the rest of the parsed groups stay in Details
+.create table WindowsForensicsMPLogLines (
+    Timestamp: datetime,
+    Hostname: string,
+    LogTime: datetime,
+    Type: string,
+    ThreatName: string,
+    ProcessImageName: string,
+    SHA1: string,
+    SHA256: string,
+    Line: string,
+    Details: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsMPLogLines() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.MPLog/Lines"
+    | extend
+        LogTime = todatetime(RawData.Timestamp),
+        Type = tostring(RawData.Type),
+        ThreatName = tostring(RawData.Details.ThreatName),
+        ProcessImageName = tostring(RawData.Details.ProcessImageName),
+        SHA1 = tostring(RawData.SHA1),
+        SHA256 = tostring(RawData.SHA256),
+        Line = tostring(RawData.Line),
+        Details = RawData.Details,
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LogTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LogTime,
+        Type,
+        ThreatName,
+        ProcessImageName,
+        SHA1,
+        SHA256,
+        Line,
+        Details,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsMPLogLines policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsMPLogLines()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.MPLog/Blocks
+//NOTE: Timestamp = ProcessCreationTime (BMTelemetry blocks: Fields.ProcessCreationTime, FILETIME) else collection time (other block types carry no parsed time; times inside Fields are free text)
+.create table WindowsForensicsMPLogBlocks (
+    Timestamp: datetime,
+    Hostname: string,
+    Type: string,
+    Fields: dynamic,
+    Raw: string,
+    OSPath: string,
+    ProcessCreationTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsMPLogBlocks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.MPLog/Blocks"
+    | extend
+        Type = tostring(RawData.Type),
+        Fields = RawData.Fields,
+        Raw = tostring(RawData.Raw),
+        OSPath = tostring(RawData.OSPath),
+        ProcessCreationTime = iff(tolong(RawData.Fields.ProcessCreationTime) > 0, datetime(1601-01-01) + tolong(RawData.Fields.ProcessCreationTime) * 1tick, todatetime(RawData.Fields.ProcessCreationTime))
+    | extend Timestamp = coalesce(ProcessCreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Type,
+        Fields,
+        Raw,
+        OSPath,
+        ProcessCreationTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsMPLogBlocks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsMPLogBlocks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.MPLog/Uploads
+//NOTE: Only with UploadFiles; Timestamp = MPLog file Mtime
+.create table WindowsForensicsMPLogUploads (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsMPLogUploads() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.MPLog/Uploads"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        Mtime,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsMPLogUploads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsMPLogUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

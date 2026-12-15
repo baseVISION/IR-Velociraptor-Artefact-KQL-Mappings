@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Forensics.RecentFileCache", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Drive": "c:", "FullPath": "c:\\users\\alice\\appdata\\local\\temp\\tool.exe", "Binary": "tool.exe"}}

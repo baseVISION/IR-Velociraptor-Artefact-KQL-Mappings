@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.Forensics.RecentFileCache
+//NOTE: RecentFileCache.bcf (Win7/2008R2: executables run recently, lower-case paths); Timestamp = collection time (no event time in output)
+.create table WindowsForensicsRecentFileCache (
+    Timestamp: datetime,
+    Hostname: string,
+    Binary: string,
+    FullPath: string,
+    Drive: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsRecentFileCache() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.RecentFileCache"
+    | extend
+        Binary = tostring(RawData.Binary),
+        FullPath = tostring(RawData.FullPath),
+        Drive = tostring(RawData.Drive)
+    | project
+        Timestamp,
+        Hostname,
+        Binary,
+        FullPath,
+        Drive,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsRecentFileCache policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecentFileCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

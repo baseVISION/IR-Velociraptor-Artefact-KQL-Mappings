@@ -1,0 +1,64 @@
+//ARTIFACT: Linux.Events.HTTPConnections
+//NOTE: eBPF net_packet_http_request (plain HTTP only, no TLS); Url = host + uri_path; ProcessInfo only with IncludeProcessInfo + process tracker, HTTPRequest (method, headers...) only with IncludeHeaders
+.create table LinuxEventsHTTPConnections (
+    Timestamp: datetime,
+    Hostname: string,
+    Url: string,
+    ProcessName: string,
+    Pid: long,
+    host: string,
+    uri_path: string,
+    src_ip: string,
+    src_port: int,
+    dest_ip: string,
+    dest_port: int,
+    EventTime: datetime,
+    ProcessInfo: dynamic,
+    HTTPRequest: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsHTTPConnections() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.HTTPConnections"
+    | extend
+        Url = strcat(tostring(RawData.host), tostring(RawData.uri_path)),
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        host = tostring(RawData.host),
+        uri_path = tostring(RawData.uri_path),
+        src_ip = tostring(RawData.src_ip),
+        src_port = toint(RawData.src_port),
+        dest_ip = tostring(RawData.dest_ip),
+        dest_port = toint(RawData.dest_port),
+        EventTime = iff(gettype(RawData.Timestamp) == "string", todatetime(RawData.Timestamp), unixtime_nanoseconds_todatetime(tolong(RawData.Timestamp))),
+        ProcessInfo = RawData.ProcessInfo,
+        HTTPRequest = RawData._HTTPRequest
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Url,
+        ProcessName,
+        Pid,
+        host,
+        uri_path,
+        src_ip,
+        src_port,
+        dest_ip,
+        dest_port,
+        EventTime,
+        ProcessInfo,
+        HTTPRequest,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsHTTPConnections policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsHTTPConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

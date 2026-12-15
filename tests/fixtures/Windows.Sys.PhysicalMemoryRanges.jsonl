@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Sys.PhysicalMemoryRanges", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"Type": 3, "Start": "0x1000", "Length": "0x9e000"}}

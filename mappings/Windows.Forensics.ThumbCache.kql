@@ -1,0 +1,40 @@
+//ARTIFACT: Windows.Forensics.ThumbCache
+//NOTE: named entries of thumbcache_*.db (hash-only names filtered); Timestamp = collection time (no event time in output)
+.create table WindowsForensicsThumbCache (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    ProfileUser: string,
+    Version: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsThumbCache() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.ThumbCache"
+    | extend
+        Name = tostring(RawData.Name),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
+        Version = tostring(RawData.Version),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        ProfileUser,
+        Version,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsThumbCache policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsThumbCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

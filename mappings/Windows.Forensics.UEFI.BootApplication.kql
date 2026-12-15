@@ -1,0 +1,92 @@
+//ARTIFACT: Windows.Forensics.UEFI.BootApplication
+//NOTE: one row per MeasuredBoot TCG log (= one boot): PCR4 boot application(s), JSON list string if several; Timestamp = log creation time (= boot time); OSPath 'Current InMemory' = live log without time
+.create table WindowsForensicsUEFIBootApplication (
+    Timestamp: datetime,
+    Hostname: string,
+    Btime: datetime,
+    BootApplication: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Ctime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsUEFIBootApplication() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.UEFI.BootApplication"
+    | extend
+        Btime = todatetime(RawData.Btime),
+        BootApplication = tostring(RawData.BootApplication),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime)
+    | extend Timestamp = coalesce(Btime, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Btime,
+        BootApplication,
+        OSPath,
+        Size,
+        Mtime,
+        Ctime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsUEFIBootApplication policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUEFIBootApplication()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.UEFI.BootApplication/AllParsed
+//NOTE: only with AllParsedTCGLog=Y: full TCGLogTools parse per log; Timestamp = log creation time
+.create table WindowsForensicsUEFIBootApplicationAllParsed (
+    Timestamp: datetime,
+    Hostname: string,
+    LogBtime: datetime,
+    LogPath: string,
+    FileInfo: dynamic,
+    Header: dynamic,
+    Events: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsUEFIBootApplicationAllParsed() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.UEFI.BootApplication/AllParsed"
+    | extend
+        LogBtime = todatetime(RawData.FileInfo.Btime),
+        LogPath = tostring(RawData.FileInfo.OSPath),
+        FileInfo = RawData.FileInfo,
+        Header = RawData.Header,
+        Events = RawData.Events
+    | extend Timestamp = coalesce(LogBtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LogBtime,
+        LogPath,
+        FileInfo,
+        Header,
+        Events,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsUEFIBootApplicationAllParsed policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUEFIBootApplicationAllParsed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

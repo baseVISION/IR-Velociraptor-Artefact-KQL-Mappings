@@ -1,0 +1,187 @@
+//ARTIFACT: Windows.Forensics.BITS/Jobs
+//NOTE: Carved from qmgr.db: one row per job record version (InJobsTable false = deleted/older copy); NotifyCommand = command BITS runs on completion (T1197 persistence); Timestamp = job ModificationTime, else CreationTime
+.create table WindowsForensicsBITSJobs (
+    Timestamp: datetime,
+    Hostname: string,
+    JobName: string,
+    NotifyCommand: string,
+    NotifyArguments: string,
+    Owner: string,
+    OwnerSID: string,
+    State: string,
+    Type: string,
+    Priority: string,
+    Description: string,
+    InJobsTable: bool,
+    JobId: string,
+    CreationTime: datetime,
+    ModificationTime: datetime,
+    ExpirationTime: datetime,
+    NotifyFlags: dynamic,
+    FileIds: dynamic,
+    FileIdsInFilesTable: dynamic,
+    ErrorCount: int,
+    TransientErrorCount: int,
+    RetryDelay: long,
+    NoProgressTimeout: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsBITSJobs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.BITS/Jobs"
+    | extend
+        JobName = tostring(RawData.JobName),
+        NotifyCommand = tostring(RawData.NotifyCommand),
+        NotifyArguments = tostring(RawData.NotifyArguments),
+        Owner = tostring(RawData.Owner),
+        OwnerSID = tostring(RawData.OwnerSID),
+        State = tostring(RawData.State),
+        Type = tostring(RawData.Type),
+        Priority = tostring(RawData.Priority),
+        Description = tostring(RawData.Description),
+        InJobsTable = tobool(RawData.InJobsTable),
+        JobId = tostring(RawData.JobId),
+        CreationTime = todatetime(RawData.CreationTime),
+        ModificationTime = todatetime(RawData.ModificationTime),
+        ExpirationTime = todatetime(RawData.ExpirationTime),
+        NotifyFlags = RawData.NotifyFlags,
+        FileIds = RawData.FileIds,
+        FileIdsInFilesTable = RawData.FileIdsInFilesTable,
+        ErrorCount = toint(RawData.ErrorCount),
+        TransientErrorCount = toint(RawData.TransientErrorCount),
+        RetryDelay = tolong(RawData.RetryDelay),
+        NoProgressTimeout = tolong(RawData.NoProgressTimeout),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(ModificationTime, CreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        JobName,
+        NotifyCommand,
+        NotifyArguments,
+        Owner,
+        OwnerSID,
+        State,
+        Type,
+        Priority,
+        Description,
+        InJobsTable,
+        JobId,
+        CreationTime,
+        ModificationTime,
+        ExpirationTime,
+        NotifyFlags,
+        FileIds,
+        FileIdsInFilesTable,
+        ErrorCount,
+        TransientErrorCount,
+        RetryDelay,
+        NoProgressTimeout,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsBITSJobs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBITSJobs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.BITS/Files
+//NOTE: Carved file records (not linkable to a job on Win10+); Timestamp = file record CreationTime
+.create table WindowsForensicsBITSFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceURL: string,
+    DestFile: string,
+    TmpFile: string,
+    DownloadByteSize: long,
+    TransferByteSize: long,
+    CreationTime: datetime,
+    Drive: string,
+    VolumeGUID: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsBITSFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.BITS/Files"
+    | extend
+        SourceURL = tostring(RawData.SourceURL),
+        DestFile = tostring(RawData.DestFile),
+        TmpFile = tostring(RawData.TmpFile),
+        DownloadByteSize = tolong(RawData.DownloadByteSize),
+        TransferByteSize = tolong(RawData.TransferByteSize),
+        CreationTime = todatetime(RawData.CreationTime),
+        Drive = tostring(RawData.Drive),
+        VolumeGUID = tostring(RawData.VolumeGUID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(CreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceURL,
+        DestFile,
+        TmpFile,
+        DownloadByteSize,
+        TransferByteSize,
+        CreationTime,
+        Drive,
+        VolumeGUID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsBITSFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBITSFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.BITS/Upload
+//NOTE: Only with UploadDatabase (qmgr.db copy); Timestamp = collection time (no event time in output)
+.create table WindowsForensicsBITSUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsBITSUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.BITS/Upload"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsBITSUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBITSUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

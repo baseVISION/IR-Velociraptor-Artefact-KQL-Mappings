@@ -1,0 +1,47 @@
+//ARTIFACT: MacOS.Detection.InstallHistory/Install History
+//NOTE: /Library/Receipts/InstallHistory.plist entries; Timestamp = install date
+.create table MacOSDetectionInstallHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    InstallDate: datetime,
+    DisplayName: string,
+    DisplayVersion: string,
+    ProcessName: string,
+    ContentType: string,
+    PackageIdentifiers: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSDetectionInstallHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Detection.InstallHistory/Install History"
+    | extend
+        InstallDate = todatetime(RawData.InstallDate),
+        DisplayName = tostring(RawData.DisplayName),
+        DisplayVersion = tostring(RawData.DisplayVersion),
+        ProcessName = tostring(RawData.ProcessName),
+        ContentType = tostring(RawData.ContentType),
+        PackageIdentifiers = RawData.PackageIdentifiers
+    | extend Timestamp = coalesce(InstallDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        InstallDate,
+        DisplayName,
+        DisplayVersion,
+        ProcessName,
+        ContentType,
+        PackageIdentifiers,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSDetectionInstallHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionInstallHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.Domain", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"ModTime": "2026-11-20T08:12:44Z", "registry_key": "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters", "registry_name": "Domain", "registry_value": "corp.example.org"}}

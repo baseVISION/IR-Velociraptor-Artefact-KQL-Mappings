@@ -1,0 +1,61 @@
+//ARTIFACT: Windows.Sys.DiskInfo
+//NOTE: Timestamp = collection time (no event time in output); Type = WMI InterfaceType
+.create table WindowsSysDiskInfo (
+    Timestamp: datetime,
+    Hostname: string,
+    Model: string,
+    SerialNumber: string,
+    Type: string,
+    Size: long,
+    DiskIndex: int,
+    Partitions: int,
+    DeviceID: string,
+    PNPDeviceID: string,
+    Manufacturer: string,
+    Name: string,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysDiskInfo() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.DiskInfo"
+    | extend 
+        Model = tostring(RawData.Model),
+        SerialNumber = tostring(RawData.SerialNumber),
+        Type = tostring(RawData["Type"]),
+        Size = tolong(RawData.Size),
+        DiskIndex = toint(RawData.DiskIndex),
+        Partitions = toint(RawData.Partitions),
+        DeviceID = tostring(RawData.DeviceID),
+        PNPDeviceID = tostring(RawData.PNPDeviceID),
+        Manufacturer = tostring(RawData.Manufacturer),
+        Name = tostring(RawData.Name),
+        Description = tostring(RawData.Description)
+    | project
+        Timestamp,
+        Hostname,
+        Model,
+        SerialNumber,
+        Type,
+        Size,
+        DiskIndex,
+        Partitions,
+        DeviceID,
+        PNPDeviceID,
+        Manufacturer,
+        Name,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysDiskInfo policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysDiskInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

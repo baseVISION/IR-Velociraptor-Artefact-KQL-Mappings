@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Events.SysmonArchiveMonitor", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Ctime": "2026-11-01T10:00:00Z", "OSPath": "C:\\Sysmon\\D41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E.exe", "Size": 123456, "TotalSize": 1000123456, "Delete": true}}

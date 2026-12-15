@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.Search.FileFinder
+//NOTE: Files matching the search globs; Keywords = yara match string (only with YaraRule); Hash/Upload only with Calculate_Hash/Upload_File; Inode only with ntfs accessors; Timestamp = MTime
+.create table WindowsSearchFileFinder (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
+    Keywords: string,
+    MTime: datetime,
+    ATime: datetime,
+    CTime: datetime,
+    BTime: datetime,
+    Mode: string,
+    IsDir: bool,
+    Inode: string,
+    Hash: dynamic,
+    Upload: dynamic,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSearchFileFinder() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Search.FileFinder"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Keywords = tostring(RawData.Keywords),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        CTime = todatetime(RawData.CTime),
+        BTime = todatetime(RawData.BTime),
+        Mode = tostring(RawData.Mode),
+        IsDir = tobool(RawData.IsDir),
+        Inode = tostring(RawData.Inode),
+        Hash = RawData.Hash,
+        Upload = RawData.Upload,
+        Data = RawData.Data
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
+        Keywords,
+        MTime,
+        ATime,
+        CTime,
+        BTime,
+        Mode,
+        IsDir,
+        Inode,
+        Hash,
+        Upload,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSearchFileFinder policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

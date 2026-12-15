@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.System.AutoLoggerDiagtrackListener
+//NOTE: AutoLogger-Diagtrack-Listener.etl decoded with tracerpt; EventName = RenderingInfo Task or Opcode; Timestamp = ETW event time (EventTime)
+.create table WindowsSystemAutoLoggerDiagtrackListener (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventName: string,
+    Provider: string,
+    EventID: int,
+    SourcePid: long,
+    EventData: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemAutoLoggerDiagtrackListener() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.AutoLoggerDiagtrackListener"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventName = tostring(RawData.EventName),
+        Provider = tostring(RawData.Provider),
+        EventID = toint(RawData.EventID),
+        SourcePid = tolong(RawData.SourcePid),
+        EventData = RawData.EventData,
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventName,
+        Provider,
+        EventID,
+        SourcePid,
+        EventData,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemAutoLoggerDiagtrackListener policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAutoLoggerDiagtrackListener()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

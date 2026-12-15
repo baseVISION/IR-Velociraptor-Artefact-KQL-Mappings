@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.EventLogs.MoveIt
+//NOTE: EventData = 'Key: value' lines of the MOVEit message parsed into a bag (+ User from "User '...'"); FullPath is empty on Velociraptor >= 0.7x (EvtxHunter now emits OSPath, the artifact still selects FullPath)
+.create table WindowsEventLogsMoveIt (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    EventID: int,
+    User: string,
+    Message: string,
+    EventData: dynamic,
+    Channel: string,
+    Provider: string,
+    EventRecordID: long,
+    FullPath: string,
+    EventRawData: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsMoveIt() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.MoveIt"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        EventID = toint(RawData.EventID),
+        User = tostring(RawData.EventData["User"]),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventRecordID = tolong(RawData.EventRecordID),
+        FullPath = tostring(RawData.FullPath),
+        EventRawData = tostring(RawData._RawData)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        EventID,
+        User,
+        Message,
+        EventData,
+        Channel,
+        Provider,
+        EventRecordID,
+        FullPath,
+        EventRawData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsMoveIt policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsMoveIt()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

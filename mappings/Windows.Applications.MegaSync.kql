@@ -1,0 +1,85 @@
+//ARTIFACT: Windows.Applications.MegaSync
+//NOTE: Timestamp = collection time (no event time in output; the log line time format is not parsed)
+.create table WindowsApplicationsMegaSync (
+    Timestamp: datetime,
+    Hostname: string,
+    RawLine: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsMegaSync() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.MegaSync"
+    | extend
+        RawLine = tostring(RawData.RawLine),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        RawLine,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsMegaSync policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMegaSync()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.MegaSync/LogFiles
+//NOTE: Log files that had matching lines; Timestamp = Mtime; Upload only with UploadLogs
+.create table WindowsApplicationsMegaSyncLogFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Description: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsMegaSyncLogFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.MegaSync/LogFiles"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Description = tostring(RawData.Description),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Description,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsMegaSyncLogFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMegaSyncLogFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

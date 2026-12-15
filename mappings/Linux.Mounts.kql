@@ -1,6 +1,7 @@
 //ARTIFACT: Linux.Mounts
 //DESCRIPTION: Lists mounted filesystems
 //TABLE: LinuxMounts
+//NOTE: Timestamp = collection time (no event time in output)
 
 .create table LinuxMounts (
     Timestamp: datetime,

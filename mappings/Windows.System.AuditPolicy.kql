@@ -1,0 +1,52 @@
+//ARTIFACT: Windows.System.AuditPolicy
+//NOTE: Timestamp = collection time (no event time in output); auditpol /r CSV columns are localized on non-English Windows: unmapped columns end up in ExtraFields
+.create table WindowsSystemAuditPolicy (
+    Timestamp: datetime,
+    Hostname: string,
+    Subcategory: string,
+    InclusionSetting: string,
+    ExclusionSetting: string,
+    SubcategoryGUID: string,
+    PolicyTarget: string,
+    MachineName: string,
+    SettingValue: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemAuditPolicy() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.AuditPolicy"
+    | extend 
+        Subcategory = tostring(RawData.Subcategory),
+        InclusionSetting = tostring(RawData["Inclusion Setting"]),
+        ExclusionSetting = tostring(RawData["Exclusion Setting"]),
+        SubcategoryGUID = tostring(RawData["Subcategory GUID"]),
+        PolicyTarget = tostring(RawData["Policy Target"]),
+        MachineName = tostring(RawData["Machine Name"]),
+        SettingValue = tostring(RawData["Setting Value"]),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Machine Name", "Policy Target", "Subcategory", "Subcategory GUID", "Inclusion Setting", "Exclusion Setting", "Setting Value"]))
+    | project
+        Timestamp,
+        Hostname,
+        Subcategory,
+        InclusionSetting,
+        ExclusionSetting,
+        SubcategoryGUID,
+        PolicyTarget,
+        MachineName,
+        SettingValue,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemAuditPolicy policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAuditPolicy()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

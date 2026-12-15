@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.ETW.ETWSessions
+//NOTE: Action = Installed (event 14) / Removed (event 15) ETW session; Provider resolved from ProviderGuid via WINEVT publishers; Timestamp = ETW event time
+.create table WindowsETWETWSessions (
+    Timestamp: datetime,
+    Hostname: string,
+    Action: string,
+    SessionName: string,
+    Provider: string,
+    ProviderGuid: string,
+    ProcessName: string,
+    CommandLine: string,
+    ProcessId: long,
+    EventId: int,
+    EventTime: datetime,
+    ProcessInfo: dynamic,
+    System: dynamic,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWETWSessions() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.ETWSessions"
+    | extend
+        Action = tostring(RawData.Action),
+        SessionName = tostring(RawData.SessionName),
+        Provider = tostring(RawData.Provider),
+        ProviderGuid = tostring(RawData._EventData.ProviderName),
+        ProcessName = tostring(RawData.ProcessInfo.Name),
+        CommandLine = tostring(RawData.ProcessInfo.CommandLine),
+        ProcessId = tolong(RawData._System.ProcessID),
+        EventId = toint(RawData._System.ID),
+        EventTime = todatetime(RawData.Timestamp),
+        ProcessInfo = RawData.ProcessInfo,
+        System = RawData._System,
+        EventData = RawData._EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Action,
+        SessionName,
+        Provider,
+        ProviderGuid,
+        ProcessName,
+        CommandLine,
+        ProcessId,
+        EventId,
+        EventTime,
+        ProcessInfo,
+        System,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWETWSessions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWETWSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

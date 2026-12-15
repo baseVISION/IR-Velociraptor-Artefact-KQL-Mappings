@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.Applications.MRU", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Name": "vrtest", "Field": "Target Path", "FieldID": "0x1004", "data_type": "0x6", "type": "Array", "data": ["Users", "alice", "Downloads", "vrtest"], "OSPath": "/Users/alice/Library/Preferences/com.apple.finder.plist"}}

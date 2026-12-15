@@ -1,0 +1,45 @@
+//ARTIFACT: Windows.Detection.Thumbdrives.OfficeKeywords
+//NOTE: Timestamp = collection time (keyword hit in an Office file new on a removable drive); OSPath = zip member that matched the yara rule, HexContext = hit context
+.create table WindowsDetectionThumbdrivesOfficeKeywords (
+    Timestamp: datetime,
+    Hostname: string,
+    OfficePath: string,
+    OSPath: string,
+    HexContext: dynamic,
+    OfficeSize: long,
+    OfficeMtime: datetime,
+    InternalMtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionThumbdrivesOfficeKeywords() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Thumbdrives.OfficeKeywords"
+    | extend
+        OfficePath = tostring(RawData.OfficePath),
+        OSPath = tostring(RawData.OSPath),
+        HexContext = RawData.HexContext,
+        OfficeSize = tolong(RawData.OfficeSize),
+        OfficeMtime = todatetime(RawData.OfficeMtime),
+        InternalMtime = todatetime(RawData.InternalMtime)
+    | project
+        Timestamp,
+        Hostname,
+        OfficePath,
+        OSPath,
+        HexContext,
+        OfficeSize,
+        OfficeMtime,
+        InternalMtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionThumbdrivesOfficeKeywords policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionThumbdrivesOfficeKeywords()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

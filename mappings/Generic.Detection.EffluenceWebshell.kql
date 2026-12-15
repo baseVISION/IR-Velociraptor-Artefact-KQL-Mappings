@@ -1,0 +1,61 @@
+//ARTIFACT: Generic.Detection.EffluenceWebshell
+//NOTE: process memory YARA hit (Linux/Windows.Detection.Yara.Process) for the Effluence Confluence webshell; ExePath only on Windows; Timestamp = collection time (no event time in output)
+.create table GenericDetectionEffluenceWebshell (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    ProcessName: string,
+    Pid: long,
+    CommandLine: string,
+    ExePath: string,
+    YaraString: string,
+    HitOffset: long,
+    MetaDescription: string,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionEffluenceWebshell() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.EffluenceWebshell"
+    | extend
+        Rule = tostring(RawData.Rule),
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        ExePath = tostring(RawData.ExePath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaDescription = tostring(RawData.Meta.description),
+        Tags = coalesce(RawData.Tags, RawData.Tag),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        ProcessName,
+        Pid,
+        CommandLine,
+        ExePath,
+        YaraString,
+        HitOffset,
+        MetaDescription,
+        Tags,
+        Meta,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionEffluenceWebshell policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionEffluenceWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

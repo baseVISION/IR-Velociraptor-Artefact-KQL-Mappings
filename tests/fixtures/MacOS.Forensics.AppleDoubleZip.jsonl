@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.Forensics.AppleDoubleZip", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"ZipFile": "/Users/alice/Downloads/vrtest.zip", "Member": "/__MACOSX/vrtest/._payload.app", "Key": "com.apple.quarantine", "Value": "0083;675d4a2c;Safari;00000000-0000-0000-0000-000000000000"}}

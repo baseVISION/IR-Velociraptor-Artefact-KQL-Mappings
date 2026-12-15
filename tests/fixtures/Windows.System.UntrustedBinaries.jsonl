@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.UntrustedBinaries", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"Filename": "c:\\users\\public\\svchost.exe", "Issuer": "CN=Example CA", "Subject": "CN=Example Org", "Trusted": "untrusted"}}

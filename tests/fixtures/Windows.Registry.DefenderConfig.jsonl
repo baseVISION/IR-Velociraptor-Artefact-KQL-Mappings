@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.DefenderConfig", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"LastWriteTime": "2026-12-01T10:00:00Z", "RegKey": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Exclusions\\Paths", "KeyName": "C:\\Users\\Public", "KeyValue": "0", "KeyType": "SZ"}}

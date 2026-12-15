@@ -1,0 +1,40 @@
+//ARTIFACT: Windows.System.UntrustedBinaries
+//NOTE: Timestamp = collection time (no event time in output); Authenticode of running binaries matching processNamesRegex
+.create table WindowsSystemUntrustedBinaries (
+    Timestamp: datetime,
+    Hostname: string,
+    Filename: string,
+    Trusted: string,
+    Subject: string,
+    Issuer: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemUntrustedBinaries() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.UntrustedBinaries"
+    | extend 
+        Filename = tostring(RawData.Filename),
+        Trusted = tostring(RawData.Trusted),
+        Subject = tostring(RawData.Subject),
+        Issuer = tostring(RawData.Issuer)
+    | project
+        Timestamp,
+        Hostname,
+        Filename,
+        Trusted,
+        Subject,
+        Issuer,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemUntrustedBinaries policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemUntrustedBinaries()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

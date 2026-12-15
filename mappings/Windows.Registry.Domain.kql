@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Registry.Domain
+//NOTE: registry_value = configured (Tcpip\Parameters) DNS domain; Timestamp = registry key LastWrite (ModTime)
+.create table WindowsRegistryDomain (
+    Timestamp: datetime,
+    Hostname: string,
+    registry_value: string,
+    registry_key: string,
+    registry_name: string,
+    ModTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryDomain() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Domain"
+    | extend
+        registry_value = tostring(RawData.registry_value),
+        registry_key = tostring(RawData.registry_key),
+        registry_name = tostring(RawData.registry_name),
+        ModTime = todatetime(RawData.ModTime)
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        registry_value,
+        registry_key,
+        registry_name,
+        ModTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryDomain policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryDomain()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

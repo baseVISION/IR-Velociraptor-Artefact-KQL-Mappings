@@ -1,0 +1,72 @@
+//ARTIFACT: Windows.Audit.CISCat_Lite/CISOutput
+//NOTE: console output of the CIS-CAT Lite assessor run: Timestamp = collection time (no event time in output); ReturnCode only on the last row
+.create table WindowsAuditCISCatLiteCISOutput (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsAuditCISCatLiteCISOutput() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Audit.CISCat_Lite/CISOutput"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode)
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsAuditCISCatLiteCISOutput policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAuditCISCatLiteCISOutput()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Audit.CISCat_Lite
+//NOTE: uploaded CIS-CAT HTML reports: Timestamp = collection time (no event time in output)
+.create table WindowsAuditCISCatLite (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsAuditCISCatLite() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Audit.CISCat_Lite"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsAuditCISCatLite policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAuditCISCatLite()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

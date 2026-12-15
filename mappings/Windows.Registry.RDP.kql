@@ -1,0 +1,101 @@
+//ARTIFACT: Windows.Registry.RDP/Servers
+//NOTE: Outgoing RDP connections (Terminal Server Client\Servers\<server>) per user, UsernameHint = account used; Timestamp = server key LastWriteTime (last connection)
+.create table WindowsRegistryRDPServers (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    SID: string,
+    Server: string,
+    UsernameHint: string,
+    LastWriteTime: datetime,
+    CertHash: string,
+    Key: string,
+    HiveName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryRDPServers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.RDP/Servers"
+    | extend
+        Username = tostring(RawData.Username),
+        SID = tostring(RawData.SID),
+        Server = tostring(RawData.Server),
+        UsernameHint = tostring(RawData.UsernameHint),
+        LastWriteTime = todatetime(RawData.LastWriteTime),
+        CertHash = tostring(RawData.CertHash),
+        Key = tostring(RawData.Key),
+        HiveName = tostring(RawData.HiveName)
+    | extend Timestamp = coalesce(LastWriteTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        SID,
+        Server,
+        UsernameHint,
+        LastWriteTime,
+        CertHash,
+        Key,
+        HiveName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryRDPServers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRDPServers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Registry.RDP/Mru
+//NOTE: RDP client MRU list (Default\MRU0..9) per user; Timestamp = MRU key LastWriteTime (most recent entry MRU0)
+.create table WindowsRegistryRDPMru (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    SID: string,
+    Mru: dynamic,
+    LastWriteTime: datetime,
+    Key: string,
+    HiveName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryRDPMru() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.RDP/Mru"
+    | extend
+        Username = tostring(RawData.Username),
+        SID = tostring(RawData.SID),
+        Mru = RawData.Mru,
+        LastWriteTime = todatetime(RawData.LastWriteTime),
+        Key = tostring(RawData.Key),
+        HiveName = tostring(RawData.HiveName)
+    | extend Timestamp = coalesce(LastWriteTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        SID,
+        Mru,
+        LastWriteTime,
+        Key,
+        HiveName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryRDPMru policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRDPMru()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

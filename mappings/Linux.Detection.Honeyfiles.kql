@@ -1,0 +1,71 @@
+//ARTIFACT: Linux.Detection.Honeyfiles
+//NOTE: Honeyfile opened (eBPF security_file_open); Timestamp = file access time
+.create table LinuxDetectionHoneyfiles (
+    Timestamp: datetime,
+    Hostname: string,
+    FileName: string,
+    Image: string,
+    CommandLine: string,
+    Username: string,
+    Pid: long,
+    ParentImage: string,
+    ParentCommandLine: string,
+    CallChain: string,
+    ImageName: string,
+    ProcessCreateTime: datetime,
+    TrackerHit: bool,
+    ComputerName: string,
+    EventTime: datetime,
+    ProcInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionHoneyfiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.Honeyfiles"
+    | extend 
+        FileName = tostring(RawData.FileName),
+        Image = tostring(RawData.ProcInfo.Image),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        Username = tostring(RawData.ProcInfo.Username),
+        Pid = tolong(RawData.Pid),
+        ParentImage = tostring(RawData.ProcInfo.ParentImage),
+        ParentCommandLine = tostring(RawData.ProcInfo.ParentCommandLine),
+        CallChain = tostring(RawData.ProcInfo.CallChain),
+        ImageName = tostring(RawData.ProcInfo.ImageName),
+        ProcessCreateTime = todatetime(RawData.ProcInfo.CreateTime),
+        TrackerHit = tobool(RawData.ProcInfo.TrackerHit),
+        ComputerName = tostring(RawData.ComputerName),
+        EventTime = todatetime(RawData.Timestamp),
+        ProcInfo = RawData.ProcInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FileName,
+        Image,
+        CommandLine,
+        Username,
+        Pid,
+        ParentImage,
+        ParentCommandLine,
+        CallChain,
+        ImageName,
+        ProcessCreateTime,
+        TrackerHit,
+        ComputerName,
+        EventTime,
+        ProcInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionHoneyfiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionHoneyfiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

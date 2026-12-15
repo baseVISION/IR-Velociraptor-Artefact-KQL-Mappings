@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.EventLogs.ExplicitLogon
+//NOTE: Security 4648 (logon with explicit credentials); IpAddress/IpPort taken from EventData; Timestamp = EventTime
+.create table WindowsEventLogsExplicitLogon (
+    Timestamp: datetime,
+    Hostname: string,
+    SubjectUserName: string,
+    SubjectDomainName: string,
+    TargetUserName: string,
+    TargetDomainName: string,
+    TargetServerName: string,
+    ProcessName: string,
+    IpAddress: string,
+    IpPort: string,
+    EventID: int,
+    Computer: string,
+    EventRecordID: long,
+    Message: string,
+    EventData: dynamic,
+    OSPath: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsExplicitLogon() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.ExplicitLogon"
+    | extend
+        SubjectUserName = tostring(RawData.SubjectUserName),
+        SubjectDomainName = tostring(RawData.SubjectDomainName),
+        TargetUserName = tostring(RawData.TargetUserName),
+        TargetDomainName = tostring(RawData.TargetDomainName),
+        TargetServerName = tostring(RawData.TargetServerName),
+        ProcessName = tostring(RawData.ProcessName),
+        IpAddress = tostring(RawData.EventData.IpAddress),
+        IpPort = tostring(RawData.EventData.IpPort),
+        EventID = toint(RawData.EventID),
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        OSPath = tostring(RawData.OSPath),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SubjectUserName,
+        SubjectDomainName,
+        TargetUserName,
+        TargetDomainName,
+        TargetServerName,
+        ProcessName,
+        IpAddress,
+        IpPort,
+        EventID,
+        Computer,
+        EventRecordID,
+        Message,
+        EventData,
+        OSPath,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsExplicitLogon policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsExplicitLogon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

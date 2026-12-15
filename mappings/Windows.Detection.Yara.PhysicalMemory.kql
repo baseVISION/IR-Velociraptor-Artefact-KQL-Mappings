@@ -1,0 +1,43 @@
+//ARTIFACT: Windows.Detection.Yara.PhysicalMemory
+//NOTE: yara over physical memory via winpmem; HitOffset = physical address; Timestamp = collection time (no event time in output)
+.create table WindowsDetectionYaraPhysicalMemory (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    HitName: string,
+    HitOffset: long,
+    HitHexData: dynamic,
+    Meta: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionYaraPhysicalMemory() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Yara.PhysicalMemory"
+    | extend
+        Rule = tostring(RawData.Rule),
+        HitName = tostring(RawData.HitName),
+        HitOffset = tolong(RawData.HitOffset),
+        HitHexData = RawData.HitHexData,
+        Meta = RawData.Meta
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        HitName,
+        HitOffset,
+        HitHexData,
+        Meta,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionYaraPhysicalMemory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraPhysicalMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

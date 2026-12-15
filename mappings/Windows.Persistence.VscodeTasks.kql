@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Persistence.VscodeTasks
+//NOTE: VS Code tasks.json / settings.json with automatic tasks (runOn folderOpen = persistence); Timestamp = $SI LastModified of the file
+.create table WindowsPersistenceVscodeTasks (
+    Timestamp: datetime,
+    Hostname: string,
+    LastModified: datetime,
+    FileName: string,
+    OSPath: string,
+    ProfileUser: string,
+    Tasks: dynamic,
+    FileSize: long,
+    Parsed: dynamic,
+    Timestamps: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistenceVscodeTasks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.VscodeTasks"
+    | extend
+        LastModified = todatetime(RawData.Timestamps.LastModified0x10),
+        FileName = tostring(RawData.FileName),
+        OSPath = tostring(RawData.OSPath),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
+        Tasks = RawData.Parsed.tasks,
+        FileSize = tolong(RawData.FileSize),
+        Parsed = RawData.Parsed,
+        Timestamps = RawData.Timestamps
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastModified,
+        FileName,
+        OSPath,
+        ProfileUser,
+        Tasks,
+        FileSize,
+        Parsed,
+        Timestamps,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistenceVscodeTasks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceVscodeTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

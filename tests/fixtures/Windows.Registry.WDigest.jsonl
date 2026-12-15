@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.WDigest", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"LastModified": "2026-12-01T10:00:00Z", "KeyPath": "HKEY_LOCAL_MACHINE\\SYSTEM\\ControlSet001\\Control\\SecurityProviders\\WDigest\\UseLogonCredential", "KeyName": "UseLogonCredential", "KeyType": "DWORD", "KeyValue": 1}}

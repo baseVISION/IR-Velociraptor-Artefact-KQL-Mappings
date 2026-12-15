@@ -1,0 +1,1 @@
+{"_artifact": "Windows.LastDomainUsers", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Name": "Alice Example", "SAMAccountName": "alice", "Created": "2026-01-15 08:00:00", "LastLogon": "2026-12-01 10:00:00"}}

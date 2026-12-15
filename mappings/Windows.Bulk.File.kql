@@ -1,0 +1,71 @@
+//ARTIFACT: Windows.Bulk.File
+//NOTE: files in known staging locations (IocLookupTable); Timestamp = Mtime; upload column is literally named 'upload(file=OSPath)' (UploadHits=Y only)
+.create table WindowsBulkFile (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    OSPath: string,
+    Name: string,
+    Description: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    IsLink: bool,
+    TargetGlob: string,
+    IocDetails: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsBulkFile() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Bulk.File"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Description = tostring(RawData.IocDetails.Description),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Size = tolong(RawData.Size),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        IsLink = tobool(RawData.IsLink),
+        TargetGlob = tostring(RawData.IocDetails.TargetGlob),
+        IocDetails = RawData.IocDetails,
+        Upload = RawData["upload(file=OSPath)"]
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        OSPath,
+        Name,
+        Description,
+        SHA256,
+        MD5,
+        Size,
+        Btime,
+        Ctime,
+        Atime,
+        IsLink,
+        TargetGlob,
+        IocDetails,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsBulkFile policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBulkFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

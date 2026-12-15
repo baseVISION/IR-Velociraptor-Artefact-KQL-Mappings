@@ -1,0 +1,62 @@
+//ARTIFACT: MacOS.Applications.Cache
+//NOTE: Timestamp = cfurl_cache_response.time_stamp (UTC); Application = cache folder (bundle id); Request/Response = decoded NSKeyedArchiver plists
+.create table MacOSApplicationsCache (
+    Timestamp: datetime,
+    Hostname: string,
+    Application: string,
+    URL: string,
+    CacheTime: datetime,
+    EntryID: long,
+    Version: long,
+    Hash: long,
+    StoragePolicy: long,
+    Partition: string,
+    Request: dynamic,
+    Response: dynamic,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsCache() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Cache"
+    | extend 
+        Application = tostring(RawData.Application),
+        URL = tostring(RawData.URL),
+        CacheTime = todatetime(RawData.Timestamp),
+        EntryID = tolong(RawData.EntryID),
+        Version = tolong(RawData.Version),
+        Hash = tolong(RawData.Hash),
+        StoragePolicy = tolong(RawData.StoragePolicy),
+        Partition = tostring(RawData.Partition),
+        Request = RawData.Request,
+        Response = RawData.Response,
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(CacheTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Application,
+        URL,
+        CacheTime,
+        EntryID,
+        Version,
+        Hash,
+        StoragePolicy,
+        Partition,
+        Request,
+        Response,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsCache policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

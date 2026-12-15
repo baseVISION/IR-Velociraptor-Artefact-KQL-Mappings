@@ -1,0 +1,40 @@
+//ARTIFACT: Windows.System.AccessControlList
+//NOTE: Get-Acl of the files matching Glob whose ACL matches ACLFilter (default BUILTIN\Users allow on the registry hives = HiveNightmare); Timestamp = collection time (no event time in output)
+.create table WindowsSystemAccessControlList (
+    Timestamp: datetime,
+    Hostname: string,
+    Path: string,
+    Owner: string,
+    Group: string,
+    ACLS: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemAccessControlList() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.AccessControlList"
+    | extend
+        Path = tostring(RawData.Path),
+        Owner = tostring(RawData.Owner),
+        Group = tostring(RawData["Group"]),
+        ACLS = RawData.ACLS
+    | project
+        Timestamp,
+        Hostname,
+        Path,
+        Owner,
+        Group,
+        ACLS,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemAccessControlList policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAccessControlList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

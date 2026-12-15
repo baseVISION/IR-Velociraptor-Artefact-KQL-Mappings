@@ -1,0 +1,50 @@
+//ARTIFACT: MacOS.Applications.MRU
+//NOTE: Finder FXRecentFolders: one row per bookmark field (Field = e.g. Target Path, Volume Path, Target Creation Date); Name = recent folder name; Data type given by DataType (Date fields are timestamps)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table MacOSApplicationsMRU (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Field: string,
+    Data: dynamic,
+    DataType: string,
+    FieldID: string,
+    DataTypeId: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsMRU() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.MRU"
+    | extend
+        Name = tostring(RawData.Name),
+        Field = tostring(RawData.Field),
+        Data = RawData.data,
+        DataType = tostring(RawData["type"]),
+        FieldID = tostring(RawData.FieldID),
+        DataTypeId = tostring(RawData.data_type),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Field,
+        Data,
+        DataType,
+        FieldID,
+        DataTypeId,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsMRU policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

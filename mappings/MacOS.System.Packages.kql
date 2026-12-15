@@ -1,0 +1,50 @@
+//ARTIFACT: MacOS.System.Packages
+//NOTE: Timestamp = LastModified (application bundle last modified, from system_profiler)
+.create table MacOSSystemPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Version: string,
+    Path: string,
+    ObtainedFrom: string,
+    SignedBy: dynamic,
+    LastModified: datetime,
+    Architecture: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.Packages"
+    | extend
+        Name = tostring(RawData.Name),
+        Version = tostring(RawData.Version),
+        Path = tostring(RawData.Path),
+        ObtainedFrom = tostring(RawData.ObtainedFrom),
+        SignedBy = RawData.SignedBy,
+        LastModified = todatetime(RawData.LastModified),
+        Architecture = tostring(RawData._Architecture)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Version,
+        Path,
+        ObtainedFrom,
+        SignedBy,
+        LastModified,
+        Architecture,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

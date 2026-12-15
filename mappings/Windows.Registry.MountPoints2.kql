@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.MountPoints2
+//NOTE: MountPoints2 network share mount points (\\server\share) per user, lateral movement indicator; Timestamp = MountPoint key ModifiedTime (last use)
+.create table WindowsRegistryMountPoints2 (
+    Timestamp: datetime,
+    Hostname: string,
+    MountPoint: string,
+    Username: string,
+    ModifiedTime: datetime,
+    Key: string,
+    Hive: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryMountPoints2() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.MountPoints2"
+    | extend
+        MountPoint = tostring(RawData.MountPoint),
+        Username = tostring(RawData.Username),
+        ModifiedTime = todatetime(RawData.ModifiedTime),
+        Key = tostring(RawData.Key),
+        Hive = tostring(RawData.Hive)
+    | extend Timestamp = coalesce(ModifiedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        MountPoint,
+        Username,
+        ModifiedTime,
+        Key,
+        Hive,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryMountPoints2 policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryMountPoints2()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

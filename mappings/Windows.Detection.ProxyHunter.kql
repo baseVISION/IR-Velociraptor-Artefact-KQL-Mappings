@@ -1,0 +1,197 @@
+//ARTIFACT: Windows.Detection.ProxyHunter
+//NOTE: event log hits for proxy tool command lines; FullPath always empty in 0.77 (EvtxHunter returns OSPath)
+.create table WindowsDetectionProxyHunter (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    Provider: string,
+    EventID: long,
+    EventData: dynamic,
+    UserData: dynamic,
+    Message: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionProxyHunter() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ProxyHunter"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventID = tolong(RawData.EventID),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        Message = tostring(RawData.Message),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        Channel,
+        Provider,
+        EventID,
+        EventData,
+        UserData,
+        Message,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionProxyHunter policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionProxyHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.ProxyHunter/ActiveConnections
+//NOTE: Windows.Network.NetstatEnriched rows; Timestamp = socket creation time
+.create table WindowsDetectionProxyHunterActiveConnections (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    CommandLine: string,
+    Path: string,
+    Username: string,
+    Raddr: string,
+    Rport: long,
+    Laddr: string,
+    Lport: long,
+    Status: string,
+    Family: string,
+    Type: string,
+    Ppid: long,
+    SHA256: string,
+    AuthenticodeTrusted: string,
+    Hash: dynamic,
+    Authenticode: dynamic,
+    ConnectionTime: datetime,
+    ProcessMemory: dynamic,
+    KillProcess: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionProxyHunterActiveConnections() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ProxyHunter/ActiveConnections"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        Path = tostring(RawData.Path),
+        Username = tostring(RawData.Username),
+        Raddr = tostring(RawData.Raddr),
+        Rport = tolong(RawData.Rport),
+        Laddr = tostring(RawData.Laddr),
+        Lport = tolong(RawData.Lport),
+        Status = tostring(RawData.Status),
+        Family = tostring(RawData.Family),
+        Type = tostring(RawData["Type"]),
+        Ppid = tolong(RawData.Ppid),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        Hash = RawData.Hash,
+        Authenticode = RawData.Authenticode,
+        ConnectionTime = todatetime(RawData.Timestamp),
+        ProcessMemory = RawData.ProcessMemory,
+        KillProcess = tostring(RawData.KillProcess)
+    | extend Timestamp = coalesce(ConnectionTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        CommandLine,
+        Path,
+        Username,
+        Raddr,
+        Rport,
+        Laddr,
+        Lport,
+        Status,
+        Family,
+        Type,
+        Ppid,
+        SHA256,
+        AuthenticodeTrusted,
+        Hash,
+        Authenticode,
+        ConnectionTime,
+        ProcessMemory,
+        KillProcess,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionProxyHunterActiveConnections policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionProxyHunterActiveConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.ProxyHunter/PortProxy
+//NOTE: netsh portproxy registry config; Timestamp = key ModifiedTime
+.create table WindowsDetectionProxyHunterPortProxy (
+    Timestamp: datetime,
+    Hostname: string,
+    Listening: string,
+    Destination: string,
+    ProxyType: string,
+    Protocol: string,
+    ModifiedTime: datetime,
+    OSPath: string,
+    Type: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionProxyHunterPortProxy() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ProxyHunter/PortProxy"
+    | extend
+        Listening = tostring(RawData.Listening),
+        Destination = tostring(RawData.Destination),
+        ProxyType = tostring(RawData.ProxyType),
+        Protocol = tostring(RawData.Protocol),
+        ModifiedTime = todatetime(RawData.ModifiedTime),
+        OSPath = tostring(RawData.OSPath),
+        Type = tostring(RawData["Type"])
+    | extend Timestamp = coalesce(ModifiedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Listening,
+        Destination,
+        ProxyType,
+        Protocol,
+        ModifiedTime,
+        OSPath,
+        Type,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionProxyHunterPortProxy policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionProxyHunterPortProxy()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

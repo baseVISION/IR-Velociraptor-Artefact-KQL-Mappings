@@ -1,0 +1,92 @@
+//ARTIFACT: Windows.EventLogs.Modifications/Channels
+//NOTE: WINEVT\Channels registry state; Enabled 0 = channel disabled; Timestamp = channel key LastWrite (Mtime)
+.create table WindowsEventLogsModificationsChannels (
+    Timestamp: datetime,
+    Hostname: string,
+    ChannelName: string,
+    Enabled: long,
+    OwningPublisher: string,
+    RegKey: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsModificationsChannels() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Modifications/Channels"
+    | extend
+        ChannelName = tostring(RawData.ChannelName),
+        Enabled = tolong(RawData.Enabled),
+        OwningPublisher = tostring(RawData.OwningPublisher),
+        RegKey = tostring(RawData._Key),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ChannelName,
+        Enabled,
+        OwningPublisher,
+        RegKey,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsModificationsChannels policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsModificationsChannels()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.EventLogs.Modifications/Providers
+//NOTE: EventLog-System autologger provider state; Enabled 0 = provider disabled; Timestamp = registry LastWrite (Mtime)
+.create table WindowsEventLogsModificationsProviders (
+    Timestamp: datetime,
+    Hostname: string,
+    ProviderName: string,
+    Enabled: long,
+    GUID: string,
+    RegKey: string,
+    Content: dynamic,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsModificationsProviders() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Modifications/Providers"
+    | extend
+        ProviderName = tostring(RawData.ProviderName),
+        Enabled = tolong(RawData.Enabled),
+        GUID = tostring(RawData.GUID),
+        RegKey = tostring(RawData._RegKey),
+        Content = RawData.Content,
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProviderName,
+        Enabled,
+        GUID,
+        RegKey,
+        Content,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsModificationsProviders policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsModificationsProviders()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

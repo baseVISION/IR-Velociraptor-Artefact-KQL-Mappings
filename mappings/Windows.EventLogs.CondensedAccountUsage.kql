@@ -1,0 +1,68 @@
+//ARTIFACT: Windows.EventLogs.CondensedAccountUsage
+//NOTE: Security logon/logoff/lock events condensed; '-' = not applicable; Timestamp = EventTime
+.create table WindowsEventLogsCondensedAccountUsage (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: long,
+    Description: string,
+    UserName: string,
+    DomainName: string,
+    LogonType: string,
+    LogonTypeDescription: string,
+    IpAddress: string,
+    ClientName: string,
+    AuthenticationPackageName: string,
+    LogonId: string,
+    CredentialsUsedFor4648: string,
+    Computer: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsCondensedAccountUsage() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.CondensedAccountUsage"
+    | extend
+        EventID = tolong(RawData.EventID),
+        Description = tostring(RawData.Description),
+        UserName = tostring(RawData.UserName),
+        DomainName = tostring(RawData.DomainName),
+        LogonType = tostring(RawData.LogonType),
+        LogonTypeDescription = tostring(RawData.LogonTypeDescription),
+        IpAddress = tostring(RawData.IpAddress),
+        ClientName = tostring(RawData.ClientName),
+        AuthenticationPackageName = tostring(RawData.AuthenticationPackageName),
+        LogonId = tostring(RawData.LogonId),
+        CredentialsUsedFor4648 = tostring(RawData.CredentialsUsedFor4648),
+        Computer = tostring(RawData.Computer),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        Description,
+        UserName,
+        DomainName,
+        LogonType,
+        LogonTypeDescription,
+        IpAddress,
+        ClientName,
+        AuthenticationPackageName,
+        LogonId,
+        CredentialsUsedFor4648,
+        Computer,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsCondensedAccountUsage policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsCondensedAccountUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

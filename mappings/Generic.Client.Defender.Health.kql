@@ -1,0 +1,64 @@
+//ARTIFACT: Generic.Client.Defender.Health
+//NOTE: one row per client: MDATPHealth differs per OS (Linux/macOS: typed mdatp health JSON, Windows: Get-MpComputerStatus strings); the typed columns normalise the common fields; Timestamp = collection time (no event time in output)
+.create table GenericClientDefenderHealth (
+    Timestamp: datetime,
+    Hostname: string,
+    Healthy: bool,
+    RealTimeProtectionEnabled: bool,
+    DefinitionsUpToDate: bool,
+    DefinitionsUpdated: datetime,
+    DefinitionsVersion: string,
+    AppVersion: string,
+    EngineVersion: string,
+    BehaviorMonitoring: string,
+    TamperProtection: string,
+    EdrMachineId: string,
+    OrgId: string,
+    MDATPHealth: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientDefenderHealth() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.Defender.Health"
+    | extend
+        Healthy = tobool(RawData.MDATPHealth.healthy),
+        RealTimeProtectionEnabled = coalesce(tobool(RawData.MDATPHealth.RealTimeProtectionEnabled), tobool(RawData.MDATPHealth.realTimeProtectionEnabled.value)),
+        DefinitionsUpToDate = iff(isnotempty(RawData.MDATPHealth.definitionsStatus), tostring(RawData.MDATPHealth.definitionsStatus["$type"]) == "upToDate", iff(isnotempty(RawData.MDATPHealth.DefenderSignaturesOutOfDate), tostring(RawData.MDATPHealth.DefenderSignaturesOutOfDate) =~ "False", bool(null))),
+        DefinitionsUpdated = coalesce(iff(tolong(RawData.MDATPHealth.definitionsUpdated) > 100000000000, unixtime_milliseconds_todatetime(tolong(RawData.MDATPHealth.definitionsUpdated)), unixtime_seconds_todatetime(tolong(RawData.MDATPHealth.definitionsUpdated))), todatetime(RawData.MDATPHealth.AntivirusSignatureLastUpdated)),
+        DefinitionsVersion = coalesce(tostring(RawData.MDATPHealth.definitionsVersion), tostring(RawData.MDATPHealth.AntivirusSignatureVersion)),
+        AppVersion = coalesce(tostring(RawData.MDATPHealth.appVersion), tostring(RawData.MDATPHealth.AMProductVersion)),
+        EngineVersion = coalesce(tostring(RawData.MDATPHealth.engineVersion), tostring(RawData.MDATPHealth.AMEngineVersion)),
+        BehaviorMonitoring = coalesce(tostring(RawData.MDATPHealth.behaviorMonitoring.displayValue), tostring(RawData.MDATPHealth.behaviorMonitoring.value), tostring(RawData.MDATPHealth.BehaviorMonitorEnabled)),
+        TamperProtection = coalesce(tostring(RawData.MDATPHealth.tamperProtection.displayValue), tostring(RawData.MDATPHealth.tamperProtection.value), tostring(RawData.MDATPHealth.IsTamperProtected)),
+        EdrMachineId = tostring(RawData.MDATPHealth.edrMachineId),
+        OrgId = tostring(RawData.MDATPHealth.orgId),
+        MDATPHealth = RawData.MDATPHealth
+    | project
+        Timestamp,
+        Hostname,
+        Healthy,
+        RealTimeProtectionEnabled,
+        DefinitionsUpToDate,
+        DefinitionsUpdated,
+        DefinitionsVersion,
+        AppVersion,
+        EngineVersion,
+        BehaviorMonitoring,
+        TamperProtection,
+        EdrMachineId,
+        OrgId,
+        MDATPHealth,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientDefenderHealth policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientDefenderHealth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,34 @@
+//ARTIFACT: Windows.Scanner.Yara.Parsed
+//NOTE: Category = matching YARA rule name from yara64.exe stdout (rules = tool 'yaraexecutable' zip); FilePath = scanned file or PID (process scan); Timestamp = collection time (no event time in output)
+.create table WindowsScannerYaraParsed (
+    Timestamp: datetime,
+    Hostname: string,
+    Category: string,
+    FilePath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsScannerYaraParsed() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Scanner.Yara.Parsed"
+    | extend
+        Category = tostring(RawData.Category),
+        FilePath = tostring(RawData["File Path"])
+    | project
+        Timestamp,
+        Hostname,
+        Category,
+        FilePath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsScannerYaraParsed policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsScannerYaraParsed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

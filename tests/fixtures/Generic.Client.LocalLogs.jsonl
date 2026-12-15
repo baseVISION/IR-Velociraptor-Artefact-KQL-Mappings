@@ -1,0 +1,1 @@
+{"_artifact": "Generic.Client.LocalLogs", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Timestamp": "2026-12-01T10:00:00Z", "Time": "2026-12-01T10:00:00Z", "Level": "INFO", "Msg": "Starting query execution for Generic.Client.Info."}}

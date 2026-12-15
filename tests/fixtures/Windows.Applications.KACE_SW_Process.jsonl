@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Applications.KACE_SW_Process", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"name": "vrtest.exe", "user": "WINTEST01\\alice", "path": "C:\\Users\\alice\\Downloads\\vrtest.exe", "count": 3, "stime": "2026-12-01 10:00:00", "etime": "2026-12-01 10:05:00"}}

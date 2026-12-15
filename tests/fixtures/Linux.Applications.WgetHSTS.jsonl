@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Applications.WgetHSTS", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Domain": "downloads.example.org", "Port": 443, "IncSubdomains": "0", "Created": "2026-12-14T09:12:44Z", "MaxAge": 31536000}}

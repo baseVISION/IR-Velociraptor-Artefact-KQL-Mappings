@@ -1,0 +1,71 @@
+//ARTIFACT: Windows.NTFS.ExtendedAttributes
+//NOTE: One row per NTFS $EA entry (hidden data, T1564.004); EAValue is the raw value as string (max 10000 bytes); Timestamp = $STANDARD_INFORMATION modified time of the file; Upload only with UploadHits (then EAMetadata is empty)
+.create table WindowsNTFSExtendedAttributes (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    EAName: string,
+    EAValue: string,
+    EAValueLength: long,
+    EAFlags: long,
+    MFTID: long,
+    SICreated: datetime,
+    SIModified: datetime,
+    SIMFTModified: datetime,
+    Device: string,
+    EA: dynamic,
+    NtfsMetadata: dynamic,
+    EAMetadata: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNTFSExtendedAttributes() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.NTFS.ExtendedAttributes"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        EAName = tostring(RawData.EA.Name),
+        EAValue = tostring(RawData.EA.Value),
+        EAValueLength = tolong(RawData.EA.ValueLength),
+        EAFlags = tolong(RawData.EA.Flags),
+        MFTID = tolong(RawData.NtfsMetadata.MFTID),
+        SICreated = todatetime(RawData.NtfsMetadata.SI_Times.CreateTime),
+        SIModified = todatetime(RawData.NtfsMetadata.SI_Times.FileModifiedTime),
+        SIMFTModified = todatetime(RawData.NtfsMetadata.SI_Times.MFTModifiedTime),
+        Device = tostring(RawData.NtfsMetadata.Device),
+        EA = RawData.EA,
+        NtfsMetadata = RawData.NtfsMetadata,
+        EAMetadata = RawData["_EA_Metadata"],
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(SIModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        EAName,
+        EAValue,
+        EAValueLength,
+        EAFlags,
+        MFTID,
+        SICreated,
+        SIModified,
+        SIMFTModified,
+        Device,
+        EA,
+        NtfsMetadata,
+        EAMetadata,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNTFSExtendedAttributes policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSExtendedAttributes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

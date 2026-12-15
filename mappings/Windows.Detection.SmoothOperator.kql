@@ -1,0 +1,209 @@
+//ARTIFACT: Windows.Detection.SmoothOperator
+//NOTE: Generic.Detection.Yara.Glob hits for 3CX supply chain IOCs; Timestamp = file Mtime
+.create table WindowsDetectionSmoothOperator (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MetaDescription: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    YaraString: string,
+    HitOffset: long,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSmoothOperator() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.SmoothOperator"
+    | extend
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MetaDescription,
+        OSPath,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        YaraString,
+        HitOffset,
+        Tags,
+        Meta,
+        HitContext,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSmoothOperator policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperator()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.SmoothOperator/VAD - 3CX process
+//NOTE: Windows.System.VAD yara hits in 3cxdesktopapp.exe memory; Timestamp = ProcessCreateTime
+.create table WindowsDetectionSmoothOperatorVAD (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    YaraRule: string,
+    MappingName: string,
+    AddressRange: string,
+    Protection: string,
+    ProtectionMsg: string,
+    State: string,
+    Type: string,
+    SectionSize: long,
+    ProcessCreateTime: datetime,
+    YaraHit: dynamic,
+    HitContext: dynamic,
+    ProcessChain: dynamic,
+    SectionDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSmoothOperatorVAD() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.SmoothOperator/VAD - 3CX process"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        YaraRule = tostring(RawData.YaraHit.Rule),
+        MappingName = tostring(RawData.MappingName),
+        AddressRange = tostring(RawData.AddressRange),
+        Protection = tostring(RawData.Protection),
+        ProtectionMsg = tostring(RawData.ProtectionMsg),
+        State = tostring(RawData.State),
+        Type = tostring(RawData["Type"]),
+        SectionSize = tolong(RawData.SectionSize),
+        ProcessCreateTime = todatetime(RawData.ProcessCreateTime),
+        YaraHit = RawData.YaraHit,
+        HitContext = RawData.HitContext,
+        ProcessChain = RawData.ProcessChain,
+        SectionDump = RawData.SectionDump
+    | extend Timestamp = coalesce(ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        YaraRule,
+        MappingName,
+        AddressRange,
+        Protection,
+        ProtectionMsg,
+        State,
+        Type,
+        SectionSize,
+        ProcessCreateTime,
+        YaraHit,
+        HitContext,
+        ProcessChain,
+        SectionDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSmoothOperatorVAD policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperatorVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.SmoothOperator/AMCache
+//NOTE: Amcache InventoryApplicationFile entries for vulnerable 3cxdesktopapp.exe versions; Timestamp = key LastModified
+.create table WindowsDetectionSmoothOperatorAMCache (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Version: string,
+    Binary: string,
+    FileId: string,
+    Publisher: string,
+    ProductName: string,
+    BinFileVersion: string,
+    Size: long,
+    LastModified: datetime,
+    Key: string,
+    Hive: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSmoothOperatorAMCache() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.SmoothOperator/AMCache"
+    | extend
+        Name = tostring(RawData.Name),
+        Version = tostring(RawData.Version),
+        Binary = tostring(RawData.Binary),
+        FileId = tostring(RawData.FileId),
+        Publisher = tostring(RawData.Publisher),
+        ProductName = tostring(RawData.ProductName),
+        BinFileVersion = tostring(RawData.BinFileVersion),
+        Size = tolong(RawData.Size),
+        LastModified = todatetime(RawData.LastModified),
+        Key = tostring(RawData.Key),
+        Hive = tostring(RawData.Hive)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Version,
+        Binary,
+        FileId,
+        Publisher,
+        ProductName,
+        BinFileVersion,
+        Size,
+        LastModified,
+        Key,
+        Hive,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSmoothOperatorAMCache policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperatorAMCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

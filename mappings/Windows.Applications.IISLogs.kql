@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Applications.IISLogs
+//NOTE: Timestamp = LogTime parsed from the leading 'date time' of the W3C line (IIS logs UTC by default); Method/UriPath extracted by regex, field order depends on IIS logging config
+.create table WindowsApplicationsIISLogs (
+    Timestamp: datetime,
+    Hostname: string,
+    Method: string,
+    UriPath: string,
+    Line: string,
+    LogTime: datetime,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsIISLogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.IISLogs"
+    | extend
+        Method = extract(@"\s(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|TRACE|CONNECT|DEBUG)\s", 1, tostring(RawData.Line)),
+        UriPath = extract(@"\s(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|TRACE|CONNECT|DEBUG)\s(\S+)", 1, tostring(RawData.Line)),
+        Line = tostring(RawData.Line),
+        LogTime = todatetime(extract(@"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", 1, tostring(RawData.Line))),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(LogTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Method,
+        UriPath,
+        Line,
+        LogTime,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsIISLogs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsIISLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

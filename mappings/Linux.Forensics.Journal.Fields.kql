@@ -1,0 +1,71 @@
+//ARTIFACT: Linux.Forensics.Journal.Fields/JournalFields, Linux.Forensics.Journal.Fields/JournalFieldValues
+//NOTE: JournalFields = distinct journal field names (journalctl -N), no event time: Timestamp = collection time (no event time in output)
+.create table LinuxForensicsJournalFieldsJournalFields (
+    Timestamp: datetime,
+    Hostname: string,
+    Field: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxForensicsJournalFieldsJournalFields() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Forensics.Journal.Fields/JournalFields"
+    | extend
+        Field = tostring(RawData.Field)
+    | project
+        Timestamp,
+        Hostname,
+        Field,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxForensicsJournalFieldsJournalFields policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsJournalFieldsJournalFields()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Forensics.Journal.Fields/JournalFieldValues
+//NOTE: distinct values of the FieldName parameter (default _SYSTEMD_UNIT, the field name itself is NOT in the rows) with entry Count: Timestamp = First entry time, Last = last entry time (empty if unreadable)
+.create table LinuxForensicsJournalFieldsJournalFieldValues (
+    Timestamp: datetime,
+    Hostname: string,
+    Value: string,
+    Count: long,
+    First: datetime,
+    Last: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxForensicsJournalFieldsJournalFieldValues() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Forensics.Journal.Fields/JournalFieldValues"
+    | extend
+        Value = tostring(RawData.Value),
+        Count = tolong(RawData.Count),
+        First = todatetime(RawData.First),
+        Last = todatetime(RawData.Last)
+    | extend Timestamp = coalesce(First, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Value,
+        Count,
+        First,
+        Last,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxForensicsJournalFieldsJournalFieldValues policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsJournalFieldsJournalFieldValues()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

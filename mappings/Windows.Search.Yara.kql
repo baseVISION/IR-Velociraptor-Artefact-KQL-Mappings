@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Search.Yara
+//NOTE: Only the first hit per file is reported (LIMIT 1); Timestamp = file ModTime
+.create table WindowsSearchYara (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    FileName: string,
+    HitOffset: long,
+    HitContext: string,
+    Size: long,
+    ModTime: datetime,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSearchYara() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Search.Yara"
+    | extend 
+        Rule = tostring(RawData.Rule),
+        FileName = tostring(RawData.FileName),
+        HitOffset = tolong(RawData.HitOffset),
+        HitContext = tostring(RawData.HitContext),
+        Size = tolong(RawData.Size),
+        ModTime = todatetime(RawData.ModTime),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        FileName,
+        HitOffset,
+        HitContext,
+        Size,
+        ModTime,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSearchYara policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Events.Mutants
+//NOTE: Timestamp = collection time (no event time in output; row = new mutant seen by the periodic diff)
+//NOTE: ProcPid/ProcName/Exe/Handle only filled with enrich=Y (handles() per process)
+.create table WindowsEventsMutants (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Exe: string,
+    ProcName: string,
+    ProcPid: long,
+    Type: string,
+    Handle: long,
+    Diff: string,
+    AlertSent: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsMutants() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.Mutants"
+    | extend
+        Name = tostring(RawData.Name),
+        Exe = tostring(RawData.Exe),
+        ProcName = tostring(RawData.ProcName),
+        ProcPid = tolong(RawData.ProcPid),
+        Type = tostring(RawData.Type),
+        Handle = tolong(RawData.Handle),
+        Diff = tostring(RawData.Diff),
+        AlertSent = tobool(RawData.AlertSent)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Exe,
+        ProcName,
+        ProcPid,
+        Type,
+        Handle,
+        Diff,
+        AlertSent,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsMutants policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsMutants()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,320 @@
+//ARTIFACT: Windows.Forensics.SAM.Enriched/Users
+//NOTE: Same user data as Windows.Forensics.SAM/Parsed with the same column names (FullName->Fullname, _AccountType->AccountType, _PasswordFailDate->PasswordFailDate, _DriveLetter->Driveletter, _LMHash->LmpwdHash, _NTHash->NtpwdHash) plus PrimaryGroupID/IsLocalAdmin; zero dates are null; Timestamp = LastLoginDate
+//NOTE: _LMHash / _NTHash (syskey-encrypted password hashes) are deliberately not mapped; they stay only in RawData
+.create table WindowsForensicsSAMEnrichedUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    Fullname: string,
+    RID: int,
+    IsLocalAdmin: bool,
+    PrimaryGroupID: int,
+    Flags: dynamic,
+    LastLoginDate: datetime,
+    PasswordResetDate: datetime,
+    PasswordFailDate: datetime,
+    FailedLoginCount: int,
+    LoginCount: int,
+    AccountType: string,
+    Comment: string,
+    Driveletter: string,
+    LogonScript: string,
+    ProfilePath: string,
+    Workstation: string,
+    Key: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSAMEnrichedUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SAM.Enriched/Users"
+    | extend
+        Username = tostring(RawData.Username),
+        Fullname = tostring(RawData.FullName),
+        RID = toint(RawData.RID),
+        IsLocalAdmin = tobool(RawData.IsLocalAdmin),
+        PrimaryGroupID = toint(RawData.PrimaryGroupID),
+        Flags = RawData.Flags,
+        LastLoginDate = todatetime(RawData.LastLoginDate),
+        PasswordResetDate = todatetime(RawData.PasswordResetDate),
+        PasswordFailDate = todatetime(RawData._PasswordFailDate),
+        FailedLoginCount = toint(RawData.FailedLoginCount),
+        LoginCount = toint(RawData.LoginCount),
+        AccountType = tostring(RawData._AccountType),
+        Comment = tostring(RawData.Comment),
+        Driveletter = tostring(RawData._DriveLetter),
+        LogonScript = tostring(RawData._LogonScript),
+        ProfilePath = tostring(RawData._ProfilePath),
+        Workstation = tostring(RawData._Workstation),
+        Key = tostring(RawData.Key)
+    | extend Timestamp = coalesce(LastLoginDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        Fullname,
+        RID,
+        IsLocalAdmin,
+        PrimaryGroupID,
+        Flags,
+        LastLoginDate,
+        PasswordResetDate,
+        PasswordFailDate,
+        FailedLoginCount,
+        LoginCount,
+        AccountType,
+        Comment,
+        Driveletter,
+        LogonScript,
+        ProfilePath,
+        Workstation,
+        Key,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSAMEnrichedUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSAMEnrichedUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.SAM.Enriched/GroupMembers
+//NOTE: One row per local group member; MemberClass = Local account / Domain account / Well-known SID; Timestamp = collection time (no event time in output)
+.create table WindowsForensicsSAMEnrichedGroupMembers (
+    Timestamp: datetime,
+    Hostname: string,
+    GroupName: string,
+    Member: string,
+    MemberSID: string,
+    MemberClass: string,
+    GroupDomain: string,
+    GroupRID: int,
+    MemberRID: int,
+    GroupDescription: string,
+    RegistryKey: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSAMEnrichedGroupMembers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SAM.Enriched/GroupMembers"
+    | extend
+        GroupName = tostring(RawData.GroupName),
+        Member = tostring(RawData.Member),
+        MemberSID = tostring(RawData.MemberSID),
+        MemberClass = tostring(RawData.MemberClass),
+        GroupDomain = tostring(RawData.GroupDomain),
+        GroupRID = toint(RawData.GroupRID),
+        MemberRID = toint(RawData.MemberRID),
+        GroupDescription = tostring(RawData.GroupDescription),
+        RegistryKey = tostring(RawData.RegistryKey)
+    | project
+        Timestamp,
+        Hostname,
+        GroupName,
+        Member,
+        MemberSID,
+        MemberClass,
+        GroupDomain,
+        GroupRID,
+        MemberRID,
+        GroupDescription,
+        RegistryKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSAMEnrichedGroupMembers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSAMEnrichedGroupMembers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.SAM.Enriched/Aliases
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsForensicsSAMEnrichedAliases (
+    Timestamp: datetime,
+    Hostname: string,
+    GroupName: string,
+    GroupRID: int,
+    MemberCount: int,
+    GroupDomain: string,
+    GroupDescription: string,
+    RegistryKey: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSAMEnrichedAliases() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SAM.Enriched/Aliases"
+    | extend
+        GroupName = tostring(RawData.GroupName),
+        GroupRID = toint(RawData.GroupRID),
+        MemberCount = toint(RawData.MemberCount),
+        GroupDomain = tostring(RawData.GroupDomain),
+        GroupDescription = tostring(RawData.GroupDescription),
+        RegistryKey = tostring(RawData.RegistryKey)
+    | project
+        Timestamp,
+        Hostname,
+        GroupName,
+        GroupRID,
+        MemberCount,
+        GroupDomain,
+        GroupDescription,
+        RegistryKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSAMEnrichedAliases policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSAMEnrichedAliases()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.SAM.Enriched/Groups
+//NOTE: Global groups (SAM\Domains\Account\Groups), mostly only None/513 outside of DCs; Timestamp = collection time (no event time in output)
+.create table WindowsForensicsSAMEnrichedGroups (
+    Timestamp: datetime,
+    Hostname: string,
+    GroupName: string,
+    GroupRID: int,
+    MemberCount: int,
+    MemberRIDs: dynamic,
+    GroupDescription: string,
+    RegistryKey: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSAMEnrichedGroups() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SAM.Enriched/Groups"
+    | extend
+        GroupName = tostring(RawData.GroupName),
+        GroupRID = toint(RawData.GroupRID),
+        MemberCount = toint(RawData.MemberCount),
+        MemberRIDs = RawData.MemberRIDs,
+        GroupDescription = tostring(RawData.GroupDescription),
+        RegistryKey = tostring(RawData.RegistryKey)
+    | project
+        Timestamp,
+        Hostname,
+        GroupName,
+        GroupRID,
+        MemberCount,
+        MemberRIDs,
+        GroupDescription,
+        RegistryKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSAMEnrichedGroups policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSAMEnrichedGroups()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.SAM.Enriched/MachineSID
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsForensicsSAMEnrichedMachineSID (
+    Timestamp: datetime,
+    Hostname: string,
+    SID: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSAMEnrichedMachineSID() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SAM.Enriched/MachineSID"
+    | extend
+        SID = tostring(RawData.SID)
+    | project
+        Timestamp,
+        Hostname,
+        SID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSAMEnrichedMachineSID policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSAMEnrichedMachineSID()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.SAM.Enriched/AccountPolicy
+//NOTE: Timestamp = DomainCreationTime (creation of the local SAM account domain, ~ OS install); LockoutThreshold 0 = lockout disabled
+.create table WindowsForensicsSAMEnrichedAccountPolicy (
+    Timestamp: datetime,
+    Hostname: string,
+    LockoutThreshold: int,
+    MinPasswordLength: int,
+    PasswordHistoryLength: int,
+    MaxPasswordAgeDays: real,
+    MinPasswordAgeDays: real,
+    LockoutDurationMinutes: real,
+    LockoutObservationWindowMinutes: real,
+    PasswordProperties: dynamic,
+    NextRID: long,
+    DomainCreationTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSAMEnrichedAccountPolicy() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SAM.Enriched/AccountPolicy"
+    | extend
+        LockoutThreshold = toint(RawData.LockoutThreshold),
+        MinPasswordLength = toint(RawData.MinPasswordLength),
+        PasswordHistoryLength = toint(RawData.PasswordHistoryLength),
+        MaxPasswordAgeDays = todouble(RawData.MaxPasswordAgeDays),
+        MinPasswordAgeDays = todouble(RawData.MinPasswordAgeDays),
+        LockoutDurationMinutes = todouble(RawData.LockoutDurationMinutes),
+        LockoutObservationWindowMinutes = todouble(RawData.LockoutObservationWindowMinutes),
+        PasswordProperties = RawData.PasswordProperties,
+        NextRID = tolong(RawData.NextRID),
+        DomainCreationTime = todatetime(RawData.DomainCreationTime)
+    | extend Timestamp = coalesce(DomainCreationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LockoutThreshold,
+        MinPasswordLength,
+        PasswordHistoryLength,
+        MaxPasswordAgeDays,
+        MinPasswordAgeDays,
+        LockoutDurationMinutes,
+        LockoutObservationWindowMinutes,
+        PasswordProperties,
+        NextRID,
+        DomainCreationTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSAMEnrichedAccountPolicy policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSAMEnrichedAccountPolicy()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

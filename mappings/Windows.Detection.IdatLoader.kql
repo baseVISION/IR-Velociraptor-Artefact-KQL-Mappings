@@ -1,0 +1,58 @@
+//ARTIFACT: Windows.Detection.IdatLoader
+//NOTE: process memory YARA (Windows.Detection.Yara.Process) for IDAT loader/Stealc/Lumma/Amadey/RedLine: Timestamp = collection time (no event time in output); ProcessChain needs the process tracker
+.create table WindowsDetectionIdatLoader (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    ExePath: string,
+    CommandLine: string,
+    Rule: string,
+    YaraString: string,
+    HitOffset: long,
+    Meta: dynamic,
+    HitContext: dynamic,
+    ProcessChain: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionIdatLoader() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.IdatLoader"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        ExePath = tostring(RawData.ExePath),
+        CommandLine = tostring(RawData.CommandLine),
+        Rule = tostring(RawData.Rule),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        ProcessChain = RawData.ProcessChain
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        ExePath,
+        CommandLine,
+        Rule,
+        YaraString,
+        HitOffset,
+        Meta,
+        HitContext,
+        ProcessChain,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionIdatLoader policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionIdatLoader()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

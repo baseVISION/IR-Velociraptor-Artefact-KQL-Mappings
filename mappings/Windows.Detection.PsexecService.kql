@@ -1,0 +1,58 @@
+//ARTIFACT: Windows.Detection.PsexecService
+//NOTE: New service whose binary matches the yara rule (default: 'psexec' string); Timestamp = detection time (now() right after the WMI service creation event), ChildProcess = up to 2 children of the service process
+.create table WindowsDetectionPsexecService (
+    Timestamp: datetime,
+    Hostname: string,
+    ServiceName: string,
+    PathName: string,
+    ChildProcess: dynamic,
+    PID: long,
+    ServiceType: string,
+    FileSize: long,
+    Modified: datetime,
+    StringOffset: long,
+    StringContext: string,
+    DetectionTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionPsexecService() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.PsexecService"
+    | extend
+        ServiceName = tostring(RawData.ServiceName),
+        PathName = tostring(RawData.PathName),
+        ChildProcess = RawData.ChildProcess,
+        PID = tolong(RawData.PID),
+        ServiceType = tostring(RawData.ServiceType),
+        FileSize = tolong(RawData.FileSize),
+        Modified = todatetime(RawData.Modified),
+        StringOffset = tolong(RawData.StringOffset),
+        StringContext = tostring(RawData.StringContext),
+        DetectionTime = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(DetectionTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ServiceName,
+        PathName,
+        ChildProcess,
+        PID,
+        ServiceType,
+        FileSize,
+        Modified,
+        StringOffset,
+        StringContext,
+        DetectionTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionPsexecService policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPsexecService()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

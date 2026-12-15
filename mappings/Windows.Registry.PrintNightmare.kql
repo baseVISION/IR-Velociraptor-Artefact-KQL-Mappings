@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.Registry.PrintNightmare
+//NOTE: KeyValue 1 = NoWarningNoElevationOnInstall enabled = PointAndPrint vulnerable to CVE-2021-34527; Timestamp = PointAndPrint key LastWrite (Modified)
+.create table WindowsRegistryPrintNightmare (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyName: string,
+    KeyValue: long,
+    KeyType: string,
+    FullPath: string,
+    Modified: datetime,
+    Sys: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryPrintNightmare() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.PrintNightmare"
+    | extend
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tolong(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        FullPath = tostring(RawData.FullPath),
+        Modified = todatetime(RawData.Modified),
+        Sys = RawData.Sys
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyName,
+        KeyValue,
+        KeyType,
+        FullPath,
+        Modified,
+        Sys,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryPrintNightmare policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

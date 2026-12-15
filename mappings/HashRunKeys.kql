@@ -1,0 +1,43 @@
+//ARTIFACT: HashRunKeys
+//NOTE: HKU Run keys with SHA256 of the referenced binary; no key time in the output: Timestamp = collection time (no event time in output)
+.create table HashRunKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    RealPath: string,
+    Hash: string,
+    Value: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteHashRunKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "HashRunKeys"
+    | extend
+        Name = tostring(RawData.Name),
+        RealPath = tostring(RawData.RealPath),
+        Hash = tostring(RawData.Hash),
+        Value = tostring(RawData.Value),
+        FullPath = tostring(RawData.FullPath)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        RealPath,
+        Hash,
+        Value,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table HashRunKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteHashRunKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

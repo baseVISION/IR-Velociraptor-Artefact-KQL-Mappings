@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.ActiveDirectory.PrivilegedUsers
+//NOTE: one row per member (recursive) of the built-in privileged groups, only on DCs; Timestamp = account creation (created); modified/last_logon/pwdLastSet kept as columns
+.create table WindowsActiveDirectoryPrivilegedUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    SamAccountName: string,
+    DisplayName: string,
+    Enabled: bool,
+    AdminCount: int,
+    Groups: dynamic,
+    UserSID: string,
+    DomainSID: string,
+    Created: datetime,
+    Modified: datetime,
+    LastLogon: datetime,
+    PasswordLastSet: datetime,
+    DistinguishedName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsActiveDirectoryPrivilegedUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ActiveDirectory.PrivilegedUsers"
+    | extend
+        SamAccountName = tostring(RawData.SamAccountName),
+        DisplayName = tostring(RawData.DisplayName),
+        Enabled = tobool(RawData.Enabled),
+        AdminCount = toint(RawData.adminCount),
+        Groups = RawData.Groups,
+        UserSID = tostring(coalesce(tostring(RawData.UserSID.Value), tostring(RawData.UserSID))),
+        DomainSID = tostring(coalesce(tostring(RawData.DomainSID.Value), tostring(RawData.DomainSID))),
+        Created = todatetime(RawData.created),
+        Modified = todatetime(RawData.modified),
+        LastLogon = todatetime(RawData.last_logon),
+        PasswordLastSet = todatetime(RawData.password_last_set),
+        DistinguishedName = tostring(RawData.DistinguishedName)
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SamAccountName,
+        DisplayName,
+        Enabled,
+        AdminCount,
+        Groups,
+        UserSID,
+        DomainSID,
+        Created,
+        Modified,
+        LastLogon,
+        PasswordLastSet,
+        DistinguishedName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsActiveDirectoryPrivilegedUsers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsActiveDirectoryPrivilegedUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

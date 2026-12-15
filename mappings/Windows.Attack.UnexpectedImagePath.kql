@@ -1,0 +1,77 @@
+//ARTIFACT: Windows.Attack.UnexpectedImagePath
+//NOTE: process (from the process tracker) whose name is a known Windows binary but runs from an unexpected path; Timestamp = process StartTime; EndTime empty while running; ParentEndTime upstream uses the child's EndTime
+.create table WindowsAttackUnexpectedImagePath (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    ImagePath: string,
+    CommandLine: string,
+    Username: string,
+    PID: long,
+    ParentProcessName: string,
+    ParentImagePath: string,
+    ParentCommandLine: string,
+    ParentUsername: string,
+    PPID: long,
+    StartTime: datetime,
+    EndTime: datetime,
+    ParentStartTime: datetime,
+    ParentEndTime: datetime,
+    CallChain: dynamic,
+    SubProcesses: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsAttackUnexpectedImagePath() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Attack.UnexpectedImagePath"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        ImagePath = tostring(RawData.ImagePath),
+        CommandLine = tostring(RawData.CommandLine),
+        Username = tostring(RawData.Username),
+        PID = tolong(RawData.PID),
+        ParentProcessName = tostring(RawData.ParentProcessName),
+        ParentImagePath = tostring(RawData.ParentImagePath),
+        ParentCommandLine = tostring(RawData.ParentCommandLine),
+        ParentUsername = tostring(RawData.ParentUsername),
+        PPID = tolong(RawData.PPID),
+        StartTime = todatetime(RawData.StartTime),
+        EndTime = todatetime(RawData.EndTime),
+        ParentStartTime = todatetime(RawData.ParentStartTime),
+        ParentEndTime = todatetime(RawData.ParentEndTime),
+        CallChain = RawData._CallChain,
+        SubProcesses = RawData.SubProcesses
+    | extend Timestamp = coalesce(StartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        ImagePath,
+        CommandLine,
+        Username,
+        PID,
+        ParentProcessName,
+        ParentImagePath,
+        ParentCommandLine,
+        ParentUsername,
+        PPID,
+        StartTime,
+        EndTime,
+        ParentStartTime,
+        ParentEndTime,
+        CallChain,
+        SubProcesses,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsAttackUnexpectedImagePath policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAttackUnexpectedImagePath()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

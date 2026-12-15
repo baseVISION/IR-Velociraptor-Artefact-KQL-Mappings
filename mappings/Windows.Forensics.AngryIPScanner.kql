@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Forensics.AngryIPScanner
+//NOTE: Angry IP Scanner preferences in a user hive = the scanner was run by that user; Timestamp = key LastWrite
+.create table WindowsForensicsAngryIPScanner (
+    Timestamp: datetime,
+    Hostname: string,
+    ModificationTime: datetime,
+    UserSID: string,
+    Version: string,
+    PortScanConfiguration: string,
+    LastVersionCheck: string,
+    Language: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAngryIPScanner() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.AngryIPScanner"
+    | extend
+        ModificationTime = todatetime(RawData.ModificationTime),
+        UserSID = extract(@"(?i)HKEY_USERS\\([^\\]+)", 1, tostring(RawData.FullPath)),
+        Version = tostring(RawData.Version),
+        PortScanConfiguration = tostring(RawData.PortScanConfiguration),
+        LastVersionCheck = tostring(RawData.LastVersionCheck),
+        Language = tostring(RawData.language),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ModificationTime,
+        UserSID,
+        Version,
+        PortScanConfiguration,
+        LastVersionCheck,
+        Language,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAngryIPScanner policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAngryIPScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.System.HostsFile
+//NOTE: Timestamp = collection time (no event time in output); MappedHostname = the result field Hostname (string or list, joined with spaces)
+.create table WindowsSystemHostsFile (
+    Timestamp: datetime,
+    Hostname: string,
+    Resolution: string,
+    MappedHostname: string,
+    Comment: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemHostsFile() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.HostsFile"
+    | extend 
+        Resolution = tostring(RawData.Resolution),
+        MappedHostname = iff(gettype(RawData.Hostname) == "array", strcat_array(RawData.Hostname, " "), tostring(RawData.Hostname)),
+        Comment = tostring(RawData.Comment)
+    | project
+        Timestamp,
+        Hostname,
+        Resolution,
+        MappedHostname,
+        Comment,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemHostsFile policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemHostsFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

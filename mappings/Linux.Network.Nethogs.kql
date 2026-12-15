@@ -1,0 +1,81 @@
+//ARTIFACT: Linux.Network.Nethogs
+//NOTE: one row per nethogs sample (Sent/Recv = KB/s) joined with Linux.Network.NetstatEnriched by PID (connection + process tracker info, empty if no match); InstallDeb rows (InstallNethogs) are skipped; Timestamp = sample time
+.create table LinuxNetworkNethogs (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Process: string,
+    PID: long,
+    UID: long,
+    Username: string,
+    CommandLine: string,
+    Exe: string,
+    SentKBps: real,
+    RecvKBps: real,
+    Raddr: string,
+    Rport: int,
+    Laddr: string,
+    Lport: int,
+    Status: string,
+    CallChain: string,
+    ProcInfo: dynamic,
+    ChildrenTree: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxNetworkNethogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Network.Nethogs"
+    | where isnotempty(RawData.Process)
+    | extend
+        EventTime = todatetime(RawData["Timestamp"]),
+        Process = tostring(RawData.Process),
+        PID = tolong(RawData.PID),
+        UID = tolong(RawData.UID),
+        Username = tostring(RawData.ProcInfo.Username),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        SentKBps = toreal(RawData.Sent),
+        RecvKBps = toreal(RawData.Recv),
+        Raddr = tostring(RawData.Raddr),
+        Rport = toint(RawData.Rport),
+        Laddr = tostring(RawData.Laddr),
+        Lport = toint(RawData.Lport),
+        Status = tostring(RawData.Status),
+        CallChain = tostring(RawData.CallChain),
+        ProcInfo = RawData.ProcInfo,
+        ChildrenTree = RawData.ChildrenTree
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Process,
+        PID,
+        UID,
+        Username,
+        CommandLine,
+        Exe,
+        SentKBps,
+        RecvKBps,
+        Raddr,
+        Rport,
+        Laddr,
+        Lport,
+        Status,
+        CallChain,
+        ProcInfo,
+        ChildrenTree,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxNetworkNethogs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNethogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

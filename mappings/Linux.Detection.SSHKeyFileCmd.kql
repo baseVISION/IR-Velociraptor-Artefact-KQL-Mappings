@@ -1,0 +1,37 @@
+//ARTIFACT: Linux.Detection.SSHKeyFileCmd/findSSHAuthKeyCmd
+//NOTE: command="..." option in authorized_keys/*.pub (forced command, persistence); User from the path; no file time in the output: Timestamp = collection time (no event time in output)
+.create table LinuxDetectionSSHKeyFileCmd (
+    Timestamp: datetime,
+    Hostname: string,
+    CMD: string,
+    User: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionSSHKeyFileCmd() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.SSHKeyFileCmd/findSSHAuthKeyCmd"
+    | extend
+        CMD = tostring(RawData.CMD),
+        User = coalesce(extract(@'^/home/([^/]+)/', 1, tostring(RawData.OSPath)), extract(@'^/(root)/', 1, tostring(RawData.OSPath))),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        CMD,
+        User,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionSSHKeyFileCmd policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionSSHKeyFileCmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

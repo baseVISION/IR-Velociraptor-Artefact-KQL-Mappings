@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Events.ProcessCreation
+//NOTE: WMI Win32_ProcessStartTrace; Timestamp = TIME_CREATED; CommandLine/ParentCommandLine/CallChain from the process tracker (empty without one)
+.create table WindowsEventsProcessCreation (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    CommandLine: string,
+    PID: long,
+    PPID: long,
+    ParentCommandLine: string,
+    CallChain: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsProcessCreation() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.ProcessCreation"
+    | extend
+        Name = tostring(RawData.Name),
+        CommandLine = tostring(RawData.CommandLine),
+        PID = tolong(RawData.PID),
+        PPID = tolong(RawData.PPID),
+        ParentCommandLine = tostring(RawData.ParentCommandLine),
+        CallChain = tostring(RawData.CallChain),
+        EventTime = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        CommandLine,
+        PID,
+        PPID,
+        ParentCommandLine,
+        CallChain,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsProcessCreation policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

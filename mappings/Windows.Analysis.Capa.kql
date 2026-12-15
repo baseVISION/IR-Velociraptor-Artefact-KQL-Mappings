@@ -1,0 +1,52 @@
+//ARTIFACT: Windows.Analysis.Capa
+//NOTE: one row per capa rule match; the scanned file is only the File parameter (not in the row): Timestamp = collection time (no event time in output); Technique = '<technique> - <id>' of the first ATT&CK mapping
+.create table WindowsAnalysisCapa (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Namespace: string,
+    Tactic: string,
+    Technique: string,
+    Scope: string,
+    Author: dynamic,
+    Matches: dynamic,
+    Meta: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsAnalysisCapa() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Analysis.Capa"
+    | extend
+        Rule = tostring(RawData.Rule),
+        Namespace = tostring(RawData.Namespace),
+        Tactic = tostring(RawData.Tactic),
+        Technique = tostring(RawData.Technique),
+        Scope = tostring(RawData["_Scope"]),
+        Author = RawData["_Author"],
+        Matches = RawData.Matches,
+        Meta = RawData["_Meta"]
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Namespace,
+        Tactic,
+        Technique,
+        Scope,
+        Author,
+        Matches,
+        Meta,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsAnalysisCapa policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAnalysisCapa()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

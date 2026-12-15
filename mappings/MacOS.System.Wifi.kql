@@ -1,0 +1,57 @@
+//ARTIFACT: MacOS.System.Wifi
+//NOTE: Timestamp = latest of LastAutoJoinAt/LastManualJoinAt, else AddedAt; no passwords in this plist (keychain)
+.create table MacOSSystemWifi (
+    Timestamp: datetime,
+    Hostname: string,
+    SSID: string,
+    Network: string,
+    SecurityType: string,
+    AddedAt: datetime,
+    LastAutoJoinAt: datetime,
+    LastManualJoinAt: datetime,
+    HiddenNetwork: bool,
+    PersonalHotspot: bool,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemWifi() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.Wifi"
+    | extend
+        SSID = tostring(RawData.SSID),
+        Network = tostring(RawData.Network),
+        SecurityType = tostring(RawData.SecurityType),
+        AddedAt = todatetime(RawData.AddedAt),
+        LastAutoJoinAt = todatetime(RawData.LastAutoJoinAt),
+        LastManualJoinAt = todatetime(RawData.LastManualJoinAt),
+        HiddenNetwork = tobool(RawData.HiddenNetwork),
+        PersonalHotspot = tobool(RawData.PersonalHotspot),
+        Data = RawData._Data
+    | extend LastJoinAt = iff(isnull(LastAutoJoinAt), LastManualJoinAt, iff(isnull(LastManualJoinAt), LastAutoJoinAt, max_of(LastAutoJoinAt, LastManualJoinAt)))
+    | extend Timestamp = coalesce(LastJoinAt, AddedAt, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SSID,
+        Network,
+        SecurityType,
+        AddedAt,
+        LastAutoJoinAt,
+        LastManualJoinAt,
+        HiddenNetwork,
+        PersonalHotspot,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemWifi policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemWifi()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

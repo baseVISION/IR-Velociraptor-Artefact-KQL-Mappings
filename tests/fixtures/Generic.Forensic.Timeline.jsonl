@@ -1,0 +1,1 @@
+{"_artifact": "Generic.Forensic.Timeline", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Md5": 0, "OSPath": "/home/alice/.bashrc", "Inode": 1835014, "Mode": "-rw-r--r--", "Uid": 1000, "Gid": 1000, "Size": 3771, "Atime": "2026-12-14T08:00:00Z", "Mtime": "2026-12-01T10:00:00Z", "Ctime": "2026-12-01T10:00:00Z"}}

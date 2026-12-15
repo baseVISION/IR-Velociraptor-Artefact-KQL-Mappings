@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.Detection.TeamViewerLanguage
+//NOTE: TeamViewer log 'Changing keyboard layout to' lines; Timestamp = EventTime parsed from the log line
+.create table WindowsDetectionTeamViewerLanguage (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyboardLayout: string,
+    EventTime: datetime,
+    HitContent: string,
+    OSPath: string,
+    Rule: string,
+    RuleDescription: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionTeamViewerLanguage() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.TeamViewerLanguage"
+    | extend
+        KeyboardLayout = tostring(RawData.KeyboardLayout),
+        EventTime = todatetime(RawData.EventTime),
+        HitContent = tostring(RawData.HitContent),
+        OSPath = tostring(RawData.OSPath),
+        Rule = tostring(RawData.Rule),
+        RuleDescription = tostring(RawData.RuleDescription)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyboardLayout,
+        EventTime,
+        HitContent,
+        OSPath,
+        Rule,
+        RuleDescription,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionTeamViewerLanguage policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTeamViewerLanguage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

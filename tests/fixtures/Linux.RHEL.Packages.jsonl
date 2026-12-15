@@ -1,0 +1,1 @@
+{"_artifact": "Linux.RHEL.Packages", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Package": "openssh-server.x86_64", "Version": "8.7p1-38.el9", "Repository": "@baseos"}}

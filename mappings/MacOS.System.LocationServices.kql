@@ -1,0 +1,52 @@
+//ARTIFACT: MacOS.System.LocationServices
+//NOTE: Location services clients (Timestamp = collection time (no event time in output)); Data = full client entry
+.create table MacOSSystemLocationServices (
+    Timestamp: datetime,
+    Hostname: string,
+    BundleId: string,
+    BundlePath: string,
+    Authorized: string,
+    Whitelisted: bool,
+    Hide: bool,
+    Registered: string,
+    Requirement: string,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemLocationServices() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.LocationServices"
+    | extend 
+        BundleId = tostring(RawData.BundleId),
+        BundlePath = tostring(RawData.BundlePath),
+        Authorized = tostring(RawData.Authorized),
+        Whitelisted = tobool(RawData.Whitelisted),
+        Hide = tobool(RawData.Hide),
+        Registered = tostring(RawData.Registered),
+        Requirement = tostring(RawData.Requirement),
+        Data = RawData._Data
+    | project
+        Timestamp,
+        Hostname,
+        BundleId,
+        BundlePath,
+        Authorized,
+        Whitelisted,
+        Hide,
+        Registered,
+        Requirement,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemLocationServices policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemLocationServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

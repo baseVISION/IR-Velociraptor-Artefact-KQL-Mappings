@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.SVCHost", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "_allow_empty": ["SVCHostCommandLine"], "row": {"SVCHostPid": 6120, "SVCHostPpid": 5032, "SVCHostExe": "C:\\Users\\Public\\svchost.exe", "SVCHostCommandLine": null, "ParentName": "explorer.exe", "ParentExe": "C:\\Windows\\explorer.exe"}}

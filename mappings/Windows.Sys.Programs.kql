@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Sys.Programs
+//NOTE: Timestamp = Uninstall key last write time (install/update); InstallDate kept as reported (usually YYYYMMDD string)
+.create table WindowsSysPrograms (
+    Timestamp: datetime,
+    Hostname: string,
+    DisplayName: string,
+    DisplayVersion: string,
+    Publisher: string,
+    InstallDate: string,
+    InstallLocation: string,
+    InstallSource: string,
+    UninstallString: string,
+    KeyLastWriteTimestamp: datetime,
+    KeyName: string,
+    KeyPath: string,
+    Language: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSysPrograms() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sys.Programs"
+    | extend 
+        DisplayName = tostring(RawData.DisplayName),
+        DisplayVersion = tostring(RawData.DisplayVersion),
+        Publisher = tostring(RawData.Publisher),
+        InstallDate = tostring(RawData.InstallDate),
+        InstallLocation = tostring(RawData.InstallLocation),
+        InstallSource = tostring(RawData.InstallSource),
+        UninstallString = tostring(RawData.UninstallString),
+        KeyLastWriteTimestamp = todatetime(RawData.KeyLastWriteTimestamp),
+        KeyName = tostring(RawData.KeyName),
+        KeyPath = tostring(RawData.KeyPath),
+        Language = tostring(RawData.Language)
+    | extend Timestamp = coalesce(KeyLastWriteTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DisplayName,
+        DisplayVersion,
+        Publisher,
+        InstallDate,
+        InstallLocation,
+        InstallSource,
+        UninstallString,
+        KeyLastWriteTimestamp,
+        KeyName,
+        KeyPath,
+        Language,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSysPrograms policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysPrograms()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

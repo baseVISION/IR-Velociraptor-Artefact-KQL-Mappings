@@ -1,0 +1,42 @@
+//ARTIFACT: Windows.Detection.Thumbdrives.List
+//NOTE: Timestamp = collection time = when the new file on the removable drive was seen (10 s diff poll); Modified = file mtime (kept when copying, so not the copy time). Max 1000 files per drive
+.create table WindowsDetectionThumbdrivesList (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Drive: string,
+    Size: long,
+    Modified: datetime,
+    Diff: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionThumbdrivesList() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Thumbdrives.List"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Drive = extract(@"^([A-Za-z]:)", 1, tostring(RawData.OSPath)),
+        Size = tolong(RawData.Size),
+        Modified = todatetime(RawData.Modified),
+        Diff = tostring(RawData.Diff)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Drive,
+        Size,
+        Modified,
+        Diff,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionThumbdrivesList policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionThumbdrivesList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.Detection.InstallHistory/Install History", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["ContentType"], "row": {"DisplayName": "VRTest Agent", "DisplayVersion": "1.2.3", "ProcessName": "installer", "InstallDate": "2026-12-12T21:58:00Z", "ContentType": "", "PackageIdentifiers": ["com.example.vrtest.pkg"]}}

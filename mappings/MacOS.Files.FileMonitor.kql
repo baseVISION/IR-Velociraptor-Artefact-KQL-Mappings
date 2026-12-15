@@ -1,0 +1,68 @@
+//ARTIFACT: MacOS.Files.FileMonitor
+//NOTE: Parses Objective-See FileMonitor JSONL (JSONLGlob has no default); File = destination path, Path = process path; Content = full file record (e.g. source of renames)
+.create table MacOSFilesFileMonitor (
+    Timestamp: datetime,
+    Hostname: string,
+    Event: string,
+    File: string,
+    Process: string,
+    Path: string,
+    Arguments: dynamic,
+    UID: long,
+    PID: long,
+    ParentPID: long,
+    Ancestors: dynamic,
+    SigningInfoReported: dynamic,
+    SigningInfoComputed: dynamic,
+    Time: datetime,
+    Content: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSFilesFileMonitor() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Files.FileMonitor"
+    | extend 
+        Event = tostring(RawData.Event),
+        File = tostring(RawData.File),
+        Process = tostring(RawData.Process),
+        Path = tostring(RawData.Path),
+        Arguments = RawData.Arguments,
+        UID = tolong(RawData.UID),
+        PID = tolong(RawData.PID),
+        ParentPID = tolong(RawData["Parent PID"]),
+        Ancestors = RawData.Ancestors,
+        SigningInfoReported = RawData["Signing Info (Reported)"],
+        SigningInfoComputed = RawData["Signing Info (Computed)"],
+        Time = todatetime(RawData.Time),
+        Content = RawData._Content
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Event,
+        File,
+        Process,
+        Path,
+        Arguments,
+        UID,
+        PID,
+        ParentPID,
+        Ancestors,
+        SigningInfoReported,
+        SigningInfoComputed,
+        Time,
+        Content,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSFilesFileMonitor policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSFilesFileMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

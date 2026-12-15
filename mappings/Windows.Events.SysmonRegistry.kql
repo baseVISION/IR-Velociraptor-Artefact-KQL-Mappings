@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.Events.SysmonRegistry
+//NOTE: Sysmon registry events 12/13/14 matching KeyRegex; Value = Sysmon Details (new value for EID 13, new name for 14); Timestamp = Sysmon UtcTime
+.create table WindowsEventsSysmonRegistry (
+    Timestamp: datetime,
+    Hostname: string,
+    DetectionDetails: string,
+    Mitre: string,
+    EventType: string,
+    TargetObject: string,
+    Value: string,
+    Image: string,
+    User: string,
+    ProcessId: long,
+    ProcessGuid: string,
+    EventId: int,
+    DetectionRegex: string,
+    EventTime: datetime,
+    Detection: dynamic,
+    ProcessInfo: dynamic,
+    ProcessChain: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsSysmonRegistry() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.SysmonRegistry"
+    | extend 
+        DetectionDetails = tostring(RawData.Detection.Details),
+        Mitre = tostring(RawData.Detection["ATT&CK"]),
+        EventType = tostring(RawData.EventType),
+        TargetObject = tostring(RawData.TargetObject),
+        Value = tostring(RawData.Value),
+        Image = tostring(RawData.ProcessInfo.Image),
+        User = tostring(RawData.ProcessInfo.User),
+        ProcessId = tolong(RawData.ProcessInfo.ProcessId),
+        ProcessGuid = tostring(RawData.ProcessInfo.ProcessGuid),
+        EventId = toint(RawData.EventId),
+        DetectionRegex = tostring(RawData.Detection.Regex),
+        EventTime = todatetime(RawData.EventTime),
+        Detection = RawData.Detection,
+        ProcessInfo = RawData.ProcessInfo,
+        ProcessChain = RawData.ProcessChain
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        DetectionDetails,
+        Mitre,
+        EventType,
+        TargetObject,
+        Value,
+        Image,
+        User,
+        ProcessId,
+        ProcessGuid,
+        EventId,
+        DetectionRegex,
+        EventTime,
+        Detection,
+        ProcessInfo,
+        ProcessChain,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsSysmonRegistry policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsSysmonRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.Forensics.NotificationsDatabase
+//NOTE: wpndatabase.db Notification rows (toast text in PayloadRaw XML); Application = HandlerInfo.PrimaryId; the profile path is not in the output
+.create table WindowsForensicsNotificationsDatabase (
+    Timestamp: datetime,
+    Hostname: string,
+    ArrivalTime: datetime,
+    Application: string,
+    NotificationType: string,
+    PayloadType: string,
+    PayloadRaw: string,
+    Tag: string,
+    NotificationGroup: string,
+    ExpiryTime: datetime,
+    Id: long,
+    HandlerId: long,
+    DataVersion: long,
+    HandlerInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsNotificationsDatabase() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.NotificationsDatabase"
+    | extend
+        ArrivalTime = todatetime(RawData.ArrivalTime),
+        Application = tostring(RawData.Application),
+        NotificationType = tostring(RawData["Type"]),
+        PayloadType = tostring(RawData.PayloadType),
+        PayloadRaw = tostring(RawData.PayloadRaw),
+        Tag = tostring(RawData.Tag),
+        NotificationGroup = tostring(RawData["Group"]),
+        ExpiryTime = todatetime(RawData.ExpiryTime),
+        Id = tolong(RawData.Id),
+        HandlerId = tolong(RawData.HandlerId),
+        DataVersion = tolong(RawData.DataVersion),
+        HandlerInfo = RawData.HandlerInfo
+    | extend Timestamp = coalesce(ArrivalTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ArrivalTime,
+        Application,
+        NotificationType,
+        PayloadType,
+        PayloadRaw,
+        Tag,
+        NotificationGroup,
+        ExpiryTime,
+        Id,
+        HandlerId,
+        DataVersion,
+        HandlerInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsNotificationsDatabase policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotificationsDatabase()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

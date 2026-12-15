@@ -1,0 +1,34 @@
+//ARTIFACT: Windows.Detection.Network.Changed
+//NOTE: Diff = added/removed NetworkList profile since the last poll; Timestamp = collection time (no event time in output) = time the change was seen (CLIENT_EVENT, polled every Period seconds)
+.create table WindowsDetectionNetworkChanged (
+    Timestamp: datetime,
+    Hostname: string,
+    Diff: string,
+    NetworkName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionNetworkChanged() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Network.Changed"
+    | extend 
+        Diff = tostring(RawData.Diff),
+        NetworkName = tostring(RawData.NetworkName)
+    | project
+        Timestamp,
+        Hostname,
+        Diff,
+        NetworkName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionNetworkChanged policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNetworkChanged()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

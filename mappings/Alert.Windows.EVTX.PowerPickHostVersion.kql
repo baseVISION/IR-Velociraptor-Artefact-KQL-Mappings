@@ -1,0 +1,59 @@
+//ARTIFACT: Alert.Windows.EVTX.PowerPickHostVersion
+//NOTE: PowerShell EID 400 with HostVersion=1.0 (PowerPick/unmanaged PowerShell); HostApplication/HostVersion/EngineVersion parsed from Message
+.create table AlertWindowsEVTXPowerPickHostVersion (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: int,
+    HostApplication: string,
+    HostVersion: string,
+    EngineVersion: string,
+    Computer: string,
+    Message: string,
+    Channel: string,
+    Provider: string,
+    EventRecordID: long,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteAlertWindowsEVTXPowerPickHostVersion() {
+    RawVelociraptorEvents
+    | where Artifact == "Alert.Windows.EVTX.PowerPickHostVersion"
+    | extend 
+        EventID = toint(RawData.EventID),
+        HostApplication = tostring(extract(@"HostApplication=([^\r\n]*)", 1, tostring(RawData.Message))),
+        HostVersion = tostring(extract(@"HostVersion=([^\r\n]*)", 1, tostring(RawData.Message))),
+        EngineVersion = tostring(extract(@"EngineVersion=([^\r\n]*)", 1, tostring(RawData.Message))),
+        Computer = tostring(RawData.Computer),
+        Message = tostring(RawData.Message),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        HostApplication,
+        HostVersion,
+        EngineVersion,
+        Computer,
+        Message,
+        Channel,
+        Provider,
+        EventRecordID,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table AlertWindowsEVTXPowerPickHostVersion policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteAlertWindowsEVTXPowerPickHostVersion()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

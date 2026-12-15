@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Sys.Drivers/SignedDrivers
-//NOTE: WMI Win32_PnPSignedDriver (PnP device drivers); no event time -> Timestamp = collection time. DriverDate parsed from the WMI CIM_DATETIME string (vendor driver date, not install time)
+//NOTE: WMI Win32_PnPSignedDriver (PnP device drivers); Timestamp = collection time (no event time in output). DriverDate parsed from the WMI CIM_DATETIME string (vendor driver date, not install time)
 .create table WindowsSysDriversSignedDrivers (
     Timestamp: datetime,
     Hostname: string,
@@ -85,7 +85,7 @@
 .alter table WindowsSysDriversSignedDrivers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysDriversSignedDrivers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Sys.Drivers/RunningDrivers
-//NOTE: WMI Win32_SystemDriver (all kernel driver services, State shows Running/Stopped) + authenticode + hashes of PathName; no event time -> Timestamp = collection time. With DISABLE_DANGEROUS_API_CALLS=Y AuthenticodeTrusted is always "Unknown"
+//NOTE: WMI Win32_SystemDriver (all kernel driver services, State shows Running/Stopped) + authenticode + hashes of PathName; Timestamp = collection time (no event time in output). With DISABLE_DANGEROUS_API_CALLS=Y AuthenticodeTrusted is always "Unknown"
 .create table WindowsSysDriversRunningDrivers (
     Timestamp: datetime,
     Hostname: string,

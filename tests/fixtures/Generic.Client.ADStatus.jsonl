@@ -1,0 +1,1 @@
+{"_artifact": "Generic.Client.ADStatus", "_collection_time": true, "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["RealmName", "RealmType", "AllowedUsers", "AllowedGroups", "AdminGroups"], "row": {"AzureAdJoined": false, "EnterpriseJoined": false, "DomainJoined": true, "NetBIOS": "EXAMPLE", "DeviceName": "wintest01", "Domain": "AD.EXAMPLE.ORG"}}

@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.System.PowerEfficiencyDiagnostics
+//NOTE: processes with significant CPU use from the powercfg energy report XML (Troubleshooter[5]); upstream iterates only the first report's entries, once per report file; Timestamp = report file mtime (FileMtime)
+.create table WindowsSystemPowerEfficiencyDiagnostics (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    PID: long,
+    AvgUtilization: real,
+    Modules: dynamic,
+    FullPath: string,
+    FileMtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPowerEfficiencyDiagnostics() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.PowerEfficiencyDiagnostics"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        PID = tolong(RawData.PID),
+        AvgUtilization = todouble(RawData.AvgUtilization),
+        Modules = RawData.Modules,
+        FullPath = tostring(RawData.FullPath),
+        FileMtime = todatetime(RawData.FileMtime)
+    | extend Timestamp = coalesce(FileMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        PID,
+        AvgUtilization,
+        Modules,
+        FullPath,
+        FileMtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPowerEfficiencyDiagnostics policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowerEfficiencyDiagnostics()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

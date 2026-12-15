@@ -1,0 +1,50 @@
+//ARTIFACT: Windows.Applications.AnyDesk.LogParser
+//NOTE: Timestamp = Date of the ad.trace line (no time zone in the log, taken as UTC)
+.create table WindowsApplicationsAnyDeskLogParser (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Message: string,
+    RemoteIP: string,
+    ExternalIPAddress: string,
+    PID: long,
+    PPID: long,
+    Date: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsAnyDeskLogParser() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.AnyDesk.LogParser"
+    | extend
+        EventTime = todatetime(RawData.Date),
+        Message = tostring(RawData.Message),
+        RemoteIP = tostring(RawData.RemoteIP),
+        ExternalIPAddress = tostring(RawData.ExternalIPAddress),
+        PID = tolong(RawData.PID),
+        PPID = tolong(RawData.PPID),
+        Date = tostring(RawData.Date)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Message,
+        RemoteIP,
+        ExternalIPAddress,
+        PID,
+        PPID,
+        Date,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsAnyDeskLogParser policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsAnyDeskLogParser()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

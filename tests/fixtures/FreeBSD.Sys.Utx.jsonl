@@ -1,0 +1,1 @@
+{"_artifact": "FreeBSD.Sys.Utx", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"user": "alice", "login_time": "2026-12-14T08:01:00Z", "logout_time": "09:15", "session_length": "(01:14)", "tty": "pts/0", "remote": "192.0.2.10", "utx_log": "/var/log/utx.log"}}

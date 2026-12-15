@@ -1,0 +1,98 @@
+//ARTIFACT: Windows.System.AppCompatPCAExtend/AppLaunchDic
+//NOTE: PcaAppLaunchDic.txt (Program Compatibility Assistant, Win11 22H2+): Timestamp = LastExecuted (UTC)
+.create table WindowsSystemAppCompatPCAExtendAppLaunchDic (
+    Timestamp: datetime,
+    Hostname: string,
+    ExePath: string,
+    LastExecuted: datetime,
+    SourceFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemAppCompatPCAExtendAppLaunchDic() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.AppCompatPCAExtend/AppLaunchDic"
+    | extend
+        ExePath = tostring(RawData.ExePath),
+        LastExecuted = todatetime(RawData.LastExecuted),
+        SourceFile = tostring(RawData.SourceFile)
+    | extend Timestamp = coalesce(LastExecuted, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ExePath,
+        LastExecuted,
+        SourceFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemAppCompatPCAExtendAppLaunchDic policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAppCompatPCAExtendAppLaunchDic()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.System.AppCompatPCAExtend/GeneralDB
+//NOTE: PcaGeneralDb0.txt runtime events; RunStatusLabel 1 Launched / 2 Abnormal Exit / 3 PCA Resolved; Timestamp = RuntimeTimestamp (UTC)
+.create table WindowsSystemAppCompatPCAExtendGeneralDB (
+    Timestamp: datetime,
+    Hostname: string,
+    ExePath: string,
+    RuntimeTimestamp: datetime,
+    RunStatus: string,
+    RunStatusLabel: string,
+    Status: string,
+    Description: string,
+    Vendor: string,
+    FileVersion: string,
+    ProgramID: string,
+    SourceFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemAppCompatPCAExtendGeneralDB() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.AppCompatPCAExtend/GeneralDB"
+    | extend
+        ExePath = tostring(RawData.ExePath),
+        RuntimeTimestamp = todatetime(RawData.RuntimeTimestamp),
+        RunStatus = tostring(RawData.RunStatus),
+        RunStatusLabel = tostring(RawData.RunStatusLabel),
+        Status = tostring(RawData.Status),
+        Description = tostring(RawData.Description),
+        Vendor = tostring(RawData.Vendor),
+        FileVersion = tostring(RawData.FileVersion),
+        ProgramID = tostring(RawData.ProgramID),
+        SourceFile = tostring(RawData.SourceFile)
+    | extend Timestamp = coalesce(RuntimeTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ExePath,
+        RuntimeTimestamp,
+        RunStatus,
+        RunStatusLabel,
+        Status,
+        Description,
+        Vendor,
+        FileVersion,
+        ProgramID,
+        SourceFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemAppCompatPCAExtendGeneralDB policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAppCompatPCAExtendGeneralDB()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

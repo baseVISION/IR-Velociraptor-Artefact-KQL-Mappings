@@ -1,0 +1,61 @@
+//ARTIFACT: Windows.Analysis.SuspiciousWMIConsumers
+//NOTE: current WMI subscriptions: Timestamp = collection time (no event time in output); ConsumerDetails/FilterDetails are the full WMI objects (a list if several share a name); namespace is not in the row
+.create table WindowsAnalysisSuspiciousWMIConsumers (
+    Timestamp: datetime,
+    Hostname: string,
+    ConsumerName: string,
+    CommandLineTemplate: string,
+    ExecutablePath: string,
+    ScriptingEngine: string,
+    ScriptText: string,
+    ScriptFileName: string,
+    FilterName: string,
+    FilterQuery: string,
+    EventNamespace: string,
+    ConsumerDetails: dynamic,
+    FilterDetails: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsAnalysisSuspiciousWMIConsumers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Analysis.SuspiciousWMIConsumers"
+    | extend
+        ConsumerName = tostring(RawData.ConsumerDetails.Name),
+        CommandLineTemplate = tostring(RawData.ConsumerDetails.CommandLineTemplate),
+        ExecutablePath = tostring(RawData.ConsumerDetails.ExecutablePath),
+        ScriptingEngine = tostring(RawData.ConsumerDetails.ScriptingEngine),
+        ScriptText = tostring(RawData.ConsumerDetails.ScriptText),
+        ScriptFileName = tostring(RawData.ConsumerDetails.ScriptFileName),
+        FilterName = tostring(RawData.FilterDetails.Name),
+        FilterQuery = tostring(RawData.FilterDetails.Query),
+        EventNamespace = tostring(RawData.FilterDetails.EventNamespace),
+        ConsumerDetails = RawData.ConsumerDetails,
+        FilterDetails = RawData.FilterDetails
+    | project
+        Timestamp,
+        Hostname,
+        ConsumerName,
+        CommandLineTemplate,
+        ExecutablePath,
+        ScriptingEngine,
+        ScriptText,
+        ScriptFileName,
+        FilterName,
+        FilterQuery,
+        EventNamespace,
+        ConsumerDetails,
+        FilterDetails,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsAnalysisSuspiciousWMIConsumers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAnalysisSuspiciousWMIConsumers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

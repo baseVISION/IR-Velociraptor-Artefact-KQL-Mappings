@@ -1,0 +1,95 @@
+//ARTIFACT: Windows.Detection.Onenote
+//NOTE: Type = EmbeddedFile|Metadata; Timestamp = metadata ModificationDate/CreateDate, else .one file Mtime
+.create table WindowsDetectionOnenote (
+    Timestamp: datetime,
+    Hostname: string,
+    Type: string,
+    OSPath: string,
+    Name: string,
+    Title: string,
+    EmbeddedMagic: string,
+    EmbeddedExtension: string,
+    EmbeddedSHA256: string,
+    EmbeddedSize: long,
+    CreateDate: datetime,
+    ModificationDate: datetime,
+    Offset: long,
+    OneFileSHA256: string,
+    OneFileMD5: string,
+    Size: long,
+    Mtime: datetime,
+    Btime: datetime,
+    EmbeddedPreview: string,
+    Extracted: dynamic,
+    Timestamps: dynamic,
+    OneFileHash: dynamic,
+    EmbeddedUpload: dynamic,
+    OneFileUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionOnenote() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Onenote"
+    | extend
+        Type = tostring(RawData["Type"]),
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Title = tostring(RawData.Extracted["Title"]),
+        EmbeddedMagic = tostring(RawData.Extracted.Magic),
+        EmbeddedExtension = tostring(RawData.Extracted.Extension),
+        EmbeddedSHA256 = tostring(RawData.Extracted.SHA256),
+        EmbeddedSize = tolong(RawData.Extracted.Size),
+        CreateDate = todatetime(RawData.Extracted.CreateDate),
+        ModificationDate = todatetime(RawData.Extracted.ModificationDate),
+        Offset = tolong(RawData.Offset),
+        OneFileSHA256 = tostring(RawData.OneFileHash.SHA256),
+        OneFileMD5 = tostring(RawData.OneFileHash.MD5),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Btime = todatetime(RawData.Timestamps.Btime),
+        EmbeddedPreview = tostring(RawData.EmbeddedPreview),
+        Extracted = RawData.Extracted,
+        Timestamps = RawData.Timestamps,
+        OneFileHash = RawData.OneFileHash,
+        EmbeddedUpload = RawData.EmbeddedUpload,
+        OneFileUpload = RawData.OneFileUpload
+    | extend Timestamp = coalesce(coalesce(ModificationDate, CreateDate, Mtime), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Type,
+        OSPath,
+        Name,
+        Title,
+        EmbeddedMagic,
+        EmbeddedExtension,
+        EmbeddedSHA256,
+        EmbeddedSize,
+        CreateDate,
+        ModificationDate,
+        Offset,
+        OneFileSHA256,
+        OneFileMD5,
+        Size,
+        Mtime,
+        Btime,
+        EmbeddedPreview,
+        Extracted,
+        Timestamps,
+        OneFileHash,
+        EmbeddedUpload,
+        OneFileUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionOnenote policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionOnenote()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

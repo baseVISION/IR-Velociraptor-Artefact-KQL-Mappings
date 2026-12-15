@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.Detection.USBYara
+//NOTE: Timestamp = USB plug-in time; FullPath is empty with current Generic.Detection.Yara.Glob (emits OSPath, artifact still selects FullPath) - use HitContext.Path / DriveName
+.create table WindowsDetectionUSBYara (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    FullPath: string,
+    HitOffset: long,
+    Size: long,
+    Fqdn: string,
+    VolumeName: string,
+    VolumeSerialNumber: string,
+    DriveName: string,
+    Mtime: datetime,
+    Btime: datetime,
+    EventTime: datetime,
+    Meta: dynamic,
+    HitContext: dynamic,
+    SITimestamps: dynamic,
+    DiskInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionUSBYara() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.USBYara"
+    | extend 
+        Rule = tostring(RawData.Rule),
+        FullPath = tostring(RawData.FullPath),
+        HitOffset = tolong(RawData.HitOffset),
+        Size = tolong(RawData.Size),
+        Fqdn = tostring(RawData.Hostname),
+        VolumeName = tostring(RawData.DiskInfo.VolumeName),
+        VolumeSerialNumber = tostring(RawData.DiskInfo.VolumeSerialNumber),
+        DriveName = tostring(RawData.DiskInfo.Name),
+        Mtime = todatetime(RawData.SITimestamps.Mtime),
+        Btime = todatetime(RawData.SITimestamps.Btime),
+        EventTime = todatetime(RawData.EventTime),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        SITimestamps = RawData.SITimestamps,
+        DiskInfo = RawData.DiskInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        FullPath,
+        HitOffset,
+        Size,
+        Fqdn,
+        VolumeName,
+        VolumeSerialNumber,
+        DriveName,
+        Mtime,
+        Btime,
+        EventTime,
+        Meta,
+        HitContext,
+        SITimestamps,
+        DiskInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionUSBYara policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUSBYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

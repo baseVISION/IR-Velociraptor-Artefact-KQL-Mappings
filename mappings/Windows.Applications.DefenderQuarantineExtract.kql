@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.Applications.DefenderQuarantineExtract
+//NOTE: decrypted Defender quarantine ResourceData; Timestamp = Mtime of the quarantine file (~quarantine time); Hash/Magic/ParsedPE describe the decoded original file; UnparsedFooter (binary) only in RawData; Upload only with UploadDecodedFiles=Y (upstream uploads every decoded file on each row)
+.create table WindowsApplicationsDefenderQuarantineExtract (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    Name: string,
+    Magic: string,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
+    MalfileLen: long,
+    OSPath: string,
+    ParsedPE: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsDefenderQuarantineExtract() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.DefenderQuarantineExtract"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        Name = tostring(RawData.Name),
+        Magic = tostring(RawData.Magic),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        MD5 = tostring(RawData.Hash.MD5),
+        MalfileLen = tolong(RawData.MalfileLen),
+        OSPath = tostring(RawData.OSPath),
+        ParsedPE = RawData.ParsedPE,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        Name,
+        Magic,
+        SHA256,
+        SHA1,
+        MD5,
+        MalfileLen,
+        OSPath,
+        ParsedPE,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsDefenderQuarantineExtract policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDefenderQuarantineExtract()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

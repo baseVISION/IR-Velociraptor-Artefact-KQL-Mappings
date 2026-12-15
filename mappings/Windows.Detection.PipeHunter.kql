@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Detection.PipeHunter
+//NOTE: raw execve row: PowerShell ConvertTo-Json in Stdout (parsed below); empty Stdout = pipe not found; AccessControlType 0 = Allow; Timestamp = collection time (no event time in output)
+.create table WindowsDetectionPipeHunter (
+    Timestamp: datetime,
+    Hostname: string,
+    NamedPipe: string,
+    ProcessId: long,
+    ProcessName: string,
+    IdentityReference: dynamic,
+    AccessControlType: dynamic,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionPipeHunter() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.PipeHunter"
+    | extend
+        NamedPipe = tostring(parse_json(tostring(RawData.Stdout)).NamedPipe),
+        ProcessId = tolong(parse_json(tostring(RawData.Stdout)).ProcessId),
+        ProcessName = tostring(parse_json(tostring(RawData.Stdout)).ProcessName),
+        IdentityReference = parse_json(tostring(RawData.Stdout)).IdentityReference,
+        AccessControlType = parse_json(tostring(RawData.Stdout)).AccessControlType,
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        NamedPipe,
+        ProcessId,
+        ProcessName,
+        IdentityReference,
+        AccessControlType,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionPipeHunter policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPipeHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

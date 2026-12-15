@@ -1,0 +1,182 @@
+//ARTIFACT: Windows.Forensics.CBS/FeatureChanges
+//NOTE: Optional feature state changes from CBS.log/CbsPersist_*.log; Timestamp = log Time (local time converted with LogTimezone); Client = CBS client of the last session started before the change
+.create table WindowsForensicsCBSFeatureChanges (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Feature: string,
+    PreviousState: string,
+    NewState: string,
+    Client: string,
+    RemovePayload: bool,
+    Package: string,
+    Session: string,
+    SessionResult: string,
+    RebootRequired: string,
+    LogFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsCBSFeatureChanges() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.CBS/FeatureChanges"
+    | extend
+        Time = todatetime(RawData.Time),
+        Feature = tostring(RawData.Feature),
+        PreviousState = tostring(RawData.PreviousState),
+        NewState = tostring(RawData.NewState),
+        Client = tostring(RawData.Client),
+        RemovePayload = tobool(RawData.RemovePayload),
+        Package = tostring(RawData.Package),
+        Session = tostring(RawData.Session),
+        SessionResult = tostring(RawData.SessionResult),
+        RebootRequired = tostring(RawData.RebootRequired),
+        LogFile = tostring(RawData.LogFile)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Feature,
+        PreviousState,
+        NewState,
+        Client,
+        RemovePayload,
+        Package,
+        Session,
+        SessionResult,
+        RebootRequired,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsCBSFeatureChanges policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsCBSFeatureChanges()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.CBS/PackageChanges
+//NOTE: Timestamp = log Time (local time converted with LogTimezone)
+.create table WindowsForensicsCBSPackageChanges (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Package: string,
+    StartState: string,
+    TargetState: string,
+    CurrentState: string,
+    Status: string,
+    Client: string,
+    FailureSource: string,
+    RebootRequired: string,
+    ReleaseType: string,
+    ExecutionSequence: int,
+    LogFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsCBSPackageChanges() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.CBS/PackageChanges"
+    | extend
+        Time = todatetime(RawData.Time),
+        Package = tostring(RawData.Package),
+        StartState = tostring(RawData.StartState),
+        TargetState = tostring(RawData.TargetState),
+        CurrentState = tostring(RawData.CurrentState),
+        Status = tostring(RawData.Status),
+        Client = tostring(RawData.Client),
+        FailureSource = tostring(RawData.FailureSource),
+        RebootRequired = tostring(RawData.RebootRequired),
+        ReleaseType = tostring(RawData.ReleaseType),
+        ExecutionSequence = toint(RawData.ExecutionSequence),
+        LogFile = tostring(RawData.LogFile)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Package,
+        StartState,
+        TargetState,
+        CurrentState,
+        Status,
+        Client,
+        FailureSource,
+        RebootRequired,
+        ReleaseType,
+        ExecutionSequence,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsCBSPackageChanges policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsCBSPackageChanges()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.CBS/DismOperations
+//NOTE: dism.exe command lines (Tool dism.exe, Pid empty) and image-changing DISM API calls (Tool DISM API, Operation/Parameters); Timestamp = log Time
+.create table WindowsForensicsCBSDismOperations (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Tool: string,
+    CommandLine: string,
+    Operation: string,
+    Parameters: string,
+    ParentProcess: string,
+    ParentPid: int,
+    Pid: int,
+    LogFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsCBSDismOperations() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.CBS/DismOperations"
+    | extend
+        Time = todatetime(RawData.Time),
+        Tool = tostring(RawData.Tool),
+        CommandLine = tostring(RawData.CommandLine),
+        Operation = tostring(RawData.Operation),
+        Parameters = tostring(RawData.Parameters),
+        ParentProcess = tostring(RawData.ParentProcess),
+        ParentPid = toint(RawData.ParentPid),
+        Pid = toint(RawData.Pid),
+        LogFile = tostring(RawData.LogFile)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Tool,
+        CommandLine,
+        Operation,
+        Parameters,
+        ParentProcess,
+        ParentPid,
+        Pid,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsCBSDismOperations policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsCBSDismOperations()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

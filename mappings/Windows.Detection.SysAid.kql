@@ -1,0 +1,301 @@
+//ARTIFACT: Windows.Detection.SysAid/Yara.Process
+//NOTE: Windows.Detection.Yara.Process hits (SysAid CVE-2023-47246 IOCs); Timestamp = collection time (no event time in output)
+.create table WindowsDetectionSysAidYaraProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MetaDescription: string,
+    ProcessName: string,
+    Pid: long,
+    ExePath: string,
+    CommandLine: string,
+    YaraString: string,
+    HitOffset: long,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    ProcessDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSysAidYaraProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.SysAid/Yara.Process"
+    | extend
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        ExePath = tostring(RawData.ExePath),
+        CommandLine = tostring(RawData.CommandLine),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        ProcessDump = RawData.ProcessDump
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MetaDescription,
+        ProcessName,
+        Pid,
+        ExePath,
+        CommandLine,
+        YaraString,
+        HitOffset,
+        Tags,
+        Meta,
+        HitContext,
+        ProcessDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSysAidYaraProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSysAidYaraProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.SysAid/Disk.Ntfs
+//NOTE: Windows.NTFS.MFT matches for SysAid IOC file names/paths; Timestamp = Created0x10 (file drop)
+.create table WindowsDetectionSysAidDiskNtfs (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    FileName: string,
+    FileSize: long,
+    InUse: bool,
+    IsDir: bool,
+    Created0x10: datetime,
+    LastModified0x10: datetime,
+    LastRecordChange0x10: datetime,
+    LastAccess0x10: datetime,
+    Created0x30: datetime,
+    LastModified0x30: datetime,
+    LastRecordChange0x30: datetime,
+    LastAccess0x30: datetime,
+    SI_Lt_FN: bool,
+    USecZeros: bool,
+    Copied: bool,
+    HasADS: bool,
+    FileNames: dynamic,
+    FileNameTypes: string,
+    Links: dynamic,
+    EntryNumber: long,
+    ParentEntryNumber: long,
+    ReferenceCount: long,
+    Drive: string,
+    NtfsMetadata: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSysAidDiskNtfs() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.SysAid/Disk.Ntfs"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        FileName = tostring(RawData.FileName),
+        FileSize = tolong(RawData.FileSize),
+        InUse = tobool(RawData.InUse),
+        IsDir = tobool(RawData.IsDir),
+        Created0x10 = todatetime(RawData.Created0x10),
+        LastModified0x10 = todatetime(RawData.LastModified0x10),
+        LastRecordChange0x10 = todatetime(RawData.LastRecordChange0x10),
+        LastAccess0x10 = todatetime(RawData.LastAccess0x10),
+        Created0x30 = todatetime(RawData.Created0x30),
+        LastModified0x30 = todatetime(RawData.LastModified0x30),
+        LastRecordChange0x30 = todatetime(RawData.LastRecordChange0x30),
+        LastAccess0x30 = todatetime(RawData.LastAccess0x30),
+        SI_Lt_FN = tobool(RawData.SI_Lt_FN),
+        USecZeros = tobool(RawData.USecZeros),
+        Copied = tobool(RawData.Copied),
+        HasADS = tobool(RawData.HasADS),
+        FileNames = RawData.FileNames,
+        FileNameTypes = tostring(RawData.FileNameTypes),
+        Links = RawData._Links,
+        EntryNumber = tolong(RawData.EntryNumber),
+        ParentEntryNumber = tolong(RawData.ParentEntryNumber),
+        ReferenceCount = tolong(RawData.ReferenceCount),
+        Drive = tostring(RawData.Drive),
+        NtfsMetadata = RawData.NtfsMetadata
+    | extend Timestamp = coalesce(Created0x10, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        FileName,
+        FileSize,
+        InUse,
+        IsDir,
+        Created0x10,
+        LastModified0x10,
+        LastRecordChange0x10,
+        LastAccess0x10,
+        Created0x30,
+        LastModified0x30,
+        LastRecordChange0x30,
+        LastAccess0x30,
+        SI_Lt_FN,
+        USecZeros,
+        Copied,
+        HasADS,
+        FileNames,
+        FileNameTypes,
+        Links,
+        EntryNumber,
+        ParentEntryNumber,
+        ReferenceCount,
+        Drive,
+        NtfsMetadata,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSysAidDiskNtfs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSysAidDiskNtfs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.SysAid/Forensic.Usn
+//NOTE: Windows.Forensics.Usn journal entries for SysAid IOC names; Timestamp = USN record time (EventTimestamp)
+.create table WindowsDetectionSysAidForensicUsn (
+    Timestamp: datetime,
+    Hostname: string,
+    Filename: string,
+    OSPath: string,
+    Reason: dynamic,
+    EventTimestamp: datetime,
+    FileAttributes: dynamic,
+    SourceInfo: dynamic,
+    MFTId: long,
+    Sequence: long,
+    ParentMFTId: long,
+    ParentSequence: long,
+    Usn: long,
+    Links: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSysAidForensicUsn() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.SysAid/Forensic.Usn"
+    | extend
+        Filename = tostring(RawData.Filename),
+        OSPath = tostring(RawData.OSPath),
+        Reason = RawData.Reason,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        FileAttributes = RawData.FileAttributes,
+        SourceInfo = RawData.SourceInfo,
+        MFTId = tolong(RawData.MFTId),
+        Sequence = tolong(RawData.Sequence),
+        ParentMFTId = tolong(RawData.ParentMFTId),
+        ParentSequence = tolong(RawData.ParentSequence),
+        Usn = tolong(RawData.Usn),
+        Links = RawData._Links
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Filename,
+        OSPath,
+        Reason,
+        EventTimestamp,
+        FileAttributes,
+        SourceInfo,
+        MFTId,
+        Sequence,
+        ParentMFTId,
+        ParentSequence,
+        Usn,
+        Links,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSysAidForensicUsn policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSysAidForensicUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.SysAid/Evtx.Defender, Windows.Detection.SysAid/Evtx.NetworkIOC, Windows.Detection.SysAid/Evtx.Powershell
+//NOTE: Evtx.Defender/NetworkIOC/Powershell share this table (Windows.EventLogs.EvtxHunter rows); source in Artifact
+.create table WindowsDetectionSysAidEvtx (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    Provider: string,
+    EventID: long,
+    EventRecordID: long,
+    UserSID: string,
+    Username: string,
+    Message: string,
+    EventData: dynamic,
+    UserData: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionSysAidEvtx() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.Detection.SysAid/Evtx.Defender", "Windows.Detection.SysAid/Evtx.NetworkIOC", "Windows.Detection.SysAid/Evtx.Powershell")
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventID = tolong(RawData.EventID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        UserSID = tostring(RawData.UserSID),
+        Username = tostring(RawData.Username),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        Channel,
+        Provider,
+        EventID,
+        EventRecordID,
+        UserSID,
+        Username,
+        Message,
+        EventData,
+        UserData,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionSysAidEvtx policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSysAidEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

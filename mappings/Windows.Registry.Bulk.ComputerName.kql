@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.Registry.Bulk.ComputerName
+//NOTE: ComputerName = the artifact's Key field (ComputerName value of each SYSTEM hive found on every NTFS drive); Timestamp = key LastWrite
+.create table WindowsRegistryBulkComputerName (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    ComputerName: string,
+    Drive: string,
+    Value: string,
+    Name: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryBulkComputerName() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Bulk.ComputerName"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        ComputerName = tostring(RawData.Key),
+        Drive = tostring(RawData.Drive),
+        Value = tostring(RawData["Value"]),
+        Name = tostring(RawData.Name),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        ComputerName,
+        Drive,
+        Value,
+        Name,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryBulkComputerName policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryBulkComputerName()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

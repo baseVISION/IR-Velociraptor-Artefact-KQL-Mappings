@@ -1,0 +1,52 @@
+//ARTIFACT: Linux.Detection.MemFD/findMemFD
+//NOTE: process whose /proc/<pid>/exe points to a deleted memfd (fileless execution); Pid from OSPath; /proc times are not the process start: Timestamp = collection time (no event time in output)
+.create table LinuxDetectionMemFD (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Link: string,
+    OSPath: string,
+    Size: long,
+    Mode: long,
+    Mtime: datetime,
+    Ctime: datetime,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionMemFD() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.MemFD/findMemFD"
+    | extend
+        Pid = tolong(extract(@'^/proc/(\d+)/', 1, tostring(RawData.OSPath))),
+        Link = tostring(RawData.Data.Link),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mode = tolong(RawData.Mode),
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime),
+        Data = RawData.Data
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Link,
+        OSPath,
+        Size,
+        Mode,
+        Mtime,
+        Ctime,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionMemFD policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionMemFD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.EventLogs.Chainsaw
+//NOTE: Chainsaw hunt detections (Sigma + chainsaw rules); Timestamp = EventTime of the matched event
+.create table WindowsEventLogsChainsaw (
+    Timestamp: datetime,
+    Hostname: string,
+    Detection: string,
+    Severity: string,
+    RuleGroup: string,
+    Status: string,
+    EventID: long,
+    Channel: string,
+    Computer: string,
+    EventTime: datetime,
+    EventData: dynamic,
+    SystemData: dynamic,
+    Authors: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsChainsaw() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Chainsaw"
+    | extend
+        Detection = tostring(RawData.Detection),
+        Severity = tostring(RawData.Severity),
+        RuleGroup = tostring(RawData["Rule Group"]),
+        Status = tostring(RawData.Status),
+        EventID = tolong(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        EventTime = todatetime(RawData.EventTime),
+        EventData = RawData.EventData,
+        SystemData = RawData.SystemData,
+        Authors = RawData.Authors
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Detection,
+        Severity,
+        RuleGroup,
+        Status,
+        EventID,
+        Channel,
+        Computer,
+        EventTime,
+        EventData,
+        SystemData,
+        Authors,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsChainsaw policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsChainsaw()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Monitor.USBPlugIn", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"TimeCreated": "2026-12-01T10:00:00Z", "DriveName": "E:", "EventType": 2, "Source": "Win32_VolumeChangeEvent", "Raw": "\ninstance of Win32_VolumeChangeEvent\n{\n\tDriveName = \"E:\";\n\tEventType = 2;\n\tTIME_CREATED = \"134090568000000000\";\n};\n"}}

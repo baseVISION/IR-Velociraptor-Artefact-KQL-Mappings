@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Applications.AnyDesk
+//NOTE: ad*.trace lines with IP / AnyDesk ID / host / file transfer info; Timestamp = log line time (EventTime, parsed as UTC)
+.create table WindowsApplicationsAnyDesk (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Message: string,
+    ComputerName: string,
+    AnyDeskID: string,
+    LoggedInFromIP: string,
+    ExternalAddress: string,
+    PotentialFileTransfer: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsAnyDesk() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.AnyDesk"
+    | extend
+        EventTime = todatetime(RawData.Timestamp),
+        Message = tostring(RawData.Message),
+        ComputerName = tostring(RawData.ComputerName),
+        AnyDeskID = tostring(RawData.AnyDeskID),
+        LoggedInFromIP = tostring(RawData.LoggedInFromIP),
+        ExternalAddress = tostring(RawData.ExternalAddress),
+        PotentialFileTransfer = tostring(RawData.PotentialFileTransfer),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Message,
+        ComputerName,
+        AnyDeskID,
+        LoggedInFromIP,
+        ExternalAddress,
+        PotentialFileTransfer,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsAnyDesk policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsAnyDesk()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

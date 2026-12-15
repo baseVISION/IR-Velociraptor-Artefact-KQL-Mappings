@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.Detection.Keylogger
+//NOTE: Both (unnamed, mutually exclusive) sources arrive as the same Artifact; Technique derived from the Win32k EventID
+.create table WindowsDetectionKeylogger (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: int,
+    Technique: string,
+    Pid: long,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    CallChain: string,
+    EventTime: datetime,
+    ProcInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionKeylogger() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Keylogger"
+    | extend 
+        EventID = toint(RawData.EventID),
+        Technique = case(toint(RawData.EventID) == 1001, "RawInput (RIDEV_INPUT_SINK)", toint(RawData.EventID) == 1002, "Hook (SetWindowsHookEx WH_KEYBOARD_LL)", toint(RawData.EventID) == 1003, "Polling (GetAsyncKeyState)", ""),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        Username = tostring(RawData.ProcInfo.Username),
+        CallChain = tostring(RawData.CallChain),
+        EventTime = todatetime(RawData.Timestamp),
+        ProcInfo = RawData.ProcInfo
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        Technique,
+        Pid,
+        Exe,
+        CommandLine,
+        Username,
+        CallChain,
+        EventTime,
+        ProcInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionKeylogger policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionKeylogger()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

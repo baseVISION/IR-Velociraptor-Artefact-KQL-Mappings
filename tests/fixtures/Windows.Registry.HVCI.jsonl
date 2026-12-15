@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.HVCI", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Mtime": "2026-11-28T14:03:10Z", "OSPath": "HKEY_LOCAL_MACHINE\\SYSTEM\\ControlSet001\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity\\Enabled", "KeyType": "DWORD", "KeyName": "Enabled", "KeyValue": 0}}

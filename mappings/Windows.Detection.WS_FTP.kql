@@ -1,0 +1,119 @@
+//ARTIFACT: Windows.Detection.WS_FTP/Yara
+//NOTE: IIS u_*.log yara hits for WS_FTP Ad Hoc Transfer exploitation (CVE-2023-40044); Timestamp = log file ModTime
+.create table WindowsDetectionWSFTPYara (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MetaDescription: string,
+    OSPath: string,
+    FileName: string,
+    Size: long,
+    ModTime: datetime,
+    YaraString: string,
+    HitOffset: long,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionWSFTPYara() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.WS_FTP/Yara"
+    | extend
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        OSPath = tostring(RawData.OSPath),
+        FileName = tostring(RawData.FileName),
+        Size = tolong(RawData.Size),
+        ModTime = todatetime(RawData.ModTime),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MetaDescription,
+        OSPath,
+        FileName,
+        Size,
+        ModTime,
+        YaraString,
+        HitOffset,
+        Tags,
+        Meta,
+        HitContext,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionWSFTPYara policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionWSFTPYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.WS_FTP/Evtx
+//NOTE: ASP.NET event 1309 with WS_FTP IOCs; Timestamp = EventTime
+.create table WindowsDetectionWSFTPEvtx (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    Provider: string,
+    EventID: long,
+    EventRecordID: long,
+    EventData: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionWSFTPEvtx() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.WS_FTP/Evtx"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventID = tolong(RawData.EventID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventData = RawData.EventData,
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        Channel,
+        Provider,
+        EventID,
+        EventRecordID,
+        EventData,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionWSFTPEvtx policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionWSFTPEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

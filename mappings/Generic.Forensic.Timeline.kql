@@ -1,0 +1,56 @@
+//ARTIFACT: Generic.Forensic.Timeline
+//NOTE: bodyfile-style file listing; both sources (ntfs / file accessor) are unnamed and share the Artifact value; Md5 is always 0 upstream (not mapped); Inode = MFT id (ntfs) or Sys.Ino (file), Uid/Gid 0 on Windows; Timestamp = Mtime
+.create table GenericForensicTimeline (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Mode: string,
+    Inode: long,
+    Uid: long,
+    Gid: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicTimeline() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensic.Timeline"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Mode = tostring(RawData.Mode),
+        Inode = tolong(RawData.Inode),
+        Uid = tolong(RawData.Uid),
+        Gid = tolong(RawData.Gid)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Mode,
+        Inode,
+        Uid,
+        Gid,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicTimeline policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicTimeline()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.Applications.Chrome.History
+//NOTE: One row per visit; Timestamp = visit_time
+.create table WindowsApplicationsChromeHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    visited_url: string,
+    Title: string,
+    visit_time: datetime,
+    last_visit_time: datetime,
+    visit_count: long,
+    typed_count: long,
+    transition: long,
+    Source: string,
+    visit_duration: string,
+    hidden: int,
+    url_id: long,
+    from_url_id: long,
+    SourceLastModificationTimestamp: datetime,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsChromeHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Chrome.History"
+    | extend
+        User = tostring(RawData.User),
+        visited_url = tostring(RawData.visited_url),
+        Title = tostring(RawData["title"]),
+        visit_time = todatetime(RawData.visit_time),
+        last_visit_time = todatetime(RawData.last_visit_time),
+        visit_count = tolong(RawData.visit_count),
+        typed_count = tolong(RawData.typed_count),
+        transition = tolong(RawData.transition),
+        Source = tostring(RawData.Source),
+        visit_duration = tostring(RawData.visit_duration),
+        hidden = toint(RawData.hidden),
+        url_id = tolong(RawData.url_id),
+        from_url_id = tolong(RawData.from_url_id),
+        SourceLastModificationTimestamp = todatetime(RawData._SourceLastModificationTimestamp),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(visit_time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        visited_url,
+        Title,
+        visit_time,
+        last_visit_time,
+        visit_count,
+        typed_count,
+        transition,
+        Source,
+        visit_duration,
+        hidden,
+        url_id,
+        from_url_id,
+        SourceLastModificationTimestamp,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsChromeHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

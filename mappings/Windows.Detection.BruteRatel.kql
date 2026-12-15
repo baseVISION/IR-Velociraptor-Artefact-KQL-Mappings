@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.Detection.BruteRatel
+//NOTE: first YARA hit per file (BruteRatel config block); Timestamp = file Mtime; Upload only with UploadHits=Y
+.create table WindowsDetectionBruteRatel (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    FullPath: string,
+    Rule: string,
+    Size: long,
+    HitOffset: long,
+    HitContext: string,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionBruteRatel() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.BruteRatel"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        FullPath = tostring(RawData.FullPath),
+        Rule = tostring(RawData.Rule),
+        Size = tolong(RawData.Size),
+        HitOffset = tolong(RawData.HitOffset),
+        HitContext = tostring(RawData.HitContext),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        FullPath,
+        Rule,
+        Size,
+        HitOffset,
+        HitContext,
+        Btime,
+        Ctime,
+        Atime,
+        Tags,
+        Meta,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionBruteRatel policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionBruteRatel()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

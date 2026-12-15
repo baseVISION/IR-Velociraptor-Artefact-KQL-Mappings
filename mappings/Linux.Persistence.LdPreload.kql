@@ -1,0 +1,101 @@
+//ARTIFACT: Linux.Persistence.LdPreload
+//NOTE: /etc/ld.so.preload content (first 5000 bytes); Timestamp = Mtime
+.create table LinuxPersistenceLdPreload (
+    Timestamp: datetime,
+    Hostname: string,
+    Content: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxPersistenceLdPreload() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Persistence.LdPreload"
+    | extend
+        Content = tostring(RawData.Content),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Content,
+        OSPath,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxPersistenceLdPreload policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxPersistenceLdPreload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Persistence.LdPreload/Environment Variable
+//NOTE: processes started with LD_PRELOAD in their environment; Timestamp = collection time (no event time in output)
+//NOTE: secret: Environ (full process environment, may hold tokens/passwords) is NOT mapped, it stays in RawData
+.create table LinuxPersistenceLdPreloadEnvironmentVariable (
+    Timestamp: datetime,
+    Hostname: string,
+    LD_PRELOAD: string,
+    Pid: long,
+    Name: string,
+    Exe: string,
+    Cmdline: string,
+    PPid: long,
+    WorkingDir: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxPersistenceLdPreloadEnvironmentVariable() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Persistence.LdPreload/Environment Variable"
+    | extend
+        LD_PRELOAD = tostring(RawData.LD_PRELOAD),
+        Pid = tolong(RawData.Pid),
+        Name = tostring(RawData.Name),
+        Exe = tostring(RawData.Exe),
+        Cmdline = tostring(RawData.Cmdline),
+        PPid = tolong(RawData.PPid),
+        WorkingDir = tostring(RawData.WorkingDir)
+    | project
+        Timestamp,
+        Hostname,
+        LD_PRELOAD,
+        Pid,
+        Name,
+        Exe,
+        Cmdline,
+        PPid,
+        WorkingDir,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxPersistenceLdPreloadEnvironmentVariable policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxPersistenceLdPreloadEnvironmentVariable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

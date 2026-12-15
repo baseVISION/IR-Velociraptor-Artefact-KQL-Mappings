@@ -1,0 +1,46 @@
+//ARTIFACT: Windows.Detection.ForwardedImports
+//NOTE: DLL that forwards exports to a DLL with its own bare name (DLL proxying / sideloading); Timestamp = collection time (no event time in output)
+.create table WindowsDetectionForwardedImports (
+    Timestamp: datetime,
+    Hostname: string,
+    DllPath: string,
+    ForwardedImport: string,
+    DllImportPath: string,
+    DLLExportFunc: string,
+    DLLBareName: string,
+    ExportDLLName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionForwardedImports() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.ForwardedImports"
+    | extend
+        DllPath = tostring(RawData.DllPath),
+        ForwardedImport = tostring(RawData.ForwardedImport),
+        DllImportPath = tostring(RawData.DllImportPath),
+        DLLExportFunc = tostring(RawData.DLLExportFunc),
+        DLLBareName = tostring(RawData.DLLBareName),
+        ExportDLLName = tostring(RawData.ExportDLLName)
+    | project
+        Timestamp,
+        Hostname,
+        DllPath,
+        ForwardedImport,
+        DllImportPath,
+        DLLExportFunc,
+        DLLBareName,
+        ExportDLLName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionForwardedImports policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionForwardedImports()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

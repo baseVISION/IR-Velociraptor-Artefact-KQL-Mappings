@@ -1,0 +1,59 @@
+//ARTIFACT: MacOS.Applications.SavedState
+//NOTE: One row per file below the .savedState folder; windows.plist is an array, so WindowTitle/DockMenuName/WindowID are lists; Timestamp = file ModTime
+.create table MacOSApplicationsSavedState (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Name: string,
+    WindowTitle: dynamic,
+    DockMenuName: dynamic,
+    WindowID: dynamic,
+    ModTime: datetime,
+    Btime: datetime,
+    OSPath: string,
+    WindowsPlist: string,
+    WindowDetails: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsSavedState() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.SavedState"
+    | extend 
+        User = tostring(RawData._User),
+        Name = tostring(RawData.Name),
+        WindowTitle = RawData.WindowTitle,
+        DockMenuName = RawData.DockMenuName,
+        WindowID = RawData.WindowID,
+        ModTime = todatetime(RawData.ModTime),
+        Btime = todatetime(RawData.Btime),
+        OSPath = tostring(RawData.OSPath),
+        WindowsPlist = tostring(RawData._WindowsPlist),
+        WindowDetails = RawData._WindowDetails
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Name,
+        WindowTitle,
+        DockMenuName,
+        WindowID,
+        ModTime,
+        Btime,
+        OSPath,
+        WindowsPlist,
+        WindowDetails,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsSavedState policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSavedState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

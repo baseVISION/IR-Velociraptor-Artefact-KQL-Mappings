@@ -1,0 +1,85 @@
+//ARTIFACT: MacOS.Sys.BashHistory/History
+//NOTE: Rows from Linux.Sys.BashHistory over /Users/*/.*_history; no per-line time (Timestamp = collection time (no event time in output)); User derived from OSPath
+.create table MacOSSysBashHistoryHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Line: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSysBashHistoryHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Sys.BashHistory/History"
+    | extend 
+        User = extract(@"^/Users/([^/]+)/", 1, tostring(RawData.OSPath)),
+        Line = tostring(RawData.Line),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Line,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSysBashHistoryHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysBashHistoryHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Sys.BashHistory/Sessions
+//NOTE: Terminal session history (.bash/.zsh_sessions); Timestamp = SessionEnded (Btime of the .history file); SessionStarted = Btime of the matching .historynew file (subquery list, first entry)
+.create table MacOSSysBashHistorySessions (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Line: string,
+    SessionStarted: datetime,
+    SessionEnded: datetime,
+    SessionResumed: datetime,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSysBashHistorySessions() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Sys.BashHistory/Sessions"
+    | extend 
+        User = extract(@"^/Users/([^/]+)/", 1, tostring(RawData.FullPath)),
+        Line = tostring(RawData.Line),
+        SessionStarted = todatetime(RawData.SessionStarted[0].Btime),
+        SessionEnded = todatetime(RawData.SessionEnded),
+        SessionResumed = todatetime(RawData.SessionResumed),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(SessionEnded, SessionStarted, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Line,
+        SessionStarted,
+        SessionEnded,
+        SessionResumed,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSysBashHistorySessions policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysBashHistorySessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

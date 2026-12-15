@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Detection.WonkaVision/RunWonkaVison", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Stderr"], "_collection_time": true, "row": {"Stdin": "", "Stdout": "[*] Analyzing session 0x3e7 user alice@EXAMPLE.ORG\n[!] Ticket score 7: possible golden ticket\n", "Stderr": "", "ReturnCode": 0, "Complete": true}}

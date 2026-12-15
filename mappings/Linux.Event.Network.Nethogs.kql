@@ -1,0 +1,83 @@
+//ARTIFACT: Linux.Event.Network.Nethogs
+//NOTE: Sent/Recv = nethogs rate in KB/s per process; Raddr..Status/ProcInfo from Linux.Network.NetstatEnriched (one cached connection per PID, empty if none). Rows of the optional InstallDeb step are not routed
+.create table LinuxEventNetworkNethogs (
+    Timestamp: datetime,
+    Hostname: string,
+    Process: string,
+    PID: long,
+    UID: string,
+    Username: string,
+    CommandLine: string,
+    Exe: string,
+    Sent: real,
+    Recv: real,
+    Raddr: string,
+    Rport: int,
+    Laddr: string,
+    Lport: int,
+    Status: string,
+    CallChain: string,
+    ProcessStartTime: datetime,
+    EventTime: datetime,
+    ProcInfo: dynamic,
+    ChildrenTree: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventNetworkNethogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Event.Network.Nethogs" and isnotnull(RawData.PID)
+    | extend 
+        Process = tostring(RawData.Process),
+        PID = tolong(RawData.PID),
+        UID = tostring(RawData.UID),
+        Username = tostring(RawData.ProcInfo.Username),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        Sent = todouble(RawData.Sent),
+        Recv = todouble(RawData.Recv),
+        Raddr = tostring(RawData.Raddr),
+        Rport = toint(RawData.Rport),
+        Laddr = tostring(RawData.Laddr),
+        Lport = toint(RawData.Lport),
+        Status = tostring(RawData.Status),
+        CallChain = tostring(RawData.CallChain),
+        ProcessStartTime = todatetime(RawData.ProcInfo.StartTime),
+        EventTime = todatetime(RawData.Timestamp),
+        ProcInfo = RawData.ProcInfo,
+        ChildrenTree = RawData.ChildrenTree
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Process,
+        PID,
+        UID,
+        Username,
+        CommandLine,
+        Exe,
+        Sent,
+        Recv,
+        Raddr,
+        Rport,
+        Laddr,
+        Lport,
+        Status,
+        CallChain,
+        ProcessStartTime,
+        EventTime,
+        ProcInfo,
+        ChildrenTree,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventNetworkNethogs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventNetworkNethogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

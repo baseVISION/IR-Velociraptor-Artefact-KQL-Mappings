@@ -1,0 +1,71 @@
+//ARTIFACT: Windows.Detection.YaraX.Glob
+//NOTE: Timestamp = file Mtime; Upload only with UploadHits
+.create table WindowsDetectionYaraXGlob (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    OSPath: string,
+    YaraString: string,
+    HitOffset: long,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionYaraXGlob() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.YaraX.Glob"
+    | extend
+        Rule = tostring(RawData.Rule),
+        OSPath = tostring(RawData.OSPath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        OSPath,
+        YaraString,
+        HitOffset,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Tags,
+        Meta,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionYaraXGlob policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraXGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Detection.ConfluenceLogs", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"OSPath": "/opt/atlassian/confluence/logs/conf_access_log.2026-12-14.log", "Line": "203.0.113.70 - - [14/Dec/2026:09:12:44 +0000] \"GET /%24%7B%40java.lang.Runtime%40getRuntime%28%29.exec%28%22id%22%29%7D/ HTTP/1.1\" 302 -"}}

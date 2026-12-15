@@ -1,0 +1,49 @@
+//ARTIFACT: Exchange.Windows.System.PowerShell.DetectResponder
+//NOTE: One row per check (every ReloadPeriod s), also when nothing was found (empty Stdout, ResponderDetected false); 'Detcted'/'Rouge' are typos in the artifact output; Timestamp = collection time (no event time in output)
+.create table ExchangeWindowsSystemPowerShellDetectResponder (
+    Timestamp: datetime,
+    Hostname: string,
+    ResponderDetected: bool,
+    RogueLLMNRServer: string,
+    Domain: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: int,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteExchangeWindowsSystemPowerShellDetectResponder() {
+    RawVelociraptorEvents
+    | where Artifact == "Exchange.Windows.System.PowerShell.DetectResponder"
+    | extend 
+        ResponderDetected = tobool(tostring(RawData.Stdout) has "Responder Detcted"),
+        RogueLLMNRServer = tostring(trim(@"\s+", extract(@"Rouge LLMNR Server: ([^\r\n]*)", 1, tostring(RawData.Stdout)))),
+        Domain = tostring(trim(@"\s+", extract(@"Domain: ([^\r\n]*)", 1, tostring(RawData.Stdout)))),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = toint(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        ResponderDetected,
+        RogueLLMNRServer,
+        Domain,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table ExchangeWindowsSystemPowerShellDetectResponder policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteExchangeWindowsSystemPowerShellDetectResponder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

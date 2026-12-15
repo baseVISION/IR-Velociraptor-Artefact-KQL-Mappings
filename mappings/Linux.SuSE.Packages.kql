@@ -1,0 +1,41 @@
+//ARTIFACT: Linux.SuSE.Packages
+//NOTE: installed packages from 'zypper search --installed-only'
+//NOTE: Timestamp = collection time (no event time in output)
+.create table LinuxSuSEPackages (
+    Timestamp: datetime,
+    Hostname: string,
+    Package: string,
+    Version: string,
+    Architecture: string,
+    Repository: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSuSEPackages() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.SuSE.Packages"
+    | extend
+        Package = tostring(RawData.Package),
+        Version = tostring(RawData.Version),
+        Architecture = tostring(RawData.Architecture),
+        Repository = tostring(RawData.Repository)
+    | project
+        Timestamp,
+        Hostname,
+        Package,
+        Version,
+        Architecture,
+        Repository,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSuSEPackages policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSuSEPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

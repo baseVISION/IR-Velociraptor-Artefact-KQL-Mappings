@@ -1,0 +1,212 @@
+//ARTIFACT: Generic.Detection.WebShells/YaraHits
+//NOTE: rows from Generic.Detection.Yara.Glob over the web root; Timestamp = file Mtime (webshell written)
+.create table GenericDetectionWebShellsYaraHits (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    OSPath: string,
+    YaraString: string,
+    HitOffset: long,
+    MetaDescription: string,
+    MetaReference: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionWebShellsYaraHits() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.WebShells/YaraHits"
+    | extend
+        Rule = tostring(RawData.Rule),
+        OSPath = tostring(RawData.OSPath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaReference = tostring(RawData.Meta.reference),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        OSPath,
+        YaraString,
+        HitOffset,
+        MetaDescription,
+        MetaReference,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Tags,
+        Meta,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionWebShellsYaraHits policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsYaraHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Detection.WebShells/WindowsProcessCreation
+//NOTE: Sysmon 1 / Security 4688 where a web server process spawned a shell/LOLBin; Image/ParentImage/User/ProcessId merge both event types (4688 ProcessId is hex); Hashes only Sysmon; Timestamp = TimeCreated
+.create table GenericDetectionWebShellsWindowsProcessCreation (
+    Timestamp: datetime,
+    Hostname: string,
+    TimeCreated: datetime,
+    EventID: int,
+    Channel: string,
+    Image: string,
+    CommandLine: string,
+    ParentImage: string,
+    User: string,
+    ProcessId: string,
+    Hashes: string,
+    Computer: string,
+    EventRecordID: long,
+    OSPath: string,
+    Message: string,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionWebShellsWindowsProcessCreation() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.WebShells/WindowsProcessCreation"
+    | extend
+        TimeCreated = todatetime(RawData.TimeCreated),
+        EventID = toint(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Image = coalesce(tostring(RawData.EventData.Image), tostring(RawData.EventData.NewProcessName)),
+        CommandLine = tostring(RawData.EventData.CommandLine),
+        ParentImage = coalesce(tostring(RawData.EventData.ParentImage), tostring(RawData.EventData.ParentProcessName)),
+        User = coalesce(tostring(RawData.EventData.User), strcat(tostring(RawData.EventData.SubjectDomainName), '\\', tostring(RawData.EventData.SubjectUserName))),
+        ProcessId = coalesce(tostring(RawData.EventData.ProcessId), tostring(RawData.EventData.NewProcessId)),
+        Hashes = tostring(RawData.EventData.Hashes),
+        Computer = tostring(RawData.System.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        OSPath = tostring(RawData.OSPath),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        System = RawData.System
+    | extend Timestamp = coalesce(TimeCreated, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TimeCreated,
+        EventID,
+        Channel,
+        Image,
+        CommandLine,
+        ParentImage,
+        User,
+        ProcessId,
+        Hashes,
+        Computer,
+        EventRecordID,
+        OSPath,
+        Message,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionWebShellsWindowsProcessCreation policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsWindowsProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Detection.WebShells/FileSystemChanges
+//NOTE: script files in the web root modified/created in the DateAfter/DateBefore window; Timestamp = Mtime
+.create table GenericDetectionWebShellsFileSystemChanges (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Name: string,
+    Size: long,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Mode: long,
+    IsLink: bool,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionWebShellsFileSystemChanges() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.WebShells/FileSystemChanges"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Mode = tolong(RawData.Mode),
+        IsLink = tobool(RawData.IsLink),
+        Data = RawData.Data
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Name,
+        Size,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        Mode,
+        IsLink,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionWebShellsFileSystemChanges policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsFileSystemChanges()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

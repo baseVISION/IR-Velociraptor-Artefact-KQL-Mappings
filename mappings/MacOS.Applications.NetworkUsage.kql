@@ -1,0 +1,65 @@
+//ARTIFACT: MacOS.Applications.NetworkUsage
+//NOTE: Timestamp = ZLIVEUSAGE timestamp (last usage record), ProcessTimestamp/FirstTimestamp = process last/first seen (UTC); byte counters
+.create table MacOSApplicationsNetworkUsage (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    BundleID: string,
+    WifiIn: long,
+    WifiOut: long,
+    WiredIn: long,
+    WiredOut: long,
+    XIn: long,
+    XOut: long,
+    ProcessTimestamp: datetime,
+    FirstTimestamp: datetime,
+    LiveUsageTimestamp: datetime,
+    LiveUsageTableID: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsNetworkUsage() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.NetworkUsage"
+    | extend 
+        ProcessName = tostring(RawData.ProcessName),
+        BundleID = tostring(RawData.BundleID),
+        WifiIn = tolong(RawData.WifiIn),
+        WifiOut = tolong(RawData.WifiOut),
+        WiredIn = tolong(RawData.WiredIn),
+        WiredOut = tolong(RawData.WiredOut),
+        XIn = tolong(RawData._XIn),
+        XOut = tolong(RawData._XOut),
+        ProcessTimestamp = todatetime(RawData.Timestamp),
+        FirstTimestamp = todatetime(RawData.FirstTimestamp),
+        LiveUsageTimestamp = todatetime(RawData.LiveUsageTimestamp),
+        LiveUsageTableID = tolong(RawData.LiveUsageTableID)
+    | extend Timestamp = coalesce(LiveUsageTimestamp, ProcessTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        BundleID,
+        WifiIn,
+        WifiOut,
+        WiredIn,
+        WiredOut,
+        XIn,
+        XOut,
+        ProcessTimestamp,
+        FirstTimestamp,
+        LiveUsageTimestamp,
+        LiveUsageTableID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsNetworkUsage policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsNetworkUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

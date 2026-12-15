@@ -1,0 +1,244 @@
+//ARTIFACT: Windows.Applications.Cylance
+//NOTE: Status.json header; Timestamp = SnapshotTime; field formats taken from the artifact, not verified against a real Status.json
+.create table WindowsApplicationsCylance (
+    Timestamp: datetime,
+    Hostname: string,
+    SnapshotTime: datetime,
+    FullPath: string,
+    ProductInfo: dynamic,
+    Policy: dynamic,
+    ScanState: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsCylance() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Cylance"
+    | extend
+        SnapshotTime = todatetime(RawData.SnapshotTime),
+        FullPath = tostring(RawData.FullPath),
+        ProductInfo = RawData.ProductInfo,
+        Policy = RawData.Policy,
+        ScanState = RawData.ScanState
+    | extend Timestamp = coalesce(SnapshotTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SnapshotTime,
+        FullPath,
+        ProductInfo,
+        Policy,
+        ScanState,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsCylance policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylance()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.Cylance/Threats
+//NOTE: Timestamp = threat time_stamp; file_hash_id = SHA256
+.create table WindowsApplicationsCylanceThreats (
+    Timestamp: datetime,
+    Hostname: string,
+    time_stamp: datetime,
+    file_path: string,
+    full_file_path: string,
+    file_hash_id: string,
+    file_md5: string,
+    file_status: string,
+    score: real,
+    file_type: string,
+    is_running: bool,
+    auto_run: bool,
+    file_size: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsCylanceThreats() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Cylance/Threats"
+    | extend
+        time_stamp = todatetime(RawData.time_stamp),
+        file_path = tostring(RawData.file_path),
+        full_file_path = tostring(RawData.full_file_path),
+        file_hash_id = tostring(RawData.file_hash_id),
+        file_md5 = tostring(RawData.file_md5),
+        file_status = tostring(RawData.file_status),
+        score = todouble(RawData.score),
+        file_type = tostring(RawData.file_type),
+        is_running = tobool(RawData.is_running),
+        auto_run = tobool(RawData.auto_run),
+        file_size = tolong(RawData.file_size)
+    | extend Timestamp = coalesce(time_stamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        time_stamp,
+        file_path,
+        full_file_path,
+        file_hash_id,
+        file_md5,
+        file_status,
+        score,
+        file_type,
+        is_running,
+        auto_run,
+        file_size,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsCylanceThreats policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceThreats()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.Cylance/Scripts
+//NOTE: Timestamp = script last_modified
+.create table WindowsApplicationsCylanceScripts (
+    Timestamp: datetime,
+    Hostname: string,
+    last_modified: datetime,
+    script_path: string,
+    script_name: string,
+    interpreter: string,
+    action: string,
+    username: string,
+    sid: string,
+    groups: string,
+    file_hash_id: string,
+    file_md5: string,
+    file_sha1: string,
+    drive_type: string,
+    EventDetail: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsCylanceScripts() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Cylance/Scripts"
+    | extend
+        last_modified = todatetime(RawData.last_modified),
+        script_path = tostring(RawData.script_path),
+        script_name = tostring(RawData.script_name),
+        interpreter = tostring(RawData.interpreter),
+        action = tostring(RawData.action),
+        username = tostring(RawData.username),
+        sid = tostring(RawData.sid),
+        groups = tostring(RawData.groups),
+        file_hash_id = tostring(RawData.file_hash_id),
+        file_md5 = tostring(RawData.file_md5),
+        file_sha1 = tostring(RawData.file_sha1),
+        drive_type = tostring(RawData.drive_type),
+        EventDetail = RawData.EventDetail
+    | extend Timestamp = coalesce(last_modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        last_modified,
+        script_path,
+        script_name,
+        interpreter,
+        action,
+        username,
+        sid,
+        groups,
+        file_hash_id,
+        file_md5,
+        file_sha1,
+        drive_type,
+        EventDetail,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsCylanceScripts policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceScripts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Applications.Cylance/Exploits
+//NOTE: memory protection events have no time in Status.json: Timestamp = collection time (no event time in output)
+.create table WindowsApplicationsCylanceExploits (
+    Timestamp: datetime,
+    Hostname: string,
+    ImagePath: string,
+    ProcessId: long,
+    Username: string,
+    Sid: string,
+    Groups: string,
+    ItemType: string,
+    State: string,
+    ImageHash: string,
+    FileVersion: string,
+    ProcessTag: string,
+    MemDefVersion: string,
+    ExploitCount: long,
+    EventDetail: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsCylanceExploits() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Cylance/Exploits"
+    | extend
+        ImagePath = tostring(RawData.ImagePath),
+        ProcessId = tolong(RawData.ProcessId),
+        Username = tostring(RawData.Username),
+        Sid = tostring(RawData.Sid),
+        Groups = tostring(RawData.Groups),
+        ItemType = tostring(RawData.ItemType),
+        State = tostring(RawData.State),
+        ImageHash = tostring(RawData.ImageHash),
+        FileVersion = tostring(RawData.FileVersion),
+        ProcessTag = tostring(RawData.ProcessTag),
+        MemDefVersion = tostring(RawData.MemDefVersion),
+        ExploitCount = tolong(RawData["Count"]),
+        EventDetail = RawData.EventDetail
+    | project
+        Timestamp,
+        Hostname,
+        ImagePath,
+        ProcessId,
+        Username,
+        Sid,
+        Groups,
+        ItemType,
+        State,
+        ImageHash,
+        FileVersion,
+        ProcessTag,
+        MemDefVersion,
+        ExploitCount,
+        EventDetail,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsCylanceExploits policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceExploits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

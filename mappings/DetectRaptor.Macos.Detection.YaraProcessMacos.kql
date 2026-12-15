@@ -1,0 +1,79 @@
+//ARTIFACT: DetectRaptor.Macos.Detection.YaraProcessMacos
+//NOTE: hits in the velociraptor process itself are false positives (it holds the YARA rules in memory); Timestamp = collection time (no event time in output)
+.create table DetectRaptorMacosDetectionYaraProcessMacos (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MetaDescription: string,
+    MetaScore: int,
+    ProcessName: string,
+    ProcessPath: string,
+    Pid: int,
+    CommandLine: string,
+    Tag: string,
+    YaraString: string,
+    HitOffset: long,
+    MetaReference: string,
+    MetaAuthor: string,
+    MetaId: string,
+    MetaDate: datetime,
+    MetaModified: datetime,
+    Meta: dynamic,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDetectRaptorMacosDetectionYaraProcessMacos() {
+    RawVelociraptorEvents
+    | where Artifact == "DetectRaptor.Macos.Detection.YaraProcessMacos"
+    | extend 
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaScore = toint(RawData.Meta.score),
+        ProcessName = tostring(RawData.ProcessName),
+        ProcessPath = tostring(RawData.ProcessPath),
+        Pid = toint(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        Tag = tostring(RawData.Tag),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaReference = tostring(RawData.Meta.reference),
+        MetaAuthor = tostring(RawData.Meta.author),
+        MetaId = tostring(RawData.Meta.id),
+        MetaDate = todatetime(RawData.Meta["date"]),
+        MetaModified = todatetime(RawData.Meta["modified"]),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MetaDescription,
+        MetaScore,
+        ProcessName,
+        ProcessPath,
+        Pid,
+        CommandLine,
+        Tag,
+        YaraString,
+        HitOffset,
+        MetaReference,
+        MetaAuthor,
+        MetaId,
+        MetaDate,
+        MetaModified,
+        Meta,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DetectRaptorMacosDetectionYaraProcessMacos policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorMacosDetectionYaraProcessMacos()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

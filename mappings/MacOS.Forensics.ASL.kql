@@ -1,0 +1,80 @@
+//ARTIFACT: MacOS.Forensics.ASL
+//NOTE: Timestamp = ASL message time; KeyValues = list of "{Key:Value}" strings; Host = host name stored in the log record
+.create table MacOSForensicsASL (
+    Timestamp: datetime,
+    Hostname: string,
+    Sender: string,
+    Facility: string,
+    Level: string,
+    Message: string,
+    Host: string,
+    UID: long,
+    PID: long,
+    GID: long,
+    RUID: long,
+    RGID: long,
+    RefPID: long,
+    RefProc: string,
+    Session: string,
+    KeyValues: dynamic,
+    ID: long,
+    Time: datetime,
+    SourcePath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSForensicsASL() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Forensics.ASL"
+    | extend 
+        Sender = tostring(RawData.Sender),
+        Facility = tostring(RawData.Facility),
+        Level = tostring(RawData.Level),
+        Message = tostring(RawData.Message),
+        Host = tostring(RawData.Host),
+        UID = tolong(RawData.UID),
+        PID = tolong(RawData.PID),
+        GID = tolong(RawData.GID),
+        RUID = tolong(RawData.RUID),
+        RGID = tolong(RawData.RGID),
+        RefPID = tolong(RawData.RefPID),
+        RefProc = tostring(RawData.RefProc),
+        Session = tostring(RawData.Session),
+        KeyValues = RawData.KeyValues,
+        ID = tolong(RawData.ID),
+        Time = todatetime(RawData.Time),
+        SourcePath = tostring(RawData.SourcePath)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Sender,
+        Facility,
+        Level,
+        Message,
+        Host,
+        UID,
+        PID,
+        GID,
+        RUID,
+        RGID,
+        RefPID,
+        RefProc,
+        Session,
+        KeyValues,
+        ID,
+        Time,
+        SourcePath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSForensicsASL policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSForensicsASL()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

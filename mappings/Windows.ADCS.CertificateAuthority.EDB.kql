@@ -1,0 +1,80 @@
+//ARTIFACT: Windows.ADCS.CertificateAuthority.EDB
+//NOTE: Timestamp = SubmittedWhen (request submission); UPN differing from RequesterName on an issued cert = ESC1-style abuse candidate
+.create table WindowsADCSCertificateAuthorityEDB (
+    Timestamp: datetime,
+    Hostname: string,
+    RequestID: long,
+    Disposition: string,
+    RequesterName: string,
+    CallerName: string,
+    CommonName: string,
+    UPN: string,
+    CertificateTemplate: string,
+    DistinguishedName: string,
+    SerialNumber: string,
+    SubmittedWhen: datetime,
+    ResolvedWhen: datetime,
+    NotBefore: datetime,
+    NotAfter: datetime,
+    RevokedWhen: datetime,
+    RevokedReason: string,
+    DispositionMessage: string,
+    DatabasePath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsADCSCertificateAuthorityEDB() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ADCS.CertificateAuthority.EDB"
+    | extend
+        RequestID = tolong(RawData.RequestID),
+        Disposition = tostring(RawData.Disposition),
+        RequesterName = tostring(RawData.RequesterName),
+        CallerName = tostring(RawData.CallerName),
+        CommonName = tostring(RawData.CommonName),
+        UPN = tostring(RawData.UPN),
+        CertificateTemplate = tostring(RawData.CertificateTemplate),
+        DistinguishedName = tostring(RawData.DistinguishedName),
+        SerialNumber = tostring(RawData.SerialNumber),
+        SubmittedWhen = todatetime(RawData.SubmittedWhen),
+        ResolvedWhen = todatetime(RawData.ResolvedWhen),
+        NotBefore = todatetime(RawData.NotBefore),
+        NotAfter = todatetime(RawData.NotAfter),
+        RevokedWhen = todatetime(RawData.RevokedWhen),
+        RevokedReason = tostring(RawData.RevokedReason),
+        DispositionMessage = tostring(RawData.DispositionMessage),
+        DatabasePath = tostring(RawData.DatabasePath)
+    | extend Timestamp = coalesce(SubmittedWhen, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        RequestID,
+        Disposition,
+        RequesterName,
+        CallerName,
+        CommonName,
+        UPN,
+        CertificateTemplate,
+        DistinguishedName,
+        SerialNumber,
+        SubmittedWhen,
+        ResolvedWhen,
+        NotBefore,
+        NotAfter,
+        RevokedWhen,
+        RevokedReason,
+        DispositionMessage,
+        DatabasePath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsADCSCertificateAuthorityEDB policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsADCSCertificateAuthorityEDB()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

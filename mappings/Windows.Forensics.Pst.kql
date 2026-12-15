@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.Forensics.Pst
+//NOTE: One row per PST message; Path = folder inside the PST (PST file path is not in the output); Timestamp = Delivered; Uploads/YaraHit only with UploadAttachments/AttachmentYaraRule
+.create table WindowsForensicsPst (
+    Timestamp: datetime,
+    Hostname: string,
+    Sender: string,
+    Receiver: string,
+    Subject: string,
+    Delivered: datetime,
+    Path: string,
+    Attachments: dynamic,
+    Message: string,
+    YaraHit: dynamic,
+    Uploads: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsPst() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Pst"
+    | extend
+        Sender = tostring(RawData.Sender),
+        Receiver = tostring(RawData.Receiver),
+        Subject = tostring(RawData.Subject),
+        Delivered = todatetime(RawData.Delivered),
+        Path = tostring(RawData.Path),
+        Attachments = RawData.Attachments,
+        Message = tostring(RawData.Message),
+        YaraHit = RawData.YaraHit,
+        Uploads = RawData.Uploads
+    | extend Timestamp = coalesce(Delivered, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Sender,
+        Receiver,
+        Subject,
+        Delivered,
+        Path,
+        Attachments,
+        Message,
+        YaraHit,
+        Uploads,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsPst policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsPst()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

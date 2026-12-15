@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.Applications.Safari.History/History", "_source": "synthetic from artifact definition 2026-12-15", "row": {"VisitTime": "2026-12-01T10:00:00Z", "User": "alice", "PageTitle": "Example Domain", "URL": "https://www.example.org/", "Domain": "example", "VisitCount": 3, "IsLoadSuccessful": 1, "FilePath": "/Users/alice/Library/Safari/History.db"}}

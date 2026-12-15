@@ -180,3 +180,329 @@
 .alter table WindowsForensicsAmcacheInventoryDevicePnp policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDevicePnp()", "IsEnabled": "True", "IsTransactional": true}]'
 
 
+
+//NOTE: legacy Amcache layout (Win8/2012 - Win10 1709, Win7 with KB2952664); Timestamp = key LastWrite (~first execution); ModificationTime/CreationTime are FILETIME QWORDs converted to datetime; SHA1 has the leading '0000' stripped
+//ARTIFACT: Windows.Forensics.Amcache/File
+.create table WindowsForensicsAmcacheFile (
+    Timestamp: datetime,
+    Hostname: string,
+    FullPath: string,
+    SHA1: string,
+    ProductId: string,
+    LastModifiedKey: datetime,
+    ModificationTime: datetime,
+    CreationTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcacheFile() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/File"
+    | extend
+        FullPath = tostring(RawData.FullPath),
+        SHA1 = iff(tostring(RawData.SHA1) matches regex "^0000[0-9a-fA-F]{40}$", substring(tostring(RawData.SHA1), 4), tostring(RawData.SHA1)),
+        ProductId = tostring(RawData.ProductId),
+        LastModifiedKey = todatetime(RawData.LastModifiedKey),
+        ModificationTime = iff(tolong(RawData.ModificationTime) > 0, datetime(1601-01-01) + tolong(RawData.ModificationTime) * 1tick, todatetime(RawData.ModificationTime)),
+        CreationTime = iff(tolong(RawData.CreationTime) > 0, datetime(1601-01-01) + tolong(RawData.CreationTime) * 1tick, todatetime(RawData.CreationTime))
+    | extend Timestamp = coalesce(LastModifiedKey, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FullPath,
+        SHA1,
+        ProductId,
+        LastModifiedKey,
+        ModificationTime,
+        CreationTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcacheFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: legacy Amcache layout (Win8/2012 - Win10 1709); InstallationTime/UninstallationTime are unix-epoch QWORDs (0 = not set -> empty); Timestamp = install time, else key LastWrite
+//ARTIFACT: Windows.Forensics.Amcache/Programs
+.create table WindowsForensicsAmcachePrograms (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Version: string,
+    Publisher: string,
+    InstallationTime: datetime,
+    UninstallationTime: datetime,
+    LastModifiedKey: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcachePrograms() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/Programs"
+    | extend
+        Name = tostring(RawData.Name),
+        Version = tostring(RawData.Version),
+        Publisher = tostring(RawData.Publisher),
+        InstallationTime = iff(tolong(RawData.InstallationTime) > 0, unixtime_seconds_todatetime(tolong(RawData.InstallationTime)), todatetime(RawData.InstallationTime)),
+        UninstallationTime = iff(tolong(RawData.UninstallationTime) > 0, unixtime_seconds_todatetime(tolong(RawData.UninstallationTime)), todatetime(RawData.UninstallationTime)),
+        LastModifiedKey = todatetime(RawData.LastModifiedKey)
+    | extend Timestamp = coalesce(InstallationTime, LastModifiedKey, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Version,
+        Publisher,
+        InstallationTime,
+        UninstallationTime,
+        LastModifiedKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcachePrograms policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcachePrograms()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: legacy Amcache driver layout (Win8 - Win10 1507); Velociraptor's 'SHA1' is the full key path (/Root/Generic/0/0000<sha1>), kept as KeyPath, SHA1 = the extracted 40-hex driver hash; Timestamp = key LastWrite
+//ARTIFACT: Windows.Forensics.Amcache/Generic
+.create table WindowsForensicsAmcacheGeneric (
+    Timestamp: datetime,
+    Hostname: string,
+    SHA1: string,
+    KeyPath: string,
+    LastModifiedKey: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcacheGeneric() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/Generic"
+    | extend
+        SHA1 = coalesce(extract(@"0000([0-9a-fA-F]{40})$", 1, tostring(RawData.SHA1)), tostring(RawData.SHA1)),
+        KeyPath = tostring(RawData.SHA1),
+        LastModifiedKey = todatetime(RawData.LastModifiedKey)
+    | extend Timestamp = coalesce(LastModifiedKey, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SHA1,
+        KeyPath,
+        LastModifiedKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcacheGeneric policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheGeneric()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: Timestamp = key LastWrite; InstallDate kept as the raw 'MM/dd/yyyy HH:mm:ss' string; SHA1 is Velociraptor's name for ProgramInstanceId[4:44] (an id, not a file hash)
+//ARTIFACT: Windows.Forensics.Amcache/InventoryApplication
+.create table WindowsForensicsAmcacheInventoryApplication (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Publisher: string,
+    Version: string,
+    InstallDate: string,
+    SourceApp: string,
+    Type: string,
+    PackageFullName: string,
+    ManifestPath: string,
+    UninstallString: string,
+    Language: long,
+    SHA1: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcacheInventoryApplication() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/InventoryApplication"
+    | extend
+        Name = tostring(RawData.Name),
+        Publisher = tostring(RawData.Publisher),
+        Version = tostring(RawData.Version),
+        InstallDate = tostring(RawData.InstallDate),
+        SourceApp = tostring(RawData.SourceApp),
+        Type = tostring(RawData.Type),
+        PackageFullName = tostring(RawData.PackageFullName),
+        ManifestPath = tostring(RawData.ManifestPath),
+        UninstallString = tostring(RawData.UninstallString),
+        Language = tolong(RawData.Language),
+        SHA1 = tostring(RawData.SHA1)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Publisher,
+        Version,
+        InstallDate,
+        SourceApp,
+        Type,
+        PackageFullName,
+        ManifestPath,
+        UninstallString,
+        Language,
+        SHA1,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcacheInventoryApplication policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryApplication()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: only collected with InventoryDeviceContainer=Y (default N; QuickHunt sets Y); Timestamp = key LastWrite
+//ARTIFACT: Windows.Forensics.Amcache/InventoryDeviceContainer
+.create table WindowsForensicsAmcacheInventoryDeviceContainer (
+    Timestamp: datetime,
+    Hostname: string,
+    FriendlyName: string,
+    ModelName: string,
+    Manufacturer: string,
+    ModelNumber: string,
+    PrimaryCategory: string,
+    Categories: string,
+    ModelId: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcacheInventoryDeviceContainer() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/InventoryDeviceContainer"
+    | extend
+        FriendlyName = tostring(RawData.FriendlyName),
+        ModelName = tostring(RawData.ModelName),
+        Manufacturer = tostring(RawData.Manufacturer),
+        ModelNumber = tostring(RawData.ModelNumber),
+        PrimaryCategory = tostring(RawData.PrimaryCategory),
+        Categories = tostring(RawData.Categories),
+        ModelId = tostring(RawData.ModelId)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FriendlyName,
+        ModelName,
+        Manufacturer,
+        ModelNumber,
+        PrimaryCategory,
+        Categories,
+        ModelId,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcacheInventoryDeviceContainer policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDeviceContainer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: only collected with InventoryDriverPackage=Y (default N; QuickHunt sets Y); Timestamp = key LastWrite; Date kept as the raw driver date string
+//ARTIFACT: Windows.Forensics.Amcache/InventoryDriverPackage
+.create table WindowsForensicsAmcacheInventoryDriverPackage (
+    Timestamp: datetime,
+    Hostname: string,
+    SYSFILE: string,
+    Provider: string,
+    Version: string,
+    Date: string,
+    Class: string,
+    Directory: string,
+    ClassGuid: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcacheInventoryDriverPackage() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/InventoryDriverPackage"
+    | extend
+        SYSFILE = tostring(RawData.SYSFILE),
+        Provider = tostring(RawData.Provider),
+        Version = tostring(RawData.Version),
+        Date = tostring(RawData.Date),
+        Class = tostring(RawData.Class),
+        Directory = tostring(RawData.Directory),
+        ClassGuid = tostring(RawData.ClassGuid)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SYSFILE,
+        Provider,
+        Version,
+        Date,
+        Class,
+        Directory,
+        ClassGuid,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcacheInventoryDriverPackage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDriverPackage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: Win10 1709+; Timestamp = key LastWrite
+//ARTIFACT: Windows.Forensics.Amcache/InventoryApplicationShortcut
+.create table WindowsForensicsAmcacheInventoryApplicationShortcut (
+    Timestamp: datetime,
+    Hostname: string,
+    ShortcutPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsAmcacheInventoryApplicationShortcut() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.Amcache/InventoryApplicationShortcut"
+    | extend
+        ShortcutPath = tostring(RawData.ShortcutPath)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ShortcutPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsAmcacheInventoryApplicationShortcut policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryApplicationShortcut()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

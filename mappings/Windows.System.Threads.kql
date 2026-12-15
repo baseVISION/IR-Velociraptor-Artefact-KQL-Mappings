@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.System.Threads
+//NOTE: Timestamp = ThreadCreateTime (fallback ProcessCreateTime); StartAddressName empty = thread start outside any module (injection indicator)
+.create table WindowsSystemThreads (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Name: string,
+    Tid: long,
+    StartAddress: string,
+    StartAddressName: string,
+    Filename: string,
+    BaseAddress: string,
+    ThreadCreateTime: datetime,
+    ProcessCreateTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemThreads() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Threads"
+    | extend 
+        Pid = tolong(RawData.Pid),
+        Name = tostring(RawData.Name),
+        Tid = tolong(RawData.Tid),
+        StartAddress = tostring(RawData.StartAddress),
+        StartAddressName = tostring(RawData.StartAddressName),
+        Filename = tostring(RawData.Filename),
+        BaseAddress = tostring(RawData.BaseAddress),
+        ThreadCreateTime = todatetime(RawData.ThreadCreateTime),
+        ProcessCreateTime = todatetime(RawData.ProcessCreateTime)
+    | extend Timestamp = coalesce(ThreadCreateTime, ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Name,
+        Tid,
+        StartAddress,
+        StartAddressName,
+        Filename,
+        BaseAddress,
+        ThreadCreateTime,
+        ProcessCreateTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemThreads policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemThreads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

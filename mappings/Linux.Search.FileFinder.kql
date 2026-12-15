@@ -1,0 +1,65 @@
+//ARTIFACT: Linux.Search.FileFinder
+//NOTE: files matching the search globs; Keywords = YARA hit data (only with YaraRule), hashes only with Calculate_Hash, Upload only with Upload_File; Timestamp = MTime
+.create table LinuxSearchFileFinder (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    MTime: datetime,
+    ATime: datetime,
+    CTime: datetime,
+    Mode: string,
+    SHA256: string,
+    MD5: string,
+    SHA1: string,
+    Keywords: string,
+    Inode: long,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSearchFileFinder() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Search.FileFinder"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        CTime = todatetime(RawData.CTime),
+        Mode = tostring(RawData.Mode),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        Keywords = tostring(RawData.Keywords),
+        Inode = tolong(RawData.Inode),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        MTime,
+        ATime,
+        CTime,
+        Mode,
+        SHA256,
+        MD5,
+        SHA1,
+        Keywords,
+        Inode,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSearchFileFinder policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

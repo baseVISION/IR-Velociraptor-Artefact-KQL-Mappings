@@ -1,0 +1,80 @@
+//ARTIFACT: Windows.ETW.WMIEventing
+//NOTE: WMI event consumer/filter/binding created or deleted (WMI-Activity EID 11); Operation holds the class and consumer name
+.create table WindowsETWWMIEventing (
+    Timestamp: datetime,
+    Hostname: string,
+    Operation: string,
+    NamespaceName: string,
+    User: string,
+    ProcessName: string,
+    ImageName: string,
+    CommandLine: string,
+    Username: string,
+    ProcessPid: long,
+    IsLocal: bool,
+    ClientMachine: string,
+    ClientMachineFQDN: string,
+    EventId: int,
+    CorrelationId: string,
+    OperationId: string,
+    GroupOperationId: string,
+    EventTime: datetime,
+    Process: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsETWWMIEventing() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.ETW.WMIEventing"
+    | extend 
+        Operation = tostring(RawData.Operation),
+        NamespaceName = tostring(RawData.NamespaceName),
+        User = tostring(RawData.User),
+        ProcessName = tostring(RawData.Process.Name),
+        ImageName = tostring(RawData.Process.ImageName),
+        CommandLine = tostring(RawData.Process.CommandLine),
+        Username = tostring(RawData.Process.Username),
+        ProcessPid = tolong(RawData.Process.Pid),
+        IsLocal = tobool(RawData.IsLocal),
+        ClientMachine = tostring(RawData.ClientMachine),
+        ClientMachineFQDN = tostring(RawData.ClientMachineFQDN),
+        EventId = toint(RawData.EventId),
+        CorrelationId = tostring(RawData.CorrelationId),
+        OperationId = tostring(RawData.OperationId),
+        GroupOperationId = tostring(RawData.GroupOperationId),
+        EventTime = todatetime(RawData.EventTime),
+        Process = RawData.Process
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Operation,
+        NamespaceName,
+        User,
+        ProcessName,
+        ImageName,
+        CommandLine,
+        Username,
+        ProcessPid,
+        IsLocal,
+        ClientMachine,
+        ClientMachineFQDN,
+        EventId,
+        CorrelationId,
+        OperationId,
+        GroupOperationId,
+        EventTime,
+        Process,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsETWWMIEventing policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWWMIEventing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

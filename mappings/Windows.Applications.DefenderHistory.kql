@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.Applications.DefenderHistory
+//NOTE: Defender DetectionHistory files; Timestamp = detection time (EventTime); FullPath = detected file, ParsedFileFullPath = history file
+.create table WindowsApplicationsDefenderHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    ThreatType: string,
+    ThreatStatus: string,
+    FullPath: string,
+    Sha256: string,
+    User: string,
+    StartingProcess: string,
+    SourceType: string,
+    FileSizeBytes: long,
+    ParsedFileFullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsDefenderHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.DefenderHistory"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        ThreatType = tostring(RawData.ThreatType),
+        ThreatStatus = tostring(RawData.ThreatStatus),
+        FullPath = tostring(RawData.FullPath),
+        Sha256 = tostring(RawData.Sha256),
+        User = tostring(RawData.User),
+        StartingProcess = tostring(RawData.StartingProcess),
+        SourceType = tostring(RawData.SourceType),
+        FileSizeBytes = tolong(RawData.FileSizeBytes),
+        ParsedFileFullPath = tostring(RawData.ParsedFileFullPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        ThreatType,
+        ThreatStatus,
+        FullPath,
+        Sha256,
+        User,
+        StartingProcess,
+        SourceType,
+        FileSizeBytes,
+        ParsedFileFullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsDefenderHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDefenderHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

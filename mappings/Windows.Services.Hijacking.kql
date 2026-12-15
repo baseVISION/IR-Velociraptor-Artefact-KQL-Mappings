@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Services.Hijacking
+//NOTE: service executables writable by a non-admin principal (UserWithPermissions, Permissions from Get-Acl); Timestamp = service registry key LastWrite (Created)
+.create table WindowsServicesHijacking (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DisplayName: string,
+    Command: string,
+    UserWithPermissions: string,
+    Permissions: string,
+    UserAccount: string,
+    PathName: string,
+    State: string,
+    Status: string,
+    StartMode: string,
+    Created: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsServicesHijacking() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Services.Hijacking"
+    | extend
+        Name = tostring(RawData.Name),
+        DisplayName = tostring(RawData.DisplayName),
+        Command = tostring(RawData.Command),
+        UserWithPermissions = tostring(RawData.UserWithPermissions),
+        Permissions = tostring(RawData.Permissions),
+        UserAccount = tostring(RawData.UserAccount),
+        PathName = tostring(RawData.PathName),
+        State = tostring(RawData.State),
+        Status = tostring(RawData.Status),
+        StartMode = tostring(RawData.StartMode),
+        Created = todatetime(RawData.Created)
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DisplayName,
+        Command,
+        UserWithPermissions,
+        Permissions,
+        UserAccount,
+        PathName,
+        State,
+        Status,
+        StartMode,
+        Created,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsServicesHijacking policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsServicesHijacking()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

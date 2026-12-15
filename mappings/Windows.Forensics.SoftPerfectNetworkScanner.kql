@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Forensics.SoftPerfectNetworkScanner
+//NOTE: netscan.xml / netscan.lic found via MFT = SoftPerfect Network Scanner used (Btime ~ first run, Mtime ~ last run); ParsedXML = settings incl. last scanned ranges
+.create table WindowsForensicsSoftPerfectNetworkScanner (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    FileName: string,
+    OSPath: string,
+    Btime: datetime,
+    ParsedXML: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSoftPerfectNetworkScanner() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SoftPerfectNetworkScanner"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        FileName = tostring(RawData.FileName),
+        OSPath = tostring(RawData.OSPath),
+        Btime = todatetime(RawData.Btime),
+        ParsedXML = RawData.ParsedXML
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        FileName,
+        OSPath,
+        Btime,
+        ParsedXML,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSoftPerfectNetworkScanner policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSoftPerfectNetworkScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

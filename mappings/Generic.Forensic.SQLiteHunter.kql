@@ -1185,7 +1185,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterFirefoxDownloads policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxDownloads()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterFirefoxDownloads policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxDownloads()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Form_History
 .create table GenericForensicSQLiteHunterFirefoxFormHistory (
@@ -1237,7 +1237,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterFirefoxFormHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxFormHistory()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterFirefoxFormHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxFormHistory()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Places_Bookmarks
 .create table GenericForensicSQLiteHunterFirefoxPlacesBookmarks (
@@ -1295,7 +1295,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterFirefoxPlacesBookmarks policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesBookmarks()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterFirefoxPlacesBookmarks policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesBookmarks()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Places_Downloads
 //NOTE: one row per download annotation (Type FileURI/Filename/Metadata) - join on PlaceID
@@ -1345,7 +1345,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterFirefoxPlacesDownloads policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesDownloads()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterFirefoxPlacesDownloads policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesDownloads()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Firefox_Places_History_Legacy
 .create table GenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy (
@@ -1412,7 +1412,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterFirefoxPlacesHistoryLegacy()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_Navigation_History_Navigation_History
 .create table GenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory (
@@ -1458,7 +1458,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserNavigationHistoryNavigationHistory()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_History_Screenshots_Screenshots
 //NOTE: Image = upload of the page screenshot (only if Edge screenshot history is enabled); VisitTimeInt kept as string (raw WebKit time)
@@ -1514,7 +1514,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserHistoryScreenshotsScreenshots()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_Collections_Collections__Items__and_Comments
 //NOTE: HTML/offline/thumbnail/entity blobs and raw_* duplicates are not mapped (size) - see RawData; Colletion/Dae typos are upstream field names
@@ -1633,7 +1633,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserCollectionsCollectionsItemsAndComments()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Edge_Browser_Autofill_CombinedAutofill
 //NOTE: label_value_* contain the values typed into web forms (may hold personal data)
@@ -1683,7 +1683,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterEdgeBrowserAutofillCombinedAutofill()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Sessions_Sessions
 //NOTE: cookie table of Chromium Sessions/Session_* files (cookie metadata, no values)
@@ -1751,7 +1751,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumSessionsSessions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumSessionsSessions()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumSessionsSessions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumSessionsSessions()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Profiles
 .create table GenericForensicSQLiteHunterChromiumBrowserAutofillProfiles (
@@ -1824,10 +1824,10 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumBrowserAutofillProfiles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserAutofillProfiles()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumBrowserAutofillProfiles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserAutofillProfiles()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Autofill_Masked_Credit_Cards
-//NOTE: card metadata only - LastFour/ExpMonth/ExpYear are deliberately NOT mapped (stay in RawData); no event time -> collection time
+//NOTE: card metadata only - LastFour/ExpMonth/ExpYear are deliberately NOT mapped (stay in RawData); Timestamp = collection time (no event time in output)
 .create table GenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards (
     Timestamp: datetime,
     Hostname: string,
@@ -1876,7 +1876,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserAutofillMaskedCreditCards()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Media_History
 .create table GenericForensicSQLiteHunterChromiumBrowserMediaHistory (
@@ -1928,7 +1928,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumBrowserMediaHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserMediaHistory()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumBrowserMediaHistory policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserMediaHistory()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Media_Playback_Session
 .create table GenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession (
@@ -1989,7 +1989,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserMediaPlaybackSession()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Notification_Interactions
 //NOTE: upstream query reads S.notification_interactions (not the Preferences exceptions) - usually returns no rows
@@ -2033,7 +2033,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationInteractions()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Notification_Preferences
 //NOTE: Setting Allow = site may push notifications (common malvertising/phishing persistence)
@@ -2074,7 +2074,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsNotificationPreferences()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Metadata_File_Metadata
 //NOTE: Timestamp = modified_date (result field Timestamp -> ModifiedDate); *_date columns are raw epoch ms
@@ -2154,10 +2154,10 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMetadataFileMetadata()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Metadata_Deleted_Items
-//NOTE: proto = raw protobuf of the deleted item (contains the file name); no event time -> collection time
+//NOTE: proto = raw protobuf of the deleted item (contains the file name); Timestamp = collection time (no event time in output)
 .create table GenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems (
     Timestamp: datetime,
     Hostname: string,
@@ -2191,7 +2191,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMetadataDeletedItems()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Mirrored_Files_Mirrored_Items
 //NOTE: Timestamp = local_mtime_ms (result field Timestamp -> LocalModified)
@@ -2280,7 +2280,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMirroredFilesMirroredItems()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Mirrored_Metadata_Files_Mirrored_Metadata_Items
 //NOTE: Timestamp = modified_date (result field Timestamp -> ModifiedDate); *_date columns are raw epoch ms
@@ -2360,10 +2360,10 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveMirroredMetadataFilesMirroredMetadataItems()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Google_Drive_Sync_Roots_Sync_Folders
-//NOTE: local folders synced by Google Drive for desktop; account_token not mapped; no event time -> collection time
+//NOTE: local folders synced by Google Drive for desktop; account_token not mapped; Timestamp = collection time (no event time in output)
 .create table GenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders (
     Timestamp: datetime,
     Hostname: string,
@@ -2421,7 +2421,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterGoogleDriveSyncRootsSyncFolders()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Activities_Cache_Clipboard
 //NOTE: StartTime/EndTime/CreatedTime come as raw epoch seconds and are converted here; User = OSPath[1] upstream (may be 'Users'); Mtime is always empty upstream and not mapped
@@ -2477,7 +2477,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsActivitiesCacheClipboard policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsActivitiesCacheClipboard()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsActivitiesCacheClipboard policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsActivitiesCacheClipboard()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_Gthr
 .create table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr (
@@ -2520,10 +2520,10 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthr()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_GthrPth
-//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows; no event time -> collection time
+//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows; Timestamp = collection time (no event time in output)
 .create table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth (
     Timestamp: datetime,
     Hostname: string,
@@ -2557,7 +2557,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexGthrPth()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_PropertyStore
 //NOTE: dynamic schema (one column per indexed property) - stable System_* fields mapped, rest in ExtraFields; upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows
@@ -2622,7 +2622,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStore()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_SystemIndex_PropertyStore_Highlights
 //NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows
@@ -2681,10 +2681,10 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceSystemIndexPropertyStoreHighlights()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_BrowsingActivity
-//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows; no event time -> collection time
+//NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows; Timestamp = collection time (no event time in output)
 .create table GenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity (
     Timestamp: datetime,
     Hostname: string,
@@ -2718,7 +2718,7 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceBrowsingActivity()", "IsEnabled": "True", "IsTransactional": false}]'
 
 //ARTIFACT: Generic.Forensic.SQLiteHunter/Windows_Search_Service_UserActivityLogging
 //NOTE: upstream source uses MatchingFiles/PropStore LETs defined in other sources - may return no rows
@@ -2759,4 +2759,459 @@
         IngestionTime
 }
 
-.alter table GenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterWindowsSearchServiceUserActivityLogging()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/IntelligencePlatform_Wifi
+//NOTE: Timestamp = wifi event time (result field Timestamp -> EventTime); Event/Network are behaviorIdentifier split at ':' (Network = wifi network name); views.db is part of Apple Intelligence (recent macOS only)
+.create table GenericForensicSQLiteHunterIntelligencePlatformWifi (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    User: string,
+    Event: string,
+    Network: string,
+    behaviorType: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterIntelligencePlatformWifi() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/IntelligencePlatform_Wifi")
+    | extend
+        EventTime = todatetime(RawData["Timestamp"]),
+        User = tostring(RawData["User"]),
+        Event = tostring(RawData["event"]),
+        Network = tostring(RawData["network"]),
+        behaviorType = tostring(RawData["behaviorType"])
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        User,
+        Event,
+        Network,
+        behaviorType,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterIntelligencePlatformWifi policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterIntelligencePlatformWifi()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/Safari_Browser_History_Visits
+//NOTE: Timestamp = VisitTime; Origin = Local or iCloud Sync (visit synced from another Apple device); LoadSuccessful/HttpNonGet are Yes/No; user is in OSPath (/Users/<user>/Library/Safari/History.db)
+.create table GenericForensicSQLiteHunterSafariBrowserHistoryVisits (
+    Timestamp: datetime,
+    Hostname: string,
+    VisitTime: datetime,
+    URL: string,
+    Title: string,
+    Origin: string,
+    VisitCount: long,
+    DomainExpansion: string,
+    RedirectSource: string,
+    RedirectDestination: string,
+    LoadSuccessful: string,
+    HttpNonGet: string,
+    ID: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterSafariBrowserHistoryVisits() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Safari Browser History_Visits", "Generic.Forensic.SQLiteHunter/Safari_Browser_History_Visits")
+    | extend
+        VisitTime = todatetime(RawData["VisitTime"]),
+        URL = tostring(RawData["URL"]),
+        Title = tostring(RawData["Title"]),
+        Origin = tostring(RawData["Origin"]),
+        VisitCount = tolong(RawData["VisitCount"]),
+        DomainExpansion = tostring(RawData["DomainExpansion"]),
+        RedirectSource = tostring(RawData["RedirectSource"]),
+        RedirectDestination = tostring(RawData["RedirectDestination"]),
+        LoadSuccessful = tostring(RawData["LoadSuccessful"]),
+        HttpNonGet = tostring(RawData["HttpNonGet"]),
+        ID = tolong(RawData["ID"]),
+        OSPath = tostring(RawData["OSPath"])
+    | extend Timestamp = coalesce(VisitTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        VisitTime,
+        URL,
+        Title,
+        Origin,
+        VisitCount,
+        DomainExpansion,
+        RedirectSource,
+        RedirectDestination,
+        LoadSuccessful,
+        HttpNonGet,
+        ID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterSafariBrowserHistoryVisits policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterSafariBrowserHistoryVisits()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/iMessage_Profiles
+//NOTE: one row per iMessage/SMS message despite the source name; Timestamp = message date (result field Timestamp -> MessageTime, raw 'date' column not mapped); IsFromMe 1 = sent by the device owner
+.create table GenericForensicSQLiteHunteriMessageProfiles (
+    Timestamp: datetime,
+    Hostname: string,
+    MessageTime: datetime,
+    IsFromMe: long,
+    FromPhoneNumber: string,
+    ToPhoneNumber: string,
+    MessageText: string,
+    Service: string,
+    RoomName: string,
+    ThreadId: string,
+    RowId: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunteriMessageProfiles() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/iMessage_Profiles")
+    | extend
+        MessageTime = todatetime(RawData["Timestamp"]),
+        IsFromMe = tolong(RawData["IsFromMe"]),
+        FromPhoneNumber = tostring(RawData["FromPhoneNumber"]),
+        ToPhoneNumber = tostring(RawData["ToPhoneNumber"]),
+        MessageText = tostring(RawData["MessageText"]),
+        Service = tostring(RawData["Service"]),
+        RoomName = tostring(RawData["RoomName"]),
+        ThreadId = tostring(RawData["ThreadId"]),
+        RowId = tolong(RawData["rowid"]),
+        OSPath = tostring(RawData["OSPath"])
+    | extend Timestamp = coalesce(MessageTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        MessageTime,
+        IsFromMe,
+        FromPhoneNumber,
+        ToPhoneNumber,
+        MessageText,
+        Service,
+        RoomName,
+        ThreadId,
+        RowId,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunteriMessageProfiles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunteriMessageProfiles()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/MacOS_Applications_Cache
+//NOTE: NSURLCache (Cache.db) of macOS apps: URL = requested URL; Timestamp = cache entry time_stamp (result field Timestamp -> CachedTime, SQLite text in UTC); Request/Response are the parsed plists (headers)
+.create table GenericForensicSQLiteHunterMacOSApplicationsCache (
+    Timestamp: datetime,
+    Hostname: string,
+    CachedTime: datetime,
+    Application: string,
+    URL: string,
+    EntryID: long,
+    Version: long,
+    Hash: long,
+    StoragePolicy: long,
+    Partition: string,
+    Request: dynamic,
+    Response: dynamic,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterMacOSApplicationsCache() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/MacOS Applications Cache", "Generic.Forensic.SQLiteHunter/MacOS_Applications_Cache")
+    | extend
+        CachedTime = todatetime(RawData["Timestamp"]),
+        Application = tostring(RawData["Application"]),
+        URL = tostring(RawData["URL"]),
+        EntryID = tolong(RawData["EntryID"]),
+        Version = tolong(RawData["Version"]),
+        Hash = tolong(RawData["Hash"]),
+        StoragePolicy = tolong(RawData["StoragePolicy"]),
+        Partition = tostring(RawData["Partition"]),
+        Request = RawData["Request"],
+        Response = RawData["Response"],
+        OSPath = tostring(RawData["OSPath"])
+    | extend Timestamp = coalesce(CachedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        CachedTime,
+        Application,
+        URL,
+        EntryID,
+        Version,
+        Hash,
+        StoragePolicy,
+        Partition,
+        Request,
+        Response,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterMacOSApplicationsCache policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterMacOSApplicationsCache()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/MacOS_NetworkUsage
+//NOTE: netusage.sqlite bytes per process; Timestamp = ZPROCESS.ZTIMESTAMP (result field Timestamp -> ProcessTimestamp, as upstream); _XIn/_XOut -> XIn/XOut; WandOut is the upstream spelling; upstream SQL currently has syntax errors (stray quote, trailing comma) - may return no rows
+.create table GenericForensicSQLiteHunterMacOSNetworkUsage (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessTimestamp: datetime,
+    ProcessName: string,
+    BundleID: string,
+    FirstTimestamp: datetime,
+    LiveUsageTimestamp: datetime,
+    WifiIn: long,
+    WifiOut: long,
+    WiredIn: long,
+    WiredOut: long,
+    WanIn: long,
+    WandOut: long,
+    XIn: long,
+    XOut: long,
+    LiveUsageTableID: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterMacOSNetworkUsage() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/MacOS NetworkUsage", "Generic.Forensic.SQLiteHunter/MacOS_NetworkUsage")
+    | extend
+        ProcessTimestamp = todatetime(RawData["Timestamp"]),
+        ProcessName = tostring(RawData["ProcessName"]),
+        BundleID = tostring(RawData["BundleID"]),
+        FirstTimestamp = todatetime(RawData["FirstTimestamp"]),
+        LiveUsageTimestamp = todatetime(RawData["LiveUsageTimestamp"]),
+        WifiIn = tolong(RawData["WifiIn"]),
+        WifiOut = tolong(RawData["WifiOut"]),
+        WiredIn = tolong(RawData["WiredIn"]),
+        WiredOut = tolong(RawData["WiredOut"]),
+        WanIn = tolong(RawData["WanIn"]),
+        WandOut = tolong(RawData["WandOut"]),
+        XIn = tolong(RawData["_XIn"]),
+        XOut = tolong(RawData["_XOut"]),
+        LiveUsageTableID = tolong(RawData["LiveUsageTableID"])
+    | extend Timestamp = coalesce(ProcessTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessTimestamp,
+        ProcessName,
+        BundleID,
+        FirstTimestamp,
+        LiveUsageTimestamp,
+        WifiIn,
+        WifiOut,
+        WiredIn,
+        WiredOut,
+        WanIn,
+        WandOut,
+        XIn,
+        XOut,
+        LiveUsageTableID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterMacOSNetworkUsage policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterMacOSNetworkUsage()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/MacOS_Notes
+//NOTE: Timestamp = LastOpenedTime, else CreatedTime (no note modification time upstream); LastDirModifcation is the upstream spelling; Data = gunzipped note protobuf (contains the full note text); _Key/_NoteID/_Account* -> without underscore
+.create table GenericForensicSQLiteHunterMacOSNotes (
+    Timestamp: datetime,
+    Hostname: string,
+    LastOpenedTime: datetime,
+    CreatedTime: datetime,
+    User: string,
+    Title: string,
+    Snippet: string,
+    Directory: string,
+    AttachmentName: string,
+    AttachmentSize: long,
+    AttachmentLocation: string,
+    AttachmentUUID: string,
+    LastDirModifcation: datetime,
+    DirectoryID: string,
+    AccountName: string,
+    AccountType: long,
+    AccountID: string,
+    Account: long,
+    NoteID: string,
+    Note: long,
+    Key: long,
+    Data: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterMacOSNotes() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/MacOS Notes", "Generic.Forensic.SQLiteHunter/MacOS_Notes")
+    | extend
+        LastOpenedTime = todatetime(RawData["LastOpenedTime"]),
+        CreatedTime = todatetime(RawData["CreatedTime"]),
+        User = tostring(RawData["User"]),
+        Title = tostring(RawData["Title"]),
+        Snippet = tostring(RawData["Snippet"]),
+        Directory = tostring(RawData["Directory"]),
+        AttachmentName = tostring(RawData["AttachmentName"]),
+        AttachmentSize = tolong(RawData["AttachmentSize"]),
+        AttachmentLocation = tostring(RawData["AttachmentLocation"]),
+        AttachmentUUID = tostring(RawData["AttachmentUUID"]),
+        LastDirModifcation = todatetime(RawData["LastDirModifcation"]),
+        DirectoryID = tostring(RawData["DirectoryID"]),
+        AccountName = tostring(RawData["_AccountName"]),
+        AccountType = tolong(RawData["_AccountType"]),
+        AccountID = tostring(RawData["_AccountID"]),
+        Account = tolong(RawData["_Account"]),
+        NoteID = tostring(RawData["_NoteID"]),
+        Note = tolong(RawData["Note"]),
+        Key = tolong(RawData["_Key"]),
+        Data = tostring(RawData["Data"]),
+        OSPath = tostring(RawData["OSPath"])
+    | extend Timestamp = coalesce(LastOpenedTime, CreatedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastOpenedTime,
+        CreatedTime,
+        User,
+        Title,
+        Snippet,
+        Directory,
+        AttachmentName,
+        AttachmentSize,
+        AttachmentLocation,
+        AttachmentUUID,
+        LastDirModifcation,
+        DirectoryID,
+        AccountName,
+        AccountType,
+        AccountID,
+        Account,
+        NoteID,
+        Note,
+        Key,
+        Data,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterMacOSNotes policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterMacOSNotes()", "IsEnabled": "True", "IsTransactional": false}]'
+
+//ARTIFACT: Generic.Forensic.SQLiteHunter/MacOS_XProtect_Detections
+//NOTE: XProtect behaviour service detections (XPdb events table, SELECT *): Timestamp = dt (SQLite text, UTC); only the columns the upstream query filters on are mapped, the rest of the table (id, team/signing ids, ...) differs by macOS version and stays in ExtraFields
+.create table GenericForensicSQLiteHunterMacOSXProtectDetections (
+    Timestamp: datetime,
+    Hostname: string,
+    dt: datetime,
+    violated_rule: string,
+    exec_path: string,
+    exec_sha256: string,
+    exec_cdhash: string,
+    responsible_path: string,
+    responsible_signing_id: string,
+    responsible_sha256: string,
+    responsible_cdhash: string,
+    OSPath: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicSQLiteHunterMacOSXProtectDetections() {
+    RawVelociraptorEvents
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/MacOS XProtect Detections", "Generic.Forensic.SQLiteHunter/MacOS_XProtect_Detections")
+    | extend
+        dt = todatetime(RawData["dt"]),
+        violated_rule = tostring(RawData["violated_rule"]),
+        exec_path = tostring(RawData["exec_path"]),
+        exec_sha256 = tostring(RawData["exec_sha256"]),
+        exec_cdhash = tostring(RawData["exec_cdhash"]),
+        responsible_path = tostring(RawData["responsible_path"]),
+        responsible_signing_id = tostring(RawData["responsible_signing_id"]),
+        responsible_sha256 = tostring(RawData["responsible_sha256"]),
+        responsible_cdhash = tostring(RawData["responsible_cdhash"]),
+        OSPath = tostring(RawData["OSPath"]),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["dt", "violated_rule", "exec_path", "exec_sha256", "exec_cdhash", "responsible_path", "responsible_signing_id", "responsible_sha256", "responsible_cdhash", "OSPath"]))
+    | extend Timestamp = coalesce(dt, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        dt,
+        violated_rule,
+        exec_path,
+        exec_sha256,
+        exec_cdhash,
+        responsible_path,
+        responsible_signing_id,
+        responsible_sha256,
+        responsible_cdhash,
+        OSPath,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicSQLiteHunterMacOSXProtectDetections policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicSQLiteHunterMacOSXProtectDetections()", "IsEnabled": "True", "IsTransactional": false}]'

@@ -1,0 +1,46 @@
+//ARTIFACT: Windows.Applications.WinGet/Events
+//NOTE: Timestamp = log line Time (converted from local time with LogTimezone); one row per interesting line, Type = CommandLine/Package/DownloadURL/InstallerStarted/FileWritten/Result/...
+.create table WindowsApplicationsWinGetEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    User: string,
+    Type: string,
+    Value: string,
+    Detail: string,
+    LogFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsWinGetEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.WinGet/Events"
+    | extend
+        Time = todatetime(RawData.Time),
+        User = tostring(RawData.User),
+        Type = tostring(RawData.Type),
+        Value = tostring(RawData.Value),
+        Detail = tostring(RawData.Detail),
+        LogFile = tostring(RawData.LogFile)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        User,
+        Type,
+        Value,
+        Detail,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsWinGetEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsWinGetEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

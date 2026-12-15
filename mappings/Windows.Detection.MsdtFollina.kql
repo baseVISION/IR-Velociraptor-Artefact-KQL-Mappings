@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.Detection.MsdtFollina
+//NOTE: Timestamp = Mtime of PCW.debugreport.xml; upstream selects FullPath/Content from Generic.Detection.Yara.Glob which only returns OSPath -> both always empty in 0.77
+.create table WindowsDetectionMsdtFollina (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    FullPath: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Content: string,
+    Meta: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionMsdtFollina() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.MsdtFollina"
+    | extend
+        Rule = tostring(RawData.Rule),
+        FullPath = tostring(RawData.FullPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Content = tostring(RawData.Content),
+        Meta = RawData.Meta
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        FullPath,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Content,
+        Meta,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionMsdtFollina policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMsdtFollina()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

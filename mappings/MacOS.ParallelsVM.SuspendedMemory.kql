@@ -1,0 +1,44 @@
+//ARTIFACT: MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles
+//NOTE: Timestamp = Mtime of the .mem/.mem.sh file (time the VM was suspended)
+.create table MacOSParallelsVMSuspendedMemoryParallelsMemoryFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    VMName: string,
+    FullPath: string,
+    Size: long,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSParallelsVMSuspendedMemoryParallelsMemoryFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles"
+    | extend 
+        User = tostring(RawData.User),
+        VMName = tostring(RawData.VMName),
+        FullPath = tostring(RawData.FullPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        VMName,
+        FullPath,
+        Size,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSParallelsVMSuspendedMemoryParallelsMemoryFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSParallelsVMSuspendedMemoryParallelsMemoryFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

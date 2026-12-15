@@ -1,0 +1,77 @@
+//ARTIFACT: Generic.Detection.ManageEngineLog
+//NOTE: rows from Generic.Detection.Yara.Glob over ManageEngine serverout logs (CVE-2022-47966); the log line time is not in the output (HitContext is an upload): Timestamp = Mtime of the log file (last write, the hit is at or before it); HitContext = upload of the hit +-Context bytes; Upload only with UploadHits
+.create table GenericDetectionManageEngineLog (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    OSPath: string,
+    YaraString: string,
+    HitOffset: long,
+    MetaDescription: string,
+    MetaReference: string,
+    Size: long,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericDetectionManageEngineLog() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Detection.ManageEngineLog"
+    | extend
+        Rule = tostring(RawData.Rule),
+        OSPath = tostring(RawData.OSPath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        MetaDescription = tostring(RawData.Meta.description),
+        MetaReference = tostring(RawData.Meta.reference),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        OSPath,
+        YaraString,
+        HitOffset,
+        MetaDescription,
+        MetaReference,
+        Size,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Tags,
+        Meta,
+        HitContext,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericDetectionManageEngineLog policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionManageEngineLog()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

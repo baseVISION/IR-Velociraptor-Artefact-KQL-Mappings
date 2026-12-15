@@ -1,0 +1,122 @@
+//ARTIFACT: Linux.Detection.CVE202514847.MongoBleed/MongoDBLogAnalysis, Linux.Detection.CVE202514847.MongoBleed/DockerMongoDBLogs
+//NOTE: MongoDBLogAnalysis + DockerMongoDBLogs share one table (SourceView; ContainerName only for Docker): connection stats per source IP; Timestamp = LastSeen
+.create table LinuxDetectionCVE202514847MongoBleed (
+    Timestamp: datetime,
+    Hostname: string,
+    RiskLevel: string,
+    SourceIP: string,
+    Connections: long,
+    MetadataEvents: long,
+    Disconnections: long,
+    FirstSeen: datetime,
+    LastSeen: datetime,
+    Duration: string,
+    Velocity: string,
+    MetadataRate: string,
+    ContainerName: string,
+    CVE: string,
+    ThreatName: string,
+    SourceView: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionCVE202514847MongoBleed() {
+    RawVelociraptorEvents
+    | where Artifact in ("Linux.Detection.CVE202514847.MongoBleed/MongoDBLogAnalysis", "Linux.Detection.CVE202514847.MongoBleed/DockerMongoDBLogs")
+    | extend
+        RiskLevel = tostring(RawData.RiskLevel),
+        SourceIP = tostring(RawData.SourceIP),
+        Connections = tolong(RawData.Connections),
+        MetadataEvents = tolong(RawData.MetadataEvents),
+        Disconnections = tolong(RawData.Disconnections),
+        FirstSeen = todatetime(RawData.FirstSeen),
+        LastSeen = todatetime(RawData.LastSeen),
+        Duration = tostring(RawData.Duration),
+        Velocity = tostring(RawData.Velocity),
+        MetadataRate = tostring(RawData.MetadataRate),
+        ContainerName = tostring(RawData.ContainerName),
+        CVE = tostring(RawData.CVE),
+        ThreatName = tostring(RawData.ThreatName),
+        SourceView = iff(Artifact endswith "/DockerMongoDBLogs", "DockerMongoDBLogs", "MongoDBLogAnalysis")
+    | extend Timestamp = coalesce(LastSeen, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        RiskLevel,
+        SourceIP,
+        Connections,
+        MetadataEvents,
+        Disconnections,
+        FirstSeen,
+        LastSeen,
+        Duration,
+        Velocity,
+        MetadataRate,
+        ContainerName,
+        CVE,
+        ThreatName,
+        SourceView,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionCVE202514847MongoBleed policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202514847MongoBleed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Detection.CVE202514847.MongoBleed/RawConnectionEvents
+//NOTE: raw MongoDB connection log events (ids 22943 accepted, 51800 client metadata, 22944 end); Timestamp = log time (t.$date)
+.create table LinuxDetectionCVE202514847MongoBleedRawConnectionEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Remote: string,
+    Message: string,
+    EventId: int,
+    ConnectionId: long,
+    ConnectionCount: long,
+    LogFile: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionCVE202514847MongoBleedRawConnectionEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.CVE202514847.MongoBleed/RawConnectionEvents"
+    | extend
+        EventTime = todatetime(RawData["Timestamp"]),
+        Remote = tostring(RawData.Remote),
+        Message = tostring(RawData.Message),
+        EventId = toint(RawData.EventId),
+        ConnectionId = tolong(RawData.ConnectionId),
+        ConnectionCount = tolong(RawData.ConnectionCount),
+        LogFile = tostring(RawData.LogFile)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Remote,
+        Message,
+        EventId,
+        ConnectionId,
+        ConnectionCount,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionCVE202514847MongoBleedRawConnectionEvents policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202514847MongoBleedRawConnectionEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

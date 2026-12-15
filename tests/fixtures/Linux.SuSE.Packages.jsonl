@@ -1,0 +1,1 @@
+{"_artifact": "Linux.SuSE.Packages", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Package": "openssh-server", "Version": "9.6p1-150600.4.3", "Architecture": "x86_64", "Repository": "SLE-Module-Basesystem15-SP6-Updates"}}

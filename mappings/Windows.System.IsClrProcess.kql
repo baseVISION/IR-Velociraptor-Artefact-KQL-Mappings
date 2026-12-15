@@ -1,0 +1,64 @@
+//ARTIFACT: Windows.System.IsClrProcess
+//NOTE: running .NET (CLR) processes; Functions = CLR rundown ETW details or the string 'ETW disabled or Potential downgraded CLR'; PotentialPatches = Mem2Disk in-memory patches of clr/amsi/ntdll/...; EnvDisabled = COMPlus_ETWEnabled=0; needs exchange artifact Windows.Memory.Mem2Disk; live snapshot: Timestamp = collection time (no event time in output)
+.create table WindowsSystemIsClrProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    Ppid: long,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    TokenIsElevated: bool,
+    MscoreeImport: string,
+    EnvDisabled: bool,
+    Functions: dynamic,
+    CLRmodule: dynamic,
+    PotentialPatches: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemIsClrProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.IsClrProcess"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        Username = tostring(RawData.Username),
+        TokenIsElevated = tobool(RawData.TokenIsElevated),
+        MscoreeImport = tostring(RawData.MscoreeImport),
+        EnvDisabled = tobool(RawData.EnvDisabled),
+        Functions = RawData.Functions,
+        CLRmodule = RawData.CLRmodule,
+        PotentialPatches = RawData.PotentialPatches
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        Ppid,
+        Exe,
+        CommandLine,
+        Username,
+        TokenIsElevated,
+        MscoreeImport,
+        EnvDisabled,
+        Functions,
+        CLRmodule,
+        PotentialPatches,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemIsClrProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemIsClrProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

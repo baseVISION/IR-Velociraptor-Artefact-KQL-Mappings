@@ -1,0 +1,52 @@
+//ARTIFACT: Windows.Detection.WMIProcessCreation
+//NOTE: Win32_Process.Create via WMI (wmic process call create / Invoke-WmiMethod / remote WMI); Parse = the MSFT_WmiProvider_ExecMethodAsyncEvent_Pre object, TimeCreated = its TIME_CREATED FILETIME (falls back to collection time). Caller process is not in the event
+.create table WindowsDetectionWMIProcessCreation (
+    Timestamp: datetime,
+    Hostname: string,
+    CommandLine: string,
+    CurrentDirectory: string,
+    MethodName: string,
+    ObjectPath: string,
+    Namespace: string,
+    ProviderName: string,
+    TimeCreated: datetime,
+    Parse: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionWMIProcessCreation() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.WMIProcessCreation"
+    | extend
+        CommandLine = tostring(RawData.Parse.InputParameters.CommandLine),
+        CurrentDirectory = tostring(RawData.Parse.InputParameters.CurrentDirectory),
+        MethodName = tostring(RawData.Parse.MethodName),
+        ObjectPath = tostring(RawData.Parse.ObjectPath),
+        Namespace = tostring(RawData.Parse.Namespace),
+        ProviderName = tostring(RawData.Parse.ProviderName),
+        TimeCreated = datetime(1601-01-01) + tolong(RawData.Parse.TIME_CREATED) * 1tick,
+        Parse = RawData.Parse
+    | extend Timestamp = coalesce(TimeCreated, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        CommandLine,
+        CurrentDirectory,
+        MethodName,
+        ObjectPath,
+        Namespace,
+        ProviderName,
+        TimeCreated,
+        Parse,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionWMIProcessCreation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionWMIProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

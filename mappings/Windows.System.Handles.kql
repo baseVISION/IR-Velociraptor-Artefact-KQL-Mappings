@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.System.Handles
+//NOTE: Timestamp = collection time (no event time in output); AccessMaskPerms only with IncludeAccessMasks
+.create table WindowsSystemHandles (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcPid: long,
+    ProcName: string,
+    Type: string,
+    Name: string,
+    Exe: string,
+    Handle: long,
+    AccessMaskPerms: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemHandles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Handles"
+    | extend 
+        ProcPid = tolong(RawData.ProcPid),
+        ProcName = tostring(RawData.ProcName),
+        Type = tostring(RawData["Type"]),
+        Name = tostring(RawData.Name),
+        Exe = tostring(RawData.Exe),
+        Handle = tolong(RawData.Handle),
+        AccessMaskPerms = RawData.AccessMaskPerms
+    | project
+        Timestamp,
+        Hostname,
+        ProcPid,
+        ProcName,
+        Type,
+        Name,
+        Exe,
+        Handle,
+        AccessMaskPerms,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemHandles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

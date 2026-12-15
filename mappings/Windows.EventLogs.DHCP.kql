@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.EventLogs.DHCP/AssignedDHCP, Windows.EventLogs.DHCP/RejectedDHCP
+//NOTE: both sources (Lease Assigned 60000 / Lease Rejected 1002) in one table; for AssignedDHCP the MAC column holds the InterfaceGuid (upstream); Timestamp = event time (result field Timestamp)
+.create table WindowsEventLogsDHCP (
+    Timestamp: datetime,
+    Hostname: string,
+    ClientIP: string,
+    DHCPServer: string,
+    LeaseType: string,
+    MAC: string,
+    Computer: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsDHCP() {
+    RawVelociraptorEvents
+    | where Artifact in ("Windows.EventLogs.DHCP/AssignedDHCP", "Windows.EventLogs.DHCP/RejectedDHCP")
+    | extend
+        ClientIP = tostring(RawData.ClientIP),
+        DHCPServer = tostring(RawData.DHCPServer),
+        LeaseType = tostring(RawData["Type"]),
+        MAC = tostring(RawData.MAC),
+        Computer = tostring(RawData.Computer),
+        EventTime = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ClientIP,
+        DHCPServer,
+        LeaseType,
+        MAC,
+        Computer,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsDHCP policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsDHCP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

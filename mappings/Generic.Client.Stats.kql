@@ -1,0 +1,40 @@
+//ARTIFACT: Generic.Client.Stats
+//NOTE: Windows and non-Windows sources are unnamed and arrive as the same Artifact; RawData.Timestamp = epoch seconds (float) of the sample, CPU = cumulative CPU seconds of the client, CPUPercent = fraction of one core (null on the first sample)
+.create table GenericClientStats (
+    Timestamp: datetime,
+    Hostname: string,
+    CPU: real,
+    CPUPercent: real,
+    RSS: long,
+    SampleTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientStats() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.Stats"
+    | extend
+        CPU = todouble(RawData.CPU),
+        CPUPercent = todouble(RawData.CPUPercent),
+        RSS = tolong(RawData.RSS),
+        SampleTime = unixtime_milliseconds_todatetime(todouble(RawData.Timestamp) * 1000)
+    | extend Timestamp = coalesce(SampleTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        CPU,
+        CPUPercent,
+        RSS,
+        SampleTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientStats policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientStats()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

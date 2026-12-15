@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Sys.LoggedInUsers", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Timestamp": "2026-12-01T07:55:12Z", "LogonName": "vrtest", "Domain": "WINTEST01", "ProcessCount": 42, "LogonType": 2, "LogonID": "998877", "AuthenticationPackage": "Negotiate"}}

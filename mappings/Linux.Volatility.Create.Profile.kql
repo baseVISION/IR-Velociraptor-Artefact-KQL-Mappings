@@ -1,0 +1,52 @@
+//ARTIFACT: Linux.Volatility.Create.Profile
+//NOTE: execve() output rows of the profile build (and of the cleanup command, without Upload); Upload = <Zipname>.zip profile on the final row; Timestamp = collection time (no event time in output)
+.create table LinuxVolatilityCreateProfile (
+    Timestamp: datetime,
+    Hostname: string,
+    Complete: bool,
+    ReturnCode: long,
+    Stdout: string,
+    Stderr: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxVolatilityCreateProfile() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Volatility.Create.Profile"
+    | extend 
+        Complete = tobool(RawData.Complete),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        Complete,
+        ReturnCode,
+        Stdout,
+        Stderr,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxVolatilityCreateProfile policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxVolatilityCreateProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

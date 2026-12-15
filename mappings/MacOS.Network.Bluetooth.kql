@@ -1,0 +1,68 @@
+//ARTIFACT: MacOS.Network.Bluetooth
+//NOTE: One row per paired/known device; Timestamp = LastSeenTime; _DeviceClass (binary) only in RawData
+.create table MacOSNetworkBluetooth (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    MACAddress: string,
+    Description: string,
+    LastSeen: datetime,
+    DeviceIDProduct: long,
+    DeviceIdVendor: long,
+    DeviceIdVendorSource: long,
+    DeviceIdVersion: long,
+    SerialPort: string,
+    SerialRemote: string,
+    SDPMirroring: string,
+    DevicePrimaryHash: string,
+    Value: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSNetworkBluetooth() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Network.Bluetooth"
+    | extend 
+        Name = tostring(RawData.Name),
+        MACAddress = tostring(RawData.MACAddress),
+        Description = tostring(RawData.Description),
+        LastSeen = todatetime(RawData.LastSeen),
+        DeviceIDProduct = tolong(RawData.DeviceIDProduct),
+        DeviceIdVendor = tolong(RawData.DeviceIdVendor),
+        DeviceIdVendorSource = tolong(RawData.DeviceIdVendorSource),
+        DeviceIdVersion = tolong(RawData.DeviceIdVersion),
+        SerialPort = tostring(RawData.SerialPort),
+        SerialRemote = tostring(RawData.SerialRemote),
+        SDPMirroring = tostring(RawData.SDPMirroring),
+        DevicePrimaryHash = tostring(RawData.DevicePrimaryHash),
+        Value = RawData._Value
+    | extend Timestamp = coalesce(LastSeen, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        MACAddress,
+        Description,
+        LastSeen,
+        DeviceIDProduct,
+        DeviceIdVendor,
+        DeviceIdVendorSource,
+        DeviceIdVersion,
+        SerialPort,
+        SerialRemote,
+        SDPMirroring,
+        DevicePrimaryHash,
+        Value,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSNetworkBluetooth policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkBluetooth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

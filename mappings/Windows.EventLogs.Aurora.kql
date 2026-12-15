@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.EventLogs.Aurora
+//NOTE: Nextron Aurora agent events (Application log); Sigma rule details in EventData/Message; FullPath always empty in 0.77 (EvtxHunter returns OSPath)
+.create table WindowsEventLogsAurora (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    Computer: string,
+    Channel: string,
+    Provider: string,
+    EventID: long,
+    EventRecordID: long,
+    EventData: dynamic,
+    Message: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsAurora() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Aurora"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventID = tolong(RawData.EventID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventData = RawData.EventData,
+        Message = tostring(RawData.Message),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        Computer,
+        Channel,
+        Provider,
+        EventID,
+        EventRecordID,
+        EventData,
+        Message,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsAurora policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsAurora()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

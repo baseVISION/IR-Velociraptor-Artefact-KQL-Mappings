@@ -1,0 +1,40 @@
+//ARTIFACT: Windows.Detection.WonkaVision/RunWonkaVison
+//NOTE: raw execve output of WonkaVision createkeys/dump/analyze (3 rows+); forged-ticket verdicts are in Stdout text; Timestamp = collection time (no event time in output)
+.create table WindowsDetectionWonkaVision (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionWonkaVision() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.WonkaVision/RunWonkaVison"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionWonkaVision policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionWonkaVision()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

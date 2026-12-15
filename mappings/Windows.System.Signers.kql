@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.System.Signers
+//NOTE: Timestamp = collection time (no event time in output); default = stacked (Count per Signer), ShowAllSigners = one row per file (OSPath)
+.create table WindowsSystemSigners (
+    Timestamp: datetime,
+    Hostname: string,
+    Signer: string,
+    Count: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemSigners() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Signers"
+    | extend 
+        Signer = tostring(RawData.Signer),
+        Count = tolong(RawData["Count"]),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        Signer,
+        Count,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemSigners policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemSigners()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

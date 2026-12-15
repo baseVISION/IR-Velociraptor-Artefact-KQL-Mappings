@@ -1,0 +1,61 @@
+//ARTIFACT: Generic.Client.ADStatus
+//NOTE: one row per client; columns depend on the OS (Windows: dsregcmd, Linux: realm list, macOS: dsconfigad); Linux without realm = DomainJoined false (unknown); Timestamp = collection time (no event time in output)
+.create table GenericClientADStatus (
+    Timestamp: datetime,
+    Hostname: string,
+    DomainJoined: bool,
+    Domain: string,
+    AzureAdJoined: bool,
+    EnterpriseJoined: bool,
+    NetBIOS: string,
+    DeviceName: string,
+    RealmName: string,
+    RealmType: string,
+    AllowedUsers: dynamic,
+    AllowedGroups: dynamic,
+    AdminGroups: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientADStatus() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.ADStatus"
+    | extend
+        DomainJoined = tobool(RawData.DomainJoined),
+        Domain = tostring(RawData.Domain),
+        AzureAdJoined = tobool(RawData.AzureAdJoined),
+        EnterpriseJoined = tobool(RawData.EnterpriseJoined),
+        NetBIOS = tostring(RawData.NetBIOS),
+        DeviceName = tostring(RawData.DeviceName),
+        RealmName = tostring(RawData._RealmName),
+        RealmType = tostring(RawData._RealmType),
+        AllowedUsers = RawData.AllowedUsers,
+        AllowedGroups = RawData.AllowedGroups,
+        AdminGroups = RawData.AdminGroups
+    | project
+        Timestamp,
+        Hostname,
+        DomainJoined,
+        Domain,
+        AzureAdJoined,
+        EnterpriseJoined,
+        NetBIOS,
+        DeviceName,
+        RealmName,
+        RealmType,
+        AllowedUsers,
+        AllowedGroups,
+        AdminGroups,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientADStatus policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientADStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

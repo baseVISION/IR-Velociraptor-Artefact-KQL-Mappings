@@ -1,0 +1,70 @@
+//ARTIFACT: Linux.Events.EBPF
+//NOTE: Raw tracee events (bpf_attach, kill, sched_process_exec/exit, security_file_open, security_socket_connect, unlink, ...); EventData depends on EventName, Pathname/Argv only for file/exec events. UtsHostName = container hostname for container events
+.create table LinuxEventsEBPF (
+    Timestamp: datetime,
+    Hostname: string,
+    EventName: string,
+    ProcessName: string,
+    Pathname: string,
+    Argv: dynamic,
+    UserID: long,
+    HostProcessID: long,
+    HostParentProcessID: long,
+    ProcessID: long,
+    ParentProcessID: long,
+    UtsHostName: string,
+    ReturnValue: long,
+    EventTime: datetime,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsEBPF() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.EBPF"
+    | extend
+        EventName = tostring(RawData.System.EventName),
+        ProcessName = tostring(RawData.System.ProcessName),
+        Pathname = tostring(coalesce(RawData.EventData.pathname, RawData.EventData.cmdpath)),
+        Argv = RawData.EventData.argv,
+        UserID = tolong(RawData.System.UserID),
+        HostProcessID = tolong(RawData.System.HostProcessID),
+        HostParentProcessID = tolong(RawData.System.HostParentProcessID),
+        ProcessID = tolong(RawData.System.ProcessID),
+        ParentProcessID = tolong(RawData.System.ParentProcessID),
+        UtsHostName = tostring(RawData.System.HostName),
+        ReturnValue = tolong(RawData.System.ReturnValue),
+        EventTime = iff(gettype(RawData.System.Timestamp) == "string", todatetime(RawData.System.Timestamp), unixtime_nanoseconds_todatetime(tolong(RawData.System.Timestamp))),
+        EventData = RawData.EventData,
+        System = RawData.System
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventName,
+        ProcessName,
+        Pathname,
+        Argv,
+        UserID,
+        HostProcessID,
+        HostParentProcessID,
+        ProcessID,
+        ParentProcessID,
+        UtsHostName,
+        ReturnValue,
+        EventTime,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsEBPF policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsEBPF()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

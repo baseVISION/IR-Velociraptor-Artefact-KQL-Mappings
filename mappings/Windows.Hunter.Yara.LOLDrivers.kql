@@ -1,0 +1,105 @@
+//ARTIFACT: Windows.Hunter.Yara.LOLDrivers/MalwareYaraRule
+//NOTE: LOLDrivers YARA hit (malware) on a file in a loaded driver's folder; Timestamp = collection time (no event time in output)
+.create table WindowsHunterYaraLOLDriversMalwareYaraRule (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MatchType: string,
+    OSPath: string,
+    YaraString: string,
+    HitOffset: long,
+    Tags: dynamic,
+    Meta: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsHunterYaraLOLDriversMalwareYaraRule() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Hunter.Yara.LOLDrivers/MalwareYaraRule"
+    | extend
+        Rule = tostring(RawData.Rule),
+        MatchType = tostring(RawData.MatchType),
+        OSPath = tostring(RawData.OSPath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MatchType,
+        OSPath,
+        YaraString,
+        HitOffset,
+        Tags,
+        Meta,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsHunterYaraLOLDriversMalwareYaraRule policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHunterYaraLOLDriversMalwareYaraRule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Hunter.Yara.LOLDrivers/VulnerabilityYaraRule
+//NOTE: LOLDrivers YARA hit (vulnerability) on a file in a loaded driver's folder; Timestamp = collection time (no event time in output)
+.create table WindowsHunterYaraLOLDriversVulnerabilityYaraRule (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MatchType: string,
+    OSPath: string,
+    YaraString: string,
+    HitOffset: long,
+    Tags: dynamic,
+    Meta: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsHunterYaraLOLDriversVulnerabilityYaraRule() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Hunter.Yara.LOLDrivers/VulnerabilityYaraRule"
+    | extend
+        Rule = tostring(RawData.Rule),
+        MatchType = tostring(RawData.MatchType),
+        OSPath = tostring(RawData.OSPath),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Tags = RawData.Tags,
+        Meta = RawData.Meta,
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MatchType,
+        OSPath,
+        YaraString,
+        HitOffset,
+        Tags,
+        Meta,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsHunterYaraLOLDriversVulnerabilityYaraRule policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHunterYaraLOLDriversVulnerabilityYaraRule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

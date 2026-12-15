@@ -1,5 +1,5 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.HijackLibsEnv
-//NOTE: Process whose SystemRoot/windir environment variable is not C:\Windows (via Windows.Detection.EnvironmentVariables); Name = process name; Timestamp = collection time
+//NOTE: Process whose SystemRoot/windir environment variable is not C:\Windows (via Windows.Detection.EnvironmentVariables); Name = process name; Timestamp = collection time (no event time in output)
 .create table DetectRaptorWindowsDetectionHijackLibsEnv (
     Timestamp: datetime,
     Hostname: string,

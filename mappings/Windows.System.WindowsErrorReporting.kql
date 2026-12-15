@@ -1,0 +1,148 @@
+//ARTIFACT: Windows.System.WindowsErrorReporting/AppCrashReport
+//NOTE: WER Report.wer files; SHA1 = file hash from TargetAppId (non-Microsoft apps) else 'No hash information'; EventTime = row field 'timestamp' (Report EventTime); Timestamp = crash/report time
+.create table WindowsSystemWindowsErrorReportingAppCrashReport (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventType: string,
+    AppName: string,
+    AppPath: string,
+    SHA1: string,
+    OriginalFilename: string,
+    FriendlyEventName: string,
+    ApplicationIdentity: string,
+    ReportFileName: string,
+    Report: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemWindowsErrorReportingAppCrashReport() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.WindowsErrorReporting/AppCrashReport"
+    | extend
+        EventTime = todatetime(RawData.timestamp),
+        EventType = tostring(RawData["Report.EventType"]),
+        AppName = tostring(RawData["Report.AppName"]),
+        AppPath = tostring(RawData["Report.AppPath"]),
+        SHA1 = tostring(RawData.SHA1),
+        OriginalFilename = tostring(RawData["Report.OriginalFilename"]),
+        FriendlyEventName = tostring(RawData["Report.FriendlyEventName"]),
+        ApplicationIdentity = tostring(RawData["Report.ApplicationIdentity"]),
+        ReportFileName = tostring(RawData.ReportFileName),
+        Report = RawData.Report
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventType,
+        AppName,
+        AppPath,
+        SHA1,
+        OriginalFilename,
+        FriendlyEventName,
+        ApplicationIdentity,
+        ReportFileName,
+        Report,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemWindowsErrorReportingAppCrashReport policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingAppCrashReport()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.System.WindowsErrorReporting/WERInternalMetadata
+//NOTE: WER *InternalMetadata.xml: crashing process and its parent; EventTime = row field 'timestamp' (ReportInformation CreationTime); Timestamp = report creation time
+.create table WindowsSystemWindowsErrorReportingWERInternalMetadata (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    ImageName: string,
+    Pid: long,
+    ParentImageName: string,
+    ParentPid: long,
+    EventType: string,
+    Parameter0: string,
+    OSPath: string,
+    XML: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemWindowsErrorReportingWERInternalMetadata() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.WindowsErrorReporting/WERInternalMetadata"
+    | extend
+        EventTime = todatetime(RawData.timestamp),
+        ImageName = tostring(RawData.ImageName),
+        Pid = tolong(RawData.Pid),
+        ParentImageName = tostring(RawData.ParentImageName),
+        ParentPid = tolong(RawData.ParentPid),
+        EventType = tostring(RawData.EventType),
+        Parameter0 = tostring(RawData.Parameter0),
+        OSPath = tostring(RawData.OSPath),
+        XML = RawData.XML
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        ImageName,
+        Pid,
+        ParentImageName,
+        ParentPid,
+        EventType,
+        Parameter0,
+        OSPath,
+        XML,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemWindowsErrorReportingWERInternalMetadata policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingWERInternalMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.System.WindowsErrorReporting/WERProcessTree
+//NOTE: rows of the CSV files in the WER report folders (parse_csv: columns = CSV header, varies; no file path / time in the output) kept as ExtraFields; Timestamp = collection time (no event time in output)
+.create table WindowsSystemWindowsErrorReportingWERProcessTree (
+    Timestamp: datetime,
+    Hostname: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemWindowsErrorReportingWERProcessTree() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.WindowsErrorReporting/WERProcessTree"
+    | extend
+        ExtraFields = RawData
+    | project
+        Timestamp,
+        Hostname,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemWindowsErrorReportingWERProcessTree policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingWERProcessTree()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

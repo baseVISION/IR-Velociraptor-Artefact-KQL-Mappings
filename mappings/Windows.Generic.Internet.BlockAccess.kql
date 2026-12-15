@@ -1,0 +1,35 @@
+//ARTIFACT: Windows.Generic.Internet.BlockAccess
+//NOTE: response action log (netsh advfirewall rule add/delete, connection test); Timestamp = time of the action
+.create table WindowsGenericInternetBlockAccess (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Result: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsGenericInternetBlockAccess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Generic.Internet.BlockAccess"
+    | extend
+        Time = todatetime(RawData["Time"]),
+        Result = tostring(RawData.Result)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Result,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsGenericInternetBlockAccess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsGenericInternetBlockAccess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

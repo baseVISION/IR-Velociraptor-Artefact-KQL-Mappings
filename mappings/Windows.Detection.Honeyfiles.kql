@@ -1,0 +1,74 @@
+//ARTIFACT: Windows.Detection.Honeyfiles
+//NOTE: Honeyfile opened (Kernel-File ETW create); Timestamp = file access time, Hash = SHA256 of the accessing image
+.create table WindowsDetectionHoneyfiles (
+    Timestamp: datetime,
+    Hostname: string,
+    TargetPath: string,
+    Image: string,
+    Commandline: string,
+    User: string,
+    Pid: long,
+    Tid: long,
+    CallChain: string,
+    ThreadFilename: string,
+    ThreadRegionSize: long,
+    Hash: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubject: string,
+    ComputerName: string,
+    EventTime: datetime,
+    Authenticode: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionHoneyfiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Honeyfiles"
+    | extend 
+        TargetPath = tostring(RawData.TargetPath),
+        Image = tostring(RawData.Image),
+        Commandline = tostring(RawData.Commandline),
+        User = tostring(RawData.User),
+        Pid = tolong(RawData.Pid),
+        Tid = tolong(RawData.Tid),
+        CallChain = tostring(RawData.CallChain),
+        ThreadFilename = tostring(RawData.ThreadFilename),
+        ThreadRegionSize = tolong(RawData.ThreadRegionSize),
+        Hash = tostring(RawData.Hash),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        AuthenticodeSubject = tostring(RawData.Authenticode.SubjectName),
+        ComputerName = tostring(RawData.ComputerName),
+        EventTime = todatetime(RawData.Timestamp),
+        Authenticode = RawData.Authenticode
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TargetPath,
+        Image,
+        Commandline,
+        User,
+        Pid,
+        Tid,
+        CallChain,
+        ThreadFilename,
+        ThreadRegionSize,
+        Hash,
+        AuthenticodeTrusted,
+        AuthenticodeSubject,
+        ComputerName,
+        EventTime,
+        Authenticode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionHoneyfiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHoneyfiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,68 @@
+//ARTIFACT: Windows.Search.WSLFileFinder
+//NOTE: Rows of Linux.Search.FileFinder run inside each WSL ext4.vhdx (raw_ext4 accessor); OSPath = path inside the distro, VHDXPath = disk image on the Windows host; Timestamp = MTime
+.create table WindowsSearchWSLFileFinder (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    VHDXPath: string,
+    Size: long,
+    MTime: datetime,
+    ATime: datetime,
+    CTime: datetime,
+    Keywords: string,
+    MD5: string,
+    SHA1: string,
+    SHA256: string,
+    Mode: string,
+    Inode: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSearchWSLFileFinder() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Search.WSLFileFinder"
+    | extend 
+        OSPath = tostring(RawData.OSPath),
+        VHDXPath = tostring(RawData.VHDXPath),
+        Size = tolong(RawData.Size),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        CTime = todatetime(RawData.CTime),
+        Keywords = tostring(RawData.Keywords),
+        MD5 = tostring(RawData.Hash.MD5),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        Mode = tostring(RawData.Mode),
+        Inode = tostring(RawData.Inode),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        VHDXPath,
+        Size,
+        MTime,
+        ATime,
+        CTime,
+        Keywords,
+        MD5,
+        SHA1,
+        SHA256,
+        Mode,
+        Inode,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSearchWSLFileFinder policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchWSLFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

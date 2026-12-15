@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Events.ProcessExecutions", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Time": "2026-12-01T10:00:00Z", "Pid": 31337, "Ppid": 31000, "UserId": 1000, "User": "alice", "Parent": "-bash ", "CmdLine": "curl https://example.org/vrtest", "Exe": "/usr/bin/curl", "CWD": "/home/alice"}}

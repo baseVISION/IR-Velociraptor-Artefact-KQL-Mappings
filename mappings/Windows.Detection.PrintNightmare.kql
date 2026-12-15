@@ -1,0 +1,86 @@
+//ARTIFACT: Windows.Detection.PrintNightmare
+//NOTE: PE files in spooler driver dirs (untrusted Authenticode by default); Timestamp = SI Created0x10; upstream FN dict copies the 0x10 (SI) values
+.create table WindowsDetectionPrintNightmare (
+    Timestamp: datetime,
+    Hostname: string,
+    FullPath: string,
+    FileName: string,
+    FileSize: long,
+    InUse: bool,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubject: string,
+    SHA256: string,
+    MD5: string,
+    PECompanyName: string,
+    PEOriginalFilename: string,
+    Created0x10: datetime,
+    LastModified0x10: datetime,
+    LastRecordChange0x10: datetime,
+    LastAccess0x10: datetime,
+    SI: dynamic,
+    FN: dynamic,
+    PE: dynamic,
+    Authenticode: dynamic,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionPrintNightmare() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.PrintNightmare"
+    | extend
+        FullPath = tostring(RawData.FullPath),
+        FileName = tostring(RawData.FileName),
+        FileSize = tolong(RawData.FileSize),
+        InUse = tobool(RawData.InUse),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        AuthenticodeSubject = tostring(RawData.Authenticode.SubjectName),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        PECompanyName = tostring(RawData.PE.VersionInformation.CompanyName),
+        PEOriginalFilename = tostring(RawData.PE.VersionInformation.OriginalFilename),
+        Created0x10 = todatetime(RawData.SI.Created0x10),
+        LastModified0x10 = todatetime(RawData.SI.LastModified0x10),
+        LastRecordChange0x10 = todatetime(RawData.SI.LastRecordChange0x10),
+        LastAccess0x10 = todatetime(RawData.SI.LastAccess0x10),
+        SI = RawData.SI,
+        FN = RawData.FN,
+        PE = RawData.PE,
+        Authenticode = RawData.Authenticode,
+        Hash = RawData.Hash
+    | extend Timestamp = coalesce(Created0x10, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FullPath,
+        FileName,
+        FileSize,
+        InUse,
+        AuthenticodeTrusted,
+        AuthenticodeSubject,
+        SHA256,
+        MD5,
+        PECompanyName,
+        PEOriginalFilename,
+        Created0x10,
+        LastModified0x10,
+        LastRecordChange0x10,
+        LastAccess0x10,
+        SI,
+        FN,
+        PE,
+        Authenticode,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionPrintNightmare policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.EventLogs.EvtxHunter
+//NOTE: generic IOC regex hunt over evtx; EventData/UserData stay dynamic (schema per EventID)
+.create table WindowsEventLogsEvtxHunter (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: int,
+    Channel: string,
+    Provider: string,
+    Username: string,
+    UserSID: string,
+    Message: string,
+    EventData: dynamic,
+    UserData: dynamic,
+    Computer: string,
+    EventRecordID: long,
+    OSPath: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsEvtxHunter() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.EvtxHunter"
+    | extend
+        EventID = toint(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        OSPath = tostring(RawData.OSPath),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        Channel,
+        Provider,
+        Username,
+        UserSID,
+        Message,
+        EventData,
+        UserData,
+        Computer,
+        EventRecordID,
+        OSPath,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsEvtxHunter policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsEvtxHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

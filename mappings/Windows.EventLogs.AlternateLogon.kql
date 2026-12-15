@@ -1,0 +1,56 @@
+//ARTIFACT: Windows.EventLogs.AlternateLogon
+//NOTE: Security 4648 (logon with explicit credentials); Timestamp = EventTime; LogonTime = raw epoch float of the event
+.create table WindowsEventLogsAlternateLogon (
+    Timestamp: datetime,
+    Hostname: string,
+    TargetUserName: string,
+    TargetServerName: string,
+    SubjectUserName: string,
+    SubjectUserSid: string,
+    ProcessName: string,
+    IpAddress: string,
+    Port: string,
+    EventTime: datetime,
+    LogonTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsAlternateLogon() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.AlternateLogon"
+    | extend
+        TargetUserName = tostring(RawData.TargetUserName),
+        TargetServerName = tostring(RawData.TargetServerName),
+        SubjectUserName = tostring(RawData.SubjectUserName),
+        SubjectUserSid = tostring(RawData.SubjectUserSid),
+        ProcessName = tostring(RawData.ProcessName),
+        IpAddress = tostring(RawData.IpAddress),
+        Port = tostring(RawData.Port),
+        EventTime = todatetime(RawData.EventTime),
+        LogonTime = unixtime_milliseconds_todatetime(todouble(RawData.LogonTime) * 1000)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TargetUserName,
+        TargetServerName,
+        SubjectUserName,
+        SubjectUserSid,
+        ProcessName,
+        IpAddress,
+        Port,
+        EventTime,
+        LogonTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsAlternateLogon policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsAlternateLogon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

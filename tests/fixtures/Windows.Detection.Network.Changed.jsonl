@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Detection.Network.Changed", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"NetworkName": "vrtest-wifi", "Diff": "added"}}

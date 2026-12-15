@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.Forensics.TabState
+//NOTE: Windows 11 Notepad tab state: SavedFilename empty = unsaved tab, StateData = (unsaved) text content; Timestamp = .bin mtime
+.create table WindowsForensicsTabState (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    ProfileUser: string,
+    SavedFilename: string,
+    StateData: string,
+    Name: string,
+    OSPath: string,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsTabState() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.TabState"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
+        SavedFilename = tostring(RawData.SavedFilename),
+        StateData = tostring(RawData.StateData),
+        Name = tostring(RawData.Name),
+        OSPath = tostring(RawData.OSPath),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        ProfileUser,
+        SavedFilename,
+        StateData,
+        Name,
+        OSPath,
+        Btime,
+        Ctime,
+        Atime,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsTabState policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsTabState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

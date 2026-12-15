@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Registry.HiddenUsers", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Sys"], "row": {"Name": "vrtest", "FullPath": "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\SpecialAccounts\\Userlist\\vrtest", "Data": {"type": "DWORD", "value": 0}, "Sys": null, "Modified": "2026-12-01T10:00:00Z"}}

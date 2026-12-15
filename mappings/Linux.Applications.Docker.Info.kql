@@ -1,4 +1,5 @@
 //ARTIFACT: Linux.Applications.Docker.Info
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxApplicationsDockerInfo (
     Timestamp: datetime,
     Hostname: string,

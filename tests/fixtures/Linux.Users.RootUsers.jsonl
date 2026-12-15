@@ -1,1 +1,1 @@
-{"_artifact": "Linux.Users.RootUsers", "row": {"User": "root", "Description": "Super User", "Uid": "0", "Gid": "0", "Homedir": "/root", "Shell": "/bin/bash"}}
+{"_artifact": "Linux.Users.RootUsers", "row": {"User": "root", "Description": "Super User", "Uid": "0", "Gid": "0", "Homedir": "/root", "Shell": "/bin/bash"}, "_collection_time": true}

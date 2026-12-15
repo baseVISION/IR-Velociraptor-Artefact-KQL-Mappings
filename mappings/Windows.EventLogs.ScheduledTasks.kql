@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.EventLogs.ScheduledTasks
+//NOTE: Security 4698-4702 + TaskScheduler/Operational; for Security events TaskAction = Exec command + arguments from the parsed task XML (EventData.TaskContent); Timestamp = EventTime
+.create table WindowsEventLogsScheduledTasks (
+    Timestamp: datetime,
+    Hostname: string,
+    TaskName: string,
+    TaskAction: string,
+    UserName: string,
+    Message: string,
+    EventID: int,
+    Channel: string,
+    Computer: string,
+    EventRecordID: long,
+    EventData: dynamic,
+    OSPath: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsScheduledTasks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.ScheduledTasks"
+    | extend
+        TaskName = tostring(RawData.TaskName),
+        TaskAction = tostring(RawData.TaskAction),
+        UserName = tostring(RawData.UserName),
+        Message = tostring(RawData.Message),
+        EventID = toint(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventData = RawData.EventData,
+        OSPath = tostring(RawData.OSPath),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TaskName,
+        TaskAction,
+        UserName,
+        Message,
+        EventID,
+        Channel,
+        Computer,
+        EventRecordID,
+        EventData,
+        OSPath,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsScheduledTasks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

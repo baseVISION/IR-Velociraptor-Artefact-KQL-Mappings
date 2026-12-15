@@ -2,6 +2,7 @@
 //DESCRIPTION: Login scripts, environment modifiers, network utilities and scripting languages found in shell init files (DetectionType)
 //TABLE: LinuxForensicsEnvironmentVariables
 //NOTE: LoginScriptsDetection includes Upload, ModifierDetection only has Line+OSPath
+//NOTE: Timestamp = collection time (no event time in output)
 
 .create table LinuxForensicsEnvironmentVariables (
     Timestamp: datetime,

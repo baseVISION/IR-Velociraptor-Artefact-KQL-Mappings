@@ -1,0 +1,114 @@
+//ARTIFACT: Windows.Forensics.NotepadParser/TabState
+//NOTE: Windows 11 Notepad tab state; EditedFile/EditTimestamp only for saved files (unsaved tabs: Content only); Timestamp = EditTimestamp (saved file time) else TabState file Mtime; TabStateHeader = parsed header without the content copies
+.create table WindowsForensicsNotepadParserTabState (
+    Timestamp: datetime,
+    Hostname: string,
+    EditedFile: string,
+    Content: string,
+    UnsavedBuffers: dynamic,
+    EditTimestamp: datetime,
+    Mtime: datetime,
+    OSPath: string,
+    Size: long,
+    TabStateHeader: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsNotepadParserTabState() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.NotepadParser/TabState"
+    | extend
+        EditedFile = tostring(RawData.EditedFile),
+        Content = tostring(RawData.Content),
+        UnsavedBuffers = RawData.UnsavedBuffers,
+        EditTimestamp = todatetime(RawData.EditTimestamp),
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        TabStateHeader = bag_remove_keys(RawData._TabState.Header, dynamic(["Content", "UnsavedBuffers"])),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(EditTimestamp, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EditedFile,
+        Content,
+        UnsavedBuffers,
+        EditTimestamp,
+        Mtime,
+        OSPath,
+        Size,
+        TabStateHeader,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsNotepadParserTabState policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotepadParserTabState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.NotepadParser/WindowState
+//NOTE: Tabs = tab GUIDs (match TabState file names), ActiveTab = index; Timestamp = WindowState file Mtime
+//NOTE: NumberOfTabs is always empty upstream (query reads _WindowState.NumberOfTabs, profile field is NumberTabs); NumberTabs is taken from _WindowState instead
+.create table WindowsForensicsNotepadParserWindowState (
+    Timestamp: datetime,
+    Hostname: string,
+    Tabs: dynamic,
+    ActiveTab: long,
+    NumberTabs: long,
+    NumberOfTabs: long,
+    Mtime: datetime,
+    OSPath: string,
+    Size: long,
+    WindowState: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsNotepadParserWindowState() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.NotepadParser/WindowState"
+    | extend
+        Tabs = RawData.Tabs,
+        ActiveTab = tolong(RawData.ActiveTab),
+        NumberTabs = tolong(RawData._WindowState.NumberTabs),
+        NumberOfTabs = tolong(RawData.NumberOfTabs),
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        WindowState = RawData["_WindowState"],
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Tabs,
+        ActiveTab,
+        NumberTabs,
+        NumberOfTabs,
+        Mtime,
+        OSPath,
+        Size,
+        WindowState,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsNotepadParserWindowState policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotepadParserWindowState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

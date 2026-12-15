@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.EventLogs.RecordIDCheck
+//NOTE: one row per EventRecordID jump (RecordIDSequence != 1) or time gap > MaxTimeDifference between two consecutive records: possible log tampering; Timestamp = time of the record after the gap
+.create table WindowsEventLogsRecordIDCheck (
+    Timestamp: datetime,
+    Hostname: string,
+    Description: string,
+    Channel: string,
+    FirstEventTime: datetime,
+    SecondEventTime: datetime,
+    SecondsGap: long,
+    FirstRecordID: long,
+    SecondRecordID: long,
+    RecordIDSequence: long,
+    Computer: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRecordIDCheck() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RecordIDCheck"
+    | extend
+        Description = tostring(RawData.Description),
+        Channel = tostring(RawData.Channel),
+        FirstEventTime = todatetime(RawData.FirstEventTime),
+        SecondEventTime = todatetime(RawData.SecondEventTime),
+        SecondsGap = tolong(RawData.SecondsGap),
+        FirstRecordID = tolong(RawData.FirstRecordID),
+        SecondRecordID = tolong(RawData.SecondRecordID),
+        RecordIDSequence = tolong(RawData._RecordIDSequence),
+        Computer = tostring(RawData.Computer),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(SecondEventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Description,
+        Channel,
+        FirstEventTime,
+        SecondEventTime,
+        SecondsGap,
+        FirstRecordID,
+        SecondRecordID,
+        RecordIDSequence,
+        Computer,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRecordIDCheck policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRecordIDCheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

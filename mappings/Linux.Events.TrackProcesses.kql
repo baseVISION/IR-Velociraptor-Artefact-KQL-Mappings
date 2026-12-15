@@ -1,0 +1,58 @@
+//ARTIFACT: Linux.Events.TrackProcesses
+//NOTE: Rows only with AlsoForwardUpdates=Y: UpdateType start (Data = Pid, Ppid, Name, Username = numeric UID, Exe, CommandLine), exit, and sync (Id empty, Data = the whole process tree keyed by Pid-StartEpoch, every 60s - large). The upstream default filter update_type = "stats" never matches (field is UpdateType). Timestamp = StartTime (EndTime for exit); 0001-01-01 times are nulled
+.create table LinuxEventsTrackProcesses (
+    Timestamp: datetime,
+    Hostname: string,
+    UpdateType: string,
+    Id: string,
+    ParentId: string,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    Username: string,
+    StartTime: datetime,
+    EndTime: datetime,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsTrackProcesses() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.TrackProcesses"
+    | extend
+        UpdateType = tostring(RawData.UpdateType),
+        Id = tostring(RawData.Id),
+        ParentId = tostring(RawData.ParentId),
+        ProcessName = tostring(RawData.Data.Name),
+        Exe = tostring(RawData.Data.Exe),
+        CommandLine = tostring(RawData.Data.CommandLine),
+        Username = tostring(RawData.Data.Username),
+        StartTime = iff(todatetime(RawData.StartTime) < datetime(1970-01-02), datetime(null), todatetime(RawData.StartTime)),
+        EndTime = iff(todatetime(RawData.EndTime) < datetime(1970-01-02), datetime(null), todatetime(RawData.EndTime)),
+        Data = RawData.Data
+    | extend Timestamp = coalesce(iff(UpdateType == "exit", EndTime, StartTime), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        UpdateType,
+        Id,
+        ParentId,
+        ProcessName,
+        Exe,
+        CommandLine,
+        Username,
+        StartTime,
+        EndTime,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsTrackProcesses policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsTrackProcesses()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

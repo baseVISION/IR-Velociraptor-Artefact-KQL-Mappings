@@ -1,0 +1,61 @@
+//ARTIFACT: Windows.Install.Wazuh.Agent/Install
+//NOTE: deployment action (msiexec of the Wazuh agent); ReturnCode 0 = installed; the registration password is not in the output (only RegistrationPasswordSupplied); Timestamp = collection time (no event time in output)
+.create table WindowsInstallWazuhAgentInstall (
+    Timestamp: datetime,
+    Hostname: string,
+    ReturnCode: int,
+    Complete: bool,
+    ServiceStatus: string,
+    ManagerIP: string,
+    AgentName: string,
+    AgentGroup: string,
+    Stdout: string,
+    Stderr: string,
+    InstallLog: dynamic,
+    ServiceActions: dynamic,
+    RequestedSettings: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsInstallWazuhAgentInstall() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Install.Wazuh.Agent/Install"
+    | extend
+        ReturnCode = toint(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        ServiceStatus = tostring(RawData.RequestedSettings.ServiceStatus),
+        ManagerIP = tostring(RawData.RequestedSettings.ManagerIP),
+        AgentName = tostring(RawData.RequestedSettings.AgentName),
+        AgentGroup = tostring(RawData.RequestedSettings.AgentGroup),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        InstallLog = RawData.InstallLog,
+        ServiceActions = RawData.ServiceActions,
+        RequestedSettings = RawData.RequestedSettings
+    | project
+        Timestamp,
+        Hostname,
+        ReturnCode,
+        Complete,
+        ServiceStatus,
+        ManagerIP,
+        AgentName,
+        AgentGroup,
+        Stdout,
+        Stderr,
+        InstallLog,
+        ServiceActions,
+        RequestedSettings,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsInstallWazuhAgentInstall policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsInstallWazuhAgentInstall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

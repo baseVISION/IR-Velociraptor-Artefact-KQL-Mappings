@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.EventLogs.Cleared
+//NOTE: Security 1102 / System 104 log cleared; Timestamp = EventTime
+.create table WindowsEventLogsCleared (
+    Timestamp: datetime,
+    Hostname: string,
+    ClearedLog: string,
+    Username: string,
+    UserSID: string,
+    EventID: int,
+    Computer: string,
+    Message: string,
+    EventRecordID: long,
+    OSPath: string,
+    EventTime: datetime,
+    EventData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsCleared() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.Cleared"
+    | extend
+        ClearedLog = tostring(RawData.ClearedLog),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        EventID = toint(RawData.EventData.EventID),
+        Computer = tostring(RawData.EventData.Computer),
+        Message = tostring(RawData.Message),
+        EventRecordID = tolong(RawData.EventData.EventRecordID),
+        OSPath = tostring(RawData.EventData.OSPath),
+        EventTime = todatetime(RawData.EventTime),
+        EventData = RawData.EventData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ClearedLog,
+        Username,
+        UserSID,
+        EventID,
+        Computer,
+        Message,
+        EventRecordID,
+        OSPath,
+        EventTime,
+        EventData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsCleared policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsCleared()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

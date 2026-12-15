@@ -1,0 +1,107 @@
+//ARTIFACT: Windows.Detection.MagicWeb
+//NOTE: ADFS service config referencing a non-Microsoft PublicKeyToken; Timestamp = config Mtime; full config text (Data) only in RawData; Upload only with UploadHits=Y
+.create table WindowsDetectionMagicWeb (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    OSPath: string,
+    PublicKeyToken: string,
+    Size: long,
+    Timestamps: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionMagicWeb() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.MagicWeb"
+    | extend
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        PublicKeyToken = tostring(RawData.PublicKeyToken),
+        Size = tolong(RawData.Size),
+        Timestamps = RawData.Timestamps,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        OSPath,
+        PublicKeyToken,
+        Size,
+        Timestamps,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionMagicWeb policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMagicWeb()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.MagicWeb/BinaryPayload
+//NOTE: untrusted (authenticode) Microsoft.IdentityServer.*.dll in the GAC; Timestamp = Mtime; Upload only with UploadHits=Y
+.create table WindowsDetectionMagicWebBinaryPayload (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    OSPath: string,
+    Authenticode: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    Btime: datetime,
+    PE: dynamic,
+    Timestamps: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionMagicWebBinaryPayload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.MagicWeb/BinaryPayload"
+    | extend
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Authenticode = tostring(RawData.Authenticode),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Size = tolong(RawData.Size),
+        Btime = todatetime(RawData.Timestamps.Btime),
+        PE = RawData.PE,
+        Timestamps = RawData.Timestamps,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        OSPath,
+        Authenticode,
+        SHA256,
+        MD5,
+        Size,
+        Btime,
+        PE,
+        Timestamps,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionMagicWebBinaryPayload policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMagicWebBinaryPayload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

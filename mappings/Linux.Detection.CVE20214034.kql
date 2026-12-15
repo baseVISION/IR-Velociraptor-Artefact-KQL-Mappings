@@ -1,0 +1,99 @@
+//ARTIFACT: Linux.Detection.CVE20214034
+//NOTE: root process whose parent runs as another user (pkexec CVE-2021-4034 / PwnKit) and is not sudo; Parent = the parent process (pslist row); Timestamp = collection time (no event time in output)
+//NOTE: Velociraptor 0.77 pslist has no Cmdline/Uids (CommandLine instead): these columns stay empty until the artifact is fixed
+.create table LinuxDetectionCVE20214034 (
+    Timestamp: datetime,
+    Hostname: string,
+    Username: string,
+    Exe: string,
+    Cmdline: string,
+    Pid: long,
+    Ppid: long,
+    ParentPid: long,
+    ParentUsername: string,
+    ParentExe: string,
+    ParentCmdline: string,
+    Uids: dynamic,
+    Parent: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionCVE20214034() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.CVE20214034"
+    | extend
+        Username = tostring(RawData.Username),
+        Exe = tostring(RawData.Exe),
+        Cmdline = tostring(RawData.Cmdline),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
+        ParentPid = tolong(RawData.Parent.Pid),
+        ParentUsername = tostring(RawData.Parent.Username),
+        ParentExe = tostring(RawData.Parent.Exe),
+        ParentCmdline = tostring(RawData.Parent.Cmdline),
+        Uids = RawData.Uids,
+        Parent = RawData.Parent
+    | project
+        Timestamp,
+        Hostname,
+        Username,
+        Exe,
+        Cmdline,
+        Pid,
+        Ppid,
+        ParentPid,
+        ParentUsername,
+        ParentExe,
+        ParentCmdline,
+        Uids,
+        Parent,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionCVE20214034 policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE20214034()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Detection.CVE20214034/AuthLogs
+//NOTE: pkexec XAUTHORITY warning line from auth.log (no file path in the output); LogTime from the line: classic syslog = host local time with the IngestionTime year, ISO = UTC
+.create table LinuxDetectionCVE20214034AuthLogs (
+    Timestamp: datetime,
+    Hostname: string,
+    LogTime: datetime,
+    Line: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionCVE20214034AuthLogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.CVE20214034/AuthLogs"
+    | extend LogTimeParsed = coalesce(todatetime(extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)', 1, tostring(RawData.Line))), iff(isnotempty(extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line))), todatetime(strcat(getyear(IngestionTime), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^(\w{3})\s', 1, tostring(RawData.Line))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^\w{3}\s+(\d{1,2})\s', 1, tostring(RawData.Line)))), 'dd'), ' ', extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line)))), datetime(null)))
+    | extend
+        LogTime = iff(LogTimeParsed > IngestionTime + 1d, datetime_add('year', -1, LogTimeParsed), LogTimeParsed),
+        Line = tostring(RawData.Line)
+    | extend Timestamp = coalesce(LogTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LogTime,
+        Line,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionCVE20214034AuthLogs policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE20214034AuthLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

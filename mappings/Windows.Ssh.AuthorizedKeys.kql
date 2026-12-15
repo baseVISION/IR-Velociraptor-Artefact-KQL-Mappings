@@ -1,0 +1,89 @@
+//ARTIFACT: Windows.Ssh.AuthorizedKeys/User Keys
+//NOTE: one row per ssh-* public key line; Timestamp = authorized_keys file mtime; Uid = user RID from Windows.Sys.Users
+.create table WindowsSshAuthorizedKeysUserKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    Comment: string,
+    Key: string,
+    OSPath: string,
+    Uid: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSshAuthorizedKeysUserKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Ssh.AuthorizedKeys/User Keys"
+    | extend
+        Comment = tostring(RawData.Comment),
+        Key = tostring(RawData.Key),
+        OSPath = tostring(RawData.OSPath),
+        Uid = tostring(RawData.Uid),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Comment,
+        Key,
+        OSPath,
+        Uid,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSshAuthorizedKeysUserKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSshAuthorizedKeysUserKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Ssh.AuthorizedKeys/Admin Keys
+//NOTE: one row per ssh-* public key line; Timestamp = authorized_keys file mtime; Uid always empty (glob has no Uid)
+.create table WindowsSshAuthorizedKeysAdminKeys (
+    Timestamp: datetime,
+    Hostname: string,
+    Comment: string,
+    Key: string,
+    OSPath: string,
+    Uid: string,
+    Mtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSshAuthorizedKeysAdminKeys() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Ssh.AuthorizedKeys/Admin Keys"
+    | extend
+        Comment = tostring(RawData.Comment),
+        Key = tostring(RawData.Key),
+        OSPath = tostring(RawData.OSPath),
+        Uid = tostring(RawData.Uid),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Comment,
+        Key,
+        OSPath,
+        Uid,
+        Mtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSshAuthorizedKeysAdminKeys policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSshAuthorizedKeysAdminKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

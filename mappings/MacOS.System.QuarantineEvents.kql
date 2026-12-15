@@ -1,0 +1,50 @@
+//ARTIFACT: MacOS.System.QuarantineEvents
+//NOTE: Timestamp = DownloadTime; User derived by the artifact from the database path
+.create table MacOSSystemQuarantineEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    DownloadURL: string,
+    Origin: string,
+    AgentName: string,
+    AgentBundle: string,
+    DownloadTime: datetime,
+    EventUUID: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSSystemQuarantineEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.System.QuarantineEvents"
+    | extend
+        User = tostring(RawData.User),
+        DownloadURL = tostring(RawData.DownloadURL),
+        Origin = tostring(RawData.Origin),
+        AgentName = tostring(RawData.AgentName),
+        AgentBundle = tostring(RawData.AgentBundle),
+        DownloadTime = todatetime(RawData.DownloadTime),
+        EventUUID = tostring(RawData.EventUUID)
+    | extend Timestamp = coalesce(DownloadTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        DownloadURL,
+        Origin,
+        AgentName,
+        AgentBundle,
+        DownloadTime,
+        EventUUID,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSSystemQuarantineEvents policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemQuarantineEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

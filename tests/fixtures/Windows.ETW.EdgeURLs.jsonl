@@ -1,0 +1,1 @@
+{"_artifact": "Windows.ETW.EdgeURLs", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"ID": 805, "Timestamp": "2026-12-01T10:00:00Z", "ProcInfo": {"Pid": 4242, "Exe": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "Username": "WINTEST01\\alice"}, "URL": "https://vrtest.example.org/index.html"}}

@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Applications.TeamViewer.Incoming
+//NOTE: Timestamp = StartTime of the incoming session (Connections_incoming.txt, parsed without zone = as UTC)
+.create table WindowsApplicationsTeamViewerIncoming (
+    Timestamp: datetime,
+    Hostname: string,
+    TeamViewerID: string,
+    SourceHost: string,
+    User: string,
+    StartTime: datetime,
+    EndTime: datetime,
+    ConnectionType: string,
+    ConnectionID: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsTeamViewerIncoming() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.TeamViewer.Incoming"
+    | extend
+        TeamViewerID = tostring(RawData.TeamViewerID),
+        SourceHost = tostring(RawData.SourceHost),
+        User = tostring(RawData.User),
+        StartTime = todatetime(RawData.StartTime),
+        EndTime = todatetime(RawData.EndTime),
+        ConnectionType = tostring(RawData.ConnectionType),
+        ConnectionID = tostring(RawData.ConnectionID),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TeamViewerID,
+        SourceHost,
+        User,
+        StartTime,
+        EndTime,
+        ConnectionType,
+        ConnectionID,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsTeamViewerIncoming policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTeamViewerIncoming()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

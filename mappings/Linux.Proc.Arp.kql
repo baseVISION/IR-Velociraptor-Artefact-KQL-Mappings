@@ -1,4 +1,5 @@
 //ARTIFACT: Linux.Proc.Arp
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxProcArp (
     Timestamp: datetime,
     Hostname: string,

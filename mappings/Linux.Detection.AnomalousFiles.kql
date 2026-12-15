@@ -1,6 +1,7 @@
 //ARTIFACT: Linux.Detection.AnomalousFiles
 //DESCRIPTION: Detects anomalous files based on various criteria (SUID, hidden files, large files)
 //TABLE: LinuxDetectionAnomalousFiles
+//NOTE: Timestamp = collection time (no event time in output)
 
 .create-merge table LinuxDetectionAnomalousFiles (
     Timestamp: datetime,

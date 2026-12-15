@@ -1,0 +1,218 @@
+//ARTIFACT: Windows.Detection.Termsrv/VAD
+//NOTE: svchost termsrv.dll sections with patched code (multi-session RDP patch); Timestamp = ProcessCreateTime (svchost start)
+.create table WindowsDetectionTermsrvVAD (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    YaraRule: string,
+    MappingName: string,
+    AddressRange: string,
+    Protection: string,
+    ProtectionMsg: string,
+    State: string,
+    Type: string,
+    SectionSize: long,
+    ProcessCreateTime: datetime,
+    YaraHit: dynamic,
+    HitContext: dynamic,
+    ProcessChain: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionTermsrvVAD() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Termsrv/VAD"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        YaraRule = tostring(RawData.YaraHit.Rule),
+        MappingName = tostring(RawData.MappingName),
+        AddressRange = tostring(RawData.AddressRange),
+        Protection = tostring(RawData.Protection),
+        ProtectionMsg = tostring(RawData.ProtectionMsg),
+        State = tostring(RawData.State),
+        Type = tostring(RawData["Type"]),
+        SectionSize = tolong(RawData.SectionSize),
+        ProcessCreateTime = todatetime(RawData.ProcessCreateTime),
+        YaraHit = RawData.YaraHit,
+        HitContext = RawData.HitContext,
+        ProcessChain = RawData.ProcessChain
+    | extend Timestamp = coalesce(ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        YaraRule,
+        MappingName,
+        AddressRange,
+        Protection,
+        ProtectionMsg,
+        State,
+        Type,
+        SectionSize,
+        ProcessCreateTime,
+        YaraHit,
+        HitContext,
+        ProcessChain,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionTermsrvVAD policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.Termsrv/Yara.NTFS
+//NOTE: patched termsrv.dll on disk; Timestamp = file ModTime
+.create table WindowsDetectionTermsrvYaraNTFS (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    MetaDescription: string,
+    OSPath: string,
+    Size: long,
+    ModTime: datetime,
+    YaraString: string,
+    HitOffset: long,
+    Meta: dynamic,
+    HitContext: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionTermsrvYaraNTFS() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Termsrv/Yara.NTFS"
+    | extend
+        Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        ModTime = todatetime(RawData.ModTime),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext
+    | extend Timestamp = coalesce(ModTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        MetaDescription,
+        OSPath,
+        Size,
+        ModTime,
+        YaraString,
+        HitOffset,
+        Meta,
+        HitContext,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionTermsrvYaraNTFS policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvYaraNTFS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Detection.Termsrv/Services
+//NOTE: TermService with unexpected/untrusted ServiceDll; Timestamp = service Created
+.create table WindowsDetectionTermsrvServices (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DisplayName: string,
+    ServiceDll: string,
+    ServiceDllTrusted: string,
+    ServiceDllSHA256: string,
+    PathName: string,
+    AbsoluteExePath: string,
+    UserAccount: string,
+    State: string,
+    Status: string,
+    StartMode: string,
+    Pid: long,
+    ExitCode: long,
+    ServiceType: string,
+    Created: datetime,
+    FailureCommand: string,
+    FailureActions: dynamic,
+    HashServiceDll: dynamic,
+    CertinfoServiceDll: dynamic,
+    PEInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsDetectionTermsrvServices() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Detection.Termsrv/Services"
+    | extend
+        Name = tostring(RawData.Name),
+        DisplayName = tostring(RawData.DisplayName),
+        ServiceDll = tostring(RawData.ServiceDll),
+        ServiceDllTrusted = tostring(RawData.CertinfoServiceDll.Trusted),
+        ServiceDllSHA256 = tostring(RawData.HashServiceDll.SHA256),
+        PathName = tostring(RawData.PathName),
+        AbsoluteExePath = tostring(RawData.AbsoluteExePath),
+        UserAccount = tostring(RawData.UserAccount),
+        State = tostring(RawData.State),
+        Status = tostring(RawData.Status),
+        StartMode = tostring(RawData.StartMode),
+        Pid = tolong(RawData.Pid),
+        ExitCode = tolong(RawData.ExitCode),
+        ServiceType = tostring(RawData.ServiceType),
+        Created = todatetime(RawData.Created),
+        FailureCommand = tostring(RawData.FailureCommand),
+        FailureActions = RawData.FailureActions,
+        HashServiceDll = RawData.HashServiceDll,
+        CertinfoServiceDll = RawData.CertinfoServiceDll,
+        PEInfo = RawData.PEInfo
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DisplayName,
+        ServiceDll,
+        ServiceDllTrusted,
+        ServiceDllSHA256,
+        PathName,
+        AbsoluteExePath,
+        UserAccount,
+        State,
+        Status,
+        StartMode,
+        Pid,
+        ExitCode,
+        ServiceType,
+        Created,
+        FailureCommand,
+        FailureActions,
+        HashServiceDll,
+        CertinfoServiceDll,
+        PEInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsDetectionTermsrvServices policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,6 +1,7 @@
 //ARTIFACT: Generic.Client.DiskSpace
 //NOTE: MountPoint/UsedSpace were added in Dec 2026 and stay at the end (.create-merge appends columns)
 //NOTE: Windows rows come from WMI (DeviceID, FreeSpace, Free%), Linux/macOS rows from df (Filesystem, Avail, Use%, Mounted) - both land in the same columns
+//NOTE: Timestamp = collection time (no event time in output)
 .create-merge table GenericClientDiskSpace (
     Timestamp: datetime,
     Hostname: string,

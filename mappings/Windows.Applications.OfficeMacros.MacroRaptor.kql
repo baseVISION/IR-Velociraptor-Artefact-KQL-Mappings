@@ -1,0 +1,80 @@
+//ARTIFACT: Windows.Applications.OfficeMacros.MacroRaptor
+//NOTE: one row per VBA module matching the mraptor regexes; Suspicious = AutoExec and (Write or Execute); Timestamp = document Mtime; Upload only with UploadDocument=Y
+.create table WindowsApplicationsOfficeMacrosMacroRaptor (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    OSPath: string,
+    Name: string,
+    Suspicious: bool,
+    AutoExec: bool,
+    Write: bool,
+    Execute: bool,
+    ModuleName: string,
+    StreamName: string,
+    MacroType: string,
+    Code: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    Btime: datetime,
+    Timestamps: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsOfficeMacrosMacroRaptor() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.OfficeMacros.MacroRaptor"
+    | extend
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Suspicious = tobool(RawData.Suspicious),
+        AutoExec = tobool(RawData.MacroDetection.AutoExec),
+        Write = tobool(RawData.MacroDetection.Write),
+        Execute = tobool(RawData.MacroDetection.Execute),
+        ModuleName = tostring(RawData.MacroCode.ModuleName),
+        StreamName = tostring(RawData.MacroCode.StreamName),
+        MacroType = tostring(RawData.MacroCode["Type"]),
+        Code = tostring(RawData.MacroCode.Code),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Size = tolong(RawData.Size),
+        Btime = todatetime(RawData.Timestamps.Btime),
+        Timestamps = RawData.Timestamps,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        OSPath,
+        Name,
+        Suspicious,
+        AutoExec,
+        Write,
+        Execute,
+        ModuleName,
+        StreamName,
+        MacroType,
+        Code,
+        SHA256,
+        MD5,
+        Size,
+        Btime,
+        Timestamps,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsOfficeMacrosMacroRaptor policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeMacrosMacroRaptor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

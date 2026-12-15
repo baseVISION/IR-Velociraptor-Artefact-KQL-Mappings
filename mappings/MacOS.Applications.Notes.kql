@@ -1,0 +1,92 @@
+//ARTIFACT: MacOS.Applications.Notes
+//NOTE: Columns follow the NoteStore.sqlite query (legacy NotesV*.storedata rows leave most columns empty); Data = gunzipped note protobuf (body text); Upload only with UploadFiles
+.create table MacOSApplicationsNotes (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Title: string,
+    Snippet: string,
+    Directory: string,
+    CreatedTime: datetime,
+    LastOpenedTime: datetime,
+    LastDirModifcation: datetime,
+    AttachmentName: string,
+    AttachmentSize: long,
+    AttachmentUUID: string,
+    AttachmentLocation: string,
+    AccountName: string,
+    AccountType: long,
+    AccountID: string,
+    DirectoryID: string,
+    NoteID: string,
+    Note: long,
+    Key: long,
+    Data: string,
+    OSPath: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsNotes() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Notes"
+    | extend 
+        User = tostring(RawData.User),
+        Title = tostring(RawData["Title"]),
+        Snippet = tostring(RawData.Snippet),
+        Directory = tostring(RawData.Directory),
+        CreatedTime = todatetime(RawData.CreatedTime),
+        LastOpenedTime = todatetime(RawData.LastOpenedTime),
+        LastDirModifcation = todatetime(RawData.LastDirModifcation),
+        AttachmentName = tostring(RawData.AttachmentName),
+        AttachmentSize = tolong(RawData.AttachmentSize),
+        AttachmentUUID = tostring(RawData.AttachmentUUID),
+        AttachmentLocation = tostring(RawData.AttachmentLocation),
+        AccountName = tostring(RawData._AccountName),
+        AccountType = tolong(RawData._AccountType),
+        AccountID = tostring(RawData._AccountID),
+        DirectoryID = tostring(RawData.DirectoryID),
+        NoteID = tostring(RawData._NoteID),
+        Note = tolong(RawData.Note),
+        Key = tolong(RawData._Key),
+        Data = tostring(RawData.Data),
+        OSPath = tostring(RawData.OSPath),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(CreatedTime, LastOpenedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Title,
+        Snippet,
+        Directory,
+        CreatedTime,
+        LastOpenedTime,
+        LastDirModifcation,
+        AttachmentName,
+        AttachmentSize,
+        AttachmentUUID,
+        AttachmentLocation,
+        AccountName,
+        AccountType,
+        AccountID,
+        DirectoryID,
+        NoteID,
+        Note,
+        Key,
+        Data,
+        OSPath,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsNotes policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsNotes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

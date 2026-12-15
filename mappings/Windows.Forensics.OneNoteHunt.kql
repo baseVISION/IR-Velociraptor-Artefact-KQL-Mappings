@@ -1,0 +1,162 @@
+//ARTIFACT: Windows.Forensics.OneNoteHunt/FileSummary
+//NOTE: one row per OneNote file; RegexMatched = credential keywords (password, admin, key...) found, ImageSignaturesFound = embedded images (screenshots of secrets?); Timestamp = file mtime
+.create table WindowsForensicsOneNoteHuntFileSummary (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    OSPath: string,
+    ProfileUser: string,
+    Name: string,
+    RegexMatched: bool,
+    ImageSignaturesFound: bool,
+    ImageSignatureCount: int,
+    SHA256: string,
+    Size: long,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    OneNoteUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsOneNoteHuntFileSummary() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.OneNoteHunt/FileSummary"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
+        Name = tostring(RawData.Name),
+        RegexMatched = tobool(RawData.RegexMatched),
+        ImageSignaturesFound = tobool(RawData.ImageSignaturesFound),
+        ImageSignatureCount = toint(RawData.ImageSignatureCount),
+        SHA256 = tostring(RawData.SHA256),
+        Size = tolong(RawData.Size),
+        Btime = todatetime(RawData.Btime),
+        Ctime = todatetime(RawData.Ctime),
+        Atime = todatetime(RawData.Atime),
+        OneNoteUpload = RawData.OneNoteUpload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        OSPath,
+        ProfileUser,
+        Name,
+        RegexMatched,
+        ImageSignaturesFound,
+        ImageSignatureCount,
+        SHA256,
+        Size,
+        Btime,
+        Ctime,
+        Atime,
+        OneNoteUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsOneNoteHuntFileSummary policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntFileSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.OneNoteHunt/ImageSignatureHits
+//NOTE: one row per embedded image signature ($png, $jpg...) in a OneNote file; Timestamp = collection time (no event time in output)
+.create table WindowsForensicsOneNoteHuntImageSignatureHits (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    ProfileUser: string,
+    ImageSignature: string,
+    ImageOffset: long,
+    Name: string,
+    Size: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsOneNoteHuntImageSignatureHits() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.OneNoteHunt/ImageSignatureHits"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
+        ImageSignature = tostring(RawData.ImageSignature),
+        ImageOffset = tolong(RawData.ImageOffset),
+        Name = tostring(RawData.Name),
+        Size = tolong(RawData.Size)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        ProfileUser,
+        ImageSignature,
+        ImageOffset,
+        Name,
+        Size,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsOneNoteHuntImageSignatureHits policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntImageSignatureHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.OneNoteHunt/KeywordHits
+//NOTE: one row per keyword hit ($password, $admin...) in a OneNote file; Timestamp = collection time (no event time in output)
+.create table WindowsForensicsOneNoteHuntKeywordHits (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    ProfileUser: string,
+    MatchedKeyword: string,
+    MatchOffset: long,
+    Name: string,
+    Size: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsOneNoteHuntKeywordHits() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.OneNoteHunt/KeywordHits"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
+        MatchedKeyword = tostring(RawData.MatchedKeyword),
+        MatchOffset = tolong(RawData.MatchOffset),
+        Name = tostring(RawData.Name),
+        Size = tolong(RawData.Size)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        ProfileUser,
+        MatchedKeyword,
+        MatchOffset,
+        Name,
+        Size,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsOneNoteHuntKeywordHits policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntKeywordHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

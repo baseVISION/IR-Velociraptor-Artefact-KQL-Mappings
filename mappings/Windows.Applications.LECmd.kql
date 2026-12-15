@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Applications.LECmd
+//NOTE: LECmd over all .lnk files on C:; Timestamp = SourceModified (lnk last write ~ last time the target was opened via the lnk); LECmd CSV times are UTC
+.create table WindowsApplicationsLECmd (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceModified: datetime,
+    SourceFile: string,
+    LocalPath: string,
+    Arguments: string,
+    WorkingDirectory: string,
+    RelativePath: string,
+    SourceCreated: datetime,
+    TargetCreated: datetime,
+    TargetModified: datetime,
+    DriveType: string,
+    VolumeLabel: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsLECmd() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.LECmd"
+    | extend
+        SourceModified = todatetime(RawData.SourceModified),
+        SourceFile = tostring(RawData.SourceFile),
+        LocalPath = tostring(RawData.LocalPath),
+        Arguments = tostring(RawData.Arguments),
+        WorkingDirectory = tostring(RawData.WorkingDirectory),
+        RelativePath = tostring(RawData.RelativePath),
+        SourceCreated = todatetime(RawData.SourceCreated),
+        TargetCreated = todatetime(RawData.TargetCreated),
+        TargetModified = todatetime(RawData.TargetModified),
+        DriveType = tostring(RawData.DriveType),
+        VolumeLabel = tostring(RawData.VolumeLabel)
+    | extend Timestamp = coalesce(SourceModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceModified,
+        SourceFile,
+        LocalPath,
+        Arguments,
+        WorkingDirectory,
+        RelativePath,
+        SourceCreated,
+        TargetCreated,
+        TargetModified,
+        DriveType,
+        VolumeLabel,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsLECmd policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsLECmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,95 @@
+//ARTIFACT: Windows.System.BinaryVersion
+//NOTE: MFT hits for TargetLibrary with PE version info, hash and Authenticode (MFTAllocated false = deleted entry); Timestamp = $STANDARD_INFORMATION LastModified; uSecZeros may stay empty (Windows.NTFS.MFT emits USecZeros)
+.create table WindowsSystemBinaryVersion (
+    Timestamp: datetime,
+    Hostname: string,
+    FileName: string,
+    OSPath: string,
+    FileVersion: string,
+    ProductVersion: string,
+    OriginalFilename: string,
+    CompanyName: string,
+    SHA256: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubject: string,
+    FileSize: long,
+    MFTAllocated: bool,
+    InUse: bool,
+    SICreated: datetime,
+    SILastModified: datetime,
+    FNCreated: datetime,
+    SI_Lt_FN: bool,
+    uSecZeros: bool,
+    SI_Timestamps: dynamic,
+    FN_Timestamps: dynamic,
+    Hash: dynamic,
+    PE: dynamic,
+    Authenticode: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemBinaryVersion() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.BinaryVersion"
+    | extend
+        FileName = tostring(RawData.FileName),
+        OSPath = tostring(RawData.OSPath),
+        FileVersion = tostring(RawData.PE.VersionInformation.FileVersion),
+        ProductVersion = tostring(RawData.PE.VersionInformation.ProductVersion),
+        OriginalFilename = tostring(RawData.PE.VersionInformation.OriginalFilename),
+        CompanyName = tostring(RawData.PE.VersionInformation.CompanyName),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
+        AuthenticodeSubject = tostring(RawData.Authenticode.SubjectName),
+        FileSize = tolong(RawData.FileSize),
+        MFTAllocated = tobool(RawData.MFTAllocated),
+        InUse = tobool(RawData.InUse),
+        SICreated = todatetime(RawData.SI_Timestamps.Created0x10),
+        SILastModified = todatetime(RawData.SI_Timestamps.LastModified0x10),
+        FNCreated = todatetime(RawData.FN_Timestamps.Created0x30),
+        SI_Lt_FN = tobool(RawData.SI_Lt_FN),
+        uSecZeros = tobool(RawData.uSecZeros),
+        SI_Timestamps = RawData.SI_Timestamps,
+        FN_Timestamps = RawData.FN_Timestamps,
+        Hash = RawData.Hash,
+        PE = RawData.PE,
+        Authenticode = RawData.Authenticode
+    | extend Timestamp = coalesce(SILastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FileName,
+        OSPath,
+        FileVersion,
+        ProductVersion,
+        OriginalFilename,
+        CompanyName,
+        SHA256,
+        AuthenticodeTrusted,
+        AuthenticodeSubject,
+        FileSize,
+        MFTAllocated,
+        InUse,
+        SICreated,
+        SILastModified,
+        FNCreated,
+        SI_Lt_FN,
+        uSecZeros,
+        SI_Timestamps,
+        FN_Timestamps,
+        Hash,
+        PE,
+        Authenticode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemBinaryVersion policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemBinaryVersion()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

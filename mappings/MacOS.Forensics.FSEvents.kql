@@ -1,0 +1,53 @@
+//ARTIFACT: MacOS.Forensics.FSEvents
+//NOTE: fseventsd records carry no own time: Timestamp = Mtime of the fseventsd page file (event happened before it, after the previous page); FileId empty for V1 records; EntryId is an unsigned event id stored as long
+.create table MacOSForensicsFSEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    EntryPath: string,
+    EntryFlags: string,
+    EntryId: long,
+    FileId: long,
+    SourceFile: string,
+    SourceMtime: datetime,
+    SourceBtime: datetime,
+    Version: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSForensicsFSEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Forensics.FSEvents"
+    | extend
+        EntryPath = tostring(RawData.EntryPath),
+        EntryFlags = tostring(RawData.EntryFlags),
+        EntryId = tolong(RawData.EntryId),
+        FileId = tolong(RawData.FileId),
+        SourceFile = tostring(RawData.SourceFile),
+        SourceMtime = todatetime(RawData.SourceMtime),
+        SourceBtime = todatetime(RawData.SourceBtime),
+        Version = tostring(RawData.Version)
+    | extend Timestamp = coalesce(SourceMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EntryPath,
+        EntryFlags,
+        EntryId,
+        FileId,
+        SourceFile,
+        SourceMtime,
+        SourceBtime,
+        Version,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSForensicsFSEvents policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSForensicsFSEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

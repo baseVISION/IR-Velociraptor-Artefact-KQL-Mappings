@@ -1,0 +1,62 @@
+//ARTIFACT: Windows.Applications.Firefox.History
+//NOTE: One row per visit; Timestamp = visit_time
+.create table WindowsApplicationsFirefoxHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    url_visited: string,
+    Title: string,
+    visit_time: datetime,
+    visit_count: long,
+    typed: long,
+    hidden: int,
+    rev_host: string,
+    description: string,
+    place_id: long,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsFirefoxHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.Firefox.History"
+    | extend
+        User = tostring(RawData.User),
+        url_visited = tostring(RawData.url_visited),
+        Title = tostring(RawData["title"]),
+        visit_time = todatetime(RawData.visit_time),
+        visit_count = tolong(RawData.visit_count),
+        typed = tolong(RawData.typed),
+        hidden = toint(RawData.hidden),
+        rev_host = tostring(RawData.rev_host),
+        description = tostring(RawData.description),
+        place_id = tolong(RawData.place_id),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(visit_time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        url_visited,
+        Title,
+        visit_time,
+        visit_count,
+        typed,
+        hidden,
+        rev_host,
+        description,
+        place_id,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsFirefoxHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFirefoxHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

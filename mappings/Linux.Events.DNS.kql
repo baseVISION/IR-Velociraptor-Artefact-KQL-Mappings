@@ -1,0 +1,67 @@
+//ARTIFACT: Linux.Events.DNS
+//NOTE: eBPF net_packet_dns; name/Type/IP are lists (one entry per question/answer), QueryName = first question; ProcessInfo only with IncludeProcessInfo + process tracker, DNSData only with IncludeDNSDetails
+.create table LinuxEventsDNS (
+    Timestamp: datetime,
+    Hostname: string,
+    QueryName: string,
+    ProcessName: string,
+    Pid: long,
+    IP: dynamic,
+    Type: dynamic,
+    name: dynamic,
+    src_ip: string,
+    src_port: int,
+    dest_ip: string,
+    dest_port: int,
+    EventTime: datetime,
+    ProcessInfo: dynamic,
+    DNSData: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxEventsDNS() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Events.DNS"
+    | extend
+        QueryName = iff(gettype(RawData.name) == "array", tostring(RawData.name[0]), tostring(RawData.name)),
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        IP = RawData.IP,
+        Type = RawData["type"],
+        name = RawData.name,
+        src_ip = tostring(RawData.src_ip),
+        src_port = toint(RawData.src_port),
+        dest_ip = tostring(RawData.dest_ip),
+        dest_port = toint(RawData.dest_port),
+        EventTime = iff(gettype(RawData.Timestamp) == "string", todatetime(RawData.Timestamp), unixtime_nanoseconds_todatetime(tolong(RawData.Timestamp))),
+        ProcessInfo = RawData.ProcessInfo,
+        DNSData = RawData._DNSData
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        QueryName,
+        ProcessName,
+        Pid,
+        IP,
+        Type,
+        name,
+        src_ip,
+        src_port,
+        dest_ip,
+        dest_port,
+        EventTime,
+        ProcessInfo,
+        DNSData,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxEventsDNS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxEventsDNS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

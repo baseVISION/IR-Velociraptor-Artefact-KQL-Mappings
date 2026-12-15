@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Detection.Impersonation
-//NOTE: One row per thread whose impersonation token user differs from the process owner (e.g. mimikatz token::elevate, but also legit services); no event time -> Timestamp = collection time
+//NOTE: One row per thread whose impersonation token user differs from the process owner (e.g. mimikatz token::elevate, but also legit services); Timestamp = collection time (no event time in output)
 .create table WindowsDetectionImpersonation (
     Timestamp: datetime,
     Hostname: string,

@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Detection.HttpSysListeners/RequestQueues
-//NOTE: live netsh http show servicestate (English locale); Timestamp = collection time; Pid/Image/ProcessName = first worker of the queue
+//NOTE: live netsh http show servicestate (English locale); Timestamp = collection time (no event time in output); Pid/Image/ProcessName = first worker of the queue
 .create table WindowsDetectionHttpSysListenersRequestQueues (
     Timestamp: datetime,
     Hostname: string,
@@ -52,7 +52,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersRequestQueues()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.HttpSysListeners/QueueHandles
-//NOTE: processes holding an HTTP.sys request queue handle (\Device\Http\ReqQueue); compare Pid with RequestQueues
+//NOTE: processes holding an HTTP.sys request queue handle (\Device\Http\ReqQueue); compare Pid with RequestQueues; Timestamp = collection time (no event time in output)
 .create table WindowsDetectionHttpSysListenersQueueHandles (
     Timestamp: datetime,
     Hostname: string,

@@ -1,0 +1,65 @@
+//ARTIFACT: MacOS.Applications.KnowledgeC/Application Activities
+//NOTE: EntryCreation/Start/End/ExpirationDate are endpoint LOCAL time (sqlite LOCALTIME); Timestamp = Start converted to UTC with OffsetGMT (whole hours); Usage in seconds
+.create table MacOSApplicationsKnowledgeCApplicationActivities (
+    Timestamp: datetime,
+    Hostname: string,
+    StreamName: string,
+    StreamValue: string,
+    ActivityType: string,
+    Title: string,
+    Activity: string,
+    Usage: real,
+    EntryCreation: datetime,
+    Start: datetime,
+    End: datetime,
+    ExpirationDate: datetime,
+    OffsetGMT: int,
+    DayOfWeek: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsKnowledgeCApplicationActivities() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.KnowledgeC/Application Activities"
+    | extend 
+        StreamName = tostring(RawData.StreamName),
+        StreamValue = tostring(RawData.StreamValue),
+        ActivityType = tostring(RawData.ActivityType),
+        Title = tostring(RawData["Title"]),
+        Activity = tostring(RawData.Activity),
+        Usage = todouble(RawData.Usage),
+        EntryCreation = todatetime(RawData.Timestamp),
+        Start = todatetime(RawData.Start),
+        End = todatetime(RawData.End),
+        ExpirationDate = todatetime(RawData.ExpirationDate),
+        OffsetGMT = toint(RawData.OffsetGMT),
+        DayOfWeek = tostring(RawData.DayOfWeek)
+    | extend Timestamp = coalesce(Start - OffsetGMT * 1h, Start, EntryCreation, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        StreamName,
+        StreamValue,
+        ActivityType,
+        Title,
+        Activity,
+        Usage,
+        EntryCreation,
+        Start,
+        End,
+        ExpirationDate,
+        OffsetGMT,
+        DayOfWeek,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsKnowledgeCApplicationActivities policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsKnowledgeCApplicationActivities()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

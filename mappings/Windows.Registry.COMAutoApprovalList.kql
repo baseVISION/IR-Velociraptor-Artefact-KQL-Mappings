@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.COMAutoApprovalList
+//NOTE: UAC COMAutoApprovalList entries (auto-elevated COM classes, UAC bypass); Name = CLSID default value, empty if the CLSID is not registered
+.create table WindowsRegistryCOMAutoApprovalList (
+    Timestamp: datetime,
+    Hostname: string,
+    Mtime: datetime,
+    GUID: string,
+    Name: string,
+    Enabled: long,
+    ApprovalKey: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryCOMAutoApprovalList() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.COMAutoApprovalList"
+    | extend
+        Mtime = todatetime(RawData.Mtime),
+        GUID = tostring(RawData.GUID),
+        Name = tostring(RawData.Name),
+        Enabled = tolong(RawData.Enabled),
+        ApprovalKey = tostring(RawData.ApprovalKey)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Mtime,
+        GUID,
+        Name,
+        Enabled,
+        ApprovalKey,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryCOMAutoApprovalList policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCOMAutoApprovalList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

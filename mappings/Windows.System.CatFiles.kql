@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.System.CatFiles
+//NOTE: Timestamp = collection time (no event time in output); one row per hash in the catalog's certificate trust list
+.create table WindowsSystemCatFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    Hash: string,
+    Name: string,
+    Signer: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemCatFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.CatFiles"
+    | extend 
+        Hash = tostring(RawData.Hash),
+        Name = tostring(RawData.Name),
+        Signer = tostring(RawData.Signer)
+    | project
+        Timestamp,
+        Hostname,
+        Hash,
+        Name,
+        Signer,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemCatFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCatFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

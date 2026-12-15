@@ -1,0 +1,59 @@
+//ARTIFACT: Linux.Detection.Yara.Process
+//NOTE: YARA hit in process memory (Linux/macOS); upstream selects 'Tag' (proc_yara emits 'Tags') so Tags is usually empty; ProcessDump only with UploadHits=Y
+//NOTE: Timestamp = collection time (no event time in output)
+.create table LinuxDetectionYaraProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    ProcessName: string,
+    Pid: long,
+    CommandLine: string,
+    YaraString: string,
+    HitOffset: long,
+    Tags: dynamic,
+    Meta: dynamic,
+    HitContext: dynamic,
+    ProcessDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionYaraProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Detection.Yara.Process"
+    | extend
+        Rule = tostring(RawData.Rule),
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        YaraString = tostring(RawData.YaraString),
+        HitOffset = tolong(RawData.HitOffset),
+        Tags = coalesce(RawData.Tags, RawData.Tag),
+        Meta = RawData.Meta,
+        HitContext = RawData.HitContext,
+        ProcessDump = RawData.ProcessDump
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        ProcessName,
+        Pid,
+        CommandLine,
+        YaraString,
+        HitOffset,
+        Tags,
+        Meta,
+        HitContext,
+        ProcessDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxDetectionYaraProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionYaraProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

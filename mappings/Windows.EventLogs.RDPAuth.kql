@@ -1,0 +1,65 @@
+//ARTIFACT: Windows.EventLogs.RDPAuth
+//NOTE: RDP/logon events from Security, System, TerminalServices LSM/RCM; Description = classified event (e.g. RDP_LOGON_SUCCESSFUL_NEW); 'null' strings are upstream placeholders; Timestamp = EventTime
+.create table WindowsEventLogsRDPAuth (
+    Timestamp: datetime,
+    Hostname: string,
+    Description: string,
+    UserName: string,
+    DomainName: string,
+    SourceIP: string,
+    LogonType: string,
+    EventID: int,
+    Channel: string,
+    Computer: string,
+    EventRecordID: long,
+    Message: string,
+    OSPath: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventLogsRDPAuth() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.EventLogs.RDPAuth"
+    | extend
+        Description = tostring(RawData.Description),
+        UserName = tostring(RawData.UserName),
+        DomainName = tostring(RawData.DomainName),
+        SourceIP = tostring(RawData.SourceIP),
+        LogonType = tostring(RawData.LogonType),
+        EventID = toint(RawData.EventID),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        OSPath = tostring(RawData.OSPath),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Description,
+        UserName,
+        DomainName,
+        SourceIP,
+        LogonType,
+        EventID,
+        Channel,
+        Computer,
+        EventRecordID,
+        Message,
+        OSPath,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventLogsRDPAuth policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRDPAuth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

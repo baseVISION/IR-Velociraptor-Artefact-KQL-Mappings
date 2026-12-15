@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Persistence.Wow64cpu
+//NOTE: Values under HKLM\Software\Microsoft\Wow64 except the default wow64cpu/wowarmhw/xtajit DLLs (WoW64 CPU DLL hijack persistence); Timestamp = key LastModified
+.create table WindowsPersistenceWow64cpu (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyPath: string,
+    KeyName: string,
+    Value: string,
+    LastModified: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistenceWow64cpu() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.Wow64cpu"
+    | extend
+        KeyPath = tostring(RawData.KeyPath),
+        KeyName = tostring(RawData.KeyName),
+        Value = tostring(RawData.Value),
+        LastModified = todatetime(RawData.LastModified)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        KeyPath,
+        KeyName,
+        Value,
+        LastModified,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistenceWow64cpu policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceWow64cpu()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,4 +1,5 @@
 //ARTIFACT: Linux.Debian.Packages/DebPackages
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxDebianPackagesDebPackages (
     Timestamp: datetime,
     Hostname: string,

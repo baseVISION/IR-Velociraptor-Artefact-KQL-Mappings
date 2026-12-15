@@ -1,0 +1,56 @@
+//ARTIFACT: Linux.Sys.APTHistory
+//NOTE: Timestamp = Start-Date of the apt run (host local time, no zone in history.log); Purge/Downgrade/Reinstall lines are not parsed upstream
+.create table LinuxSysAPTHistory (
+    Timestamp: datetime,
+    Hostname: string,
+    StartDate: datetime,
+    CommandLine: string,
+    RequestedBy: string,
+    Install: string,
+    Upgrade: string,
+    Remove: string,
+    EndDate: datetime,
+    OSPath: string,
+    Event: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxSysAPTHistory() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Sys.APTHistory"
+    | extend 
+        StartDate = todatetime(replace_regex(tostring(RawData.Event.StartDate), @"\s+", " ")),
+        CommandLine = tostring(RawData.Event.CommandLine),
+        RequestedBy = tostring(RawData.Event.RequestedBy),
+        Install = tostring(RawData.Event.Install),
+        Upgrade = tostring(RawData.Event.Upgrade),
+        Remove = tostring(RawData.Event.Remove),
+        EndDate = todatetime(replace_regex(tostring(RawData.Event.EndDate), @"\s+", " ")),
+        OSPath = tostring(RawData.OSPath),
+        Event = RawData.Event
+    | extend Timestamp = coalesce(StartDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        StartDate,
+        CommandLine,
+        RequestedBy,
+        Install,
+        Upgrade,
+        Remove,
+        EndDate,
+        OSPath,
+        Event,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxSysAPTHistory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysAPTHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

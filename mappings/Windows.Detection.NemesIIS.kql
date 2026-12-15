@@ -560,7 +560,7 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISLiveProcesses()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/Network
-//NOTE: live netstat() connections to C2IPRegex addresses: Timestamp = collection time
+//NOTE: live netstat() connections to C2IPRegex addresses: Timestamp = collection time (no event time in output)
 .create table WindowsDetectionNemesIISNetwork (
     Timestamp: datetime,
     Hostname: string,

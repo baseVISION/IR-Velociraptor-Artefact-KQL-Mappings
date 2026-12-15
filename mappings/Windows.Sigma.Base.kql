@@ -1,0 +1,68 @@
+//ARTIFACT: Windows.Sigma.Base
+//NOTE: sigma() match on Windows event logs (Hayabusa-style output, same column names as WindowsHayabusaRules); Timestamp = System.TimeCreated of the matched event; Details = rule/default details string; Event = System+EventData+Message
+//NOTE: ExtraFields only filled with Debug=Y (then the full sigma row incl. _Rule/_Match is emitted)
+.create table WindowsSigmaBase (
+    Timestamp: datetime,
+    Hostname: string,
+    Title: string,
+    Level: string,
+    EID: int,
+    Channel: string,
+    Computer: string,
+    Provider: string,
+    RecordID: long,
+    Details: dynamic,
+    EventTimestamp: datetime,
+    Event: dynamic,
+    Enrichment: dynamic,
+    Source: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSigmaBase() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Sigma.Base"
+    | extend
+        Title = tostring(RawData.Title),
+        Level = tostring(RawData.Level),
+        EID = toint(RawData.EID),
+        Channel = tostring(RawData.Channel),
+        Computer = tostring(RawData.Computer),
+        Provider = tostring(RawData._Event.System.Provider.Name),
+        RecordID = tolong(RawData.RecordID),
+        Details = RawData.Details,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Event = RawData._Event,
+        Enrichment = RawData.Enrichment,
+        Source = tostring(RawData._Source),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "EID", "Level", "Title", "RecordID", "Details", "_Event", "_Source", "Enrichment"]))
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Title,
+        Level,
+        EID,
+        Channel,
+        Computer,
+        Provider,
+        RecordID,
+        Details,
+        EventTimestamp,
+        Event,
+        Enrichment,
+        Source,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSigmaBase policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSigmaBase()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

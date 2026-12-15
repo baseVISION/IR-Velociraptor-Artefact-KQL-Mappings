@@ -1,0 +1,83 @@
+//ARTIFACT: Windows.Events.Trackaccount
+//NOTE: Security 4624 for users matching UserRegex/LogonType; Timestamp = EventTime
+.create table WindowsEventsTrackaccount (
+    Timestamp: datetime,
+    Hostname: string,
+    TargetUserName: string,
+    TargetDomainName: string,
+    LogonType: int,
+    IpAddress: string,
+    IpPort: string,
+    TargetWorkstationName: string,
+    AuthenticationPackageName: string,
+    LogonProcessName: string,
+    ProcessName: string,
+    TargetUserSid: string,
+    TargetLogonId: string,
+    SourceComputer: string,
+    EventID: int,
+    EventRecordID: long,
+    EventTime: datetime,
+    Message: string,
+    EventData: dynamic,
+    System: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsEventsTrackaccount() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Events.Trackaccount"
+    | extend
+        TargetUserName = tostring(RawData.TargetUserName),
+        TargetDomainName = tostring(RawData.EventData.TargetDomainName),
+        LogonType = toint(RawData.LogonType),
+        IpAddress = tostring(RawData.IpAddress),
+        IpPort = tostring(RawData.EventData.IpPort),
+        TargetWorkstationName = tostring(RawData.TargetWorkstationName),
+        AuthenticationPackageName = tostring(RawData.EventData.AuthenticationPackageName),
+        LogonProcessName = tostring(RawData.EventData.LogonProcessName),
+        ProcessName = tostring(RawData.EventData.ProcessName),
+        TargetUserSid = tostring(RawData.EventData.TargetUserSid),
+        TargetLogonId = tostring(RawData.EventData.TargetLogonId),
+        SourceComputer = tostring(RawData.SourceComputer),
+        EventID = toint(RawData.EventID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventTime = todatetime(RawData.EventTime),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        System = RawData.System
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TargetUserName,
+        TargetDomainName,
+        LogonType,
+        IpAddress,
+        IpPort,
+        TargetWorkstationName,
+        AuthenticationPackageName,
+        LogonProcessName,
+        ProcessName,
+        TargetUserSid,
+        TargetLogonId,
+        SourceComputer,
+        EventID,
+        EventRecordID,
+        EventTime,
+        Message,
+        EventData,
+        System,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsEventsTrackaccount policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsTrackaccount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

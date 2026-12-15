@@ -1,0 +1,43 @@
+//ARTIFACT: Windows.Applications.OfficeMacros
+//NOTE: Timestamp = collection time (no event time in output); one row per VBA module (olevba plugin: Code, ModuleName, StreamName, Type, filename)
+.create table WindowsApplicationsOfficeMacros (
+    Timestamp: datetime,
+    Hostname: string,
+    filename: string,
+    ModuleName: string,
+    Type: string,
+    StreamName: string,
+    Code: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsApplicationsOfficeMacros() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Applications.OfficeMacros"
+    | extend
+        filename = tostring(RawData.filename),
+        ModuleName = tostring(RawData.ModuleName),
+        Type = tostring(RawData.Type),
+        StreamName = tostring(RawData.StreamName),
+        Code = tostring(RawData.Code)
+    | project
+        Timestamp,
+        Hostname,
+        filename,
+        ModuleName,
+        Type,
+        StreamName,
+        Code,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsApplicationsOfficeMacros policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeMacros()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

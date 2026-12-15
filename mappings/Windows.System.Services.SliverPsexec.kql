@@ -1,0 +1,170 @@
+//ARTIFACT: Windows.System.Services.SliverPsexec/Sliver PsExec - Services Registry Key
+//NOTE: Windows.System.Services rows matching Sliver psexec (name/description 'Sliver' or C:\Windows\Temp\<10 chars>.exe); hashes/Authenticode only if the Services parameters are enabled; Timestamp = service registry key LastWrite (Created)
+.create table WindowsSystemServicesSliverPsexecServicesRegistryKey (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    DisplayName: string,
+    PathName: string,
+    AbsoluteExePath: string,
+    UserAccount: string,
+    State: string,
+    StartMode: string,
+    Status: string,
+    ServiceType: string,
+    Pid: long,
+    ExitCode: long,
+    Created: datetime,
+    ServiceDll: string,
+    FailureCommand: string,
+    FailureActions: dynamic,
+    ServiceExeSHA256: string,
+    ServiceExeTrusted: string,
+    HashServiceExe: dynamic,
+    CertinfoServiceExe: dynamic,
+    HashServiceDll: dynamic,
+    CertinfoServiceDll: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemServicesSliverPsexecServicesRegistryKey() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Services.SliverPsexec/Sliver PsExec - Services Registry Key"
+    | extend
+        Name = tostring(RawData.Name),
+        DisplayName = tostring(RawData.DisplayName),
+        PathName = tostring(RawData.PathName),
+        AbsoluteExePath = tostring(RawData.AbsoluteExePath),
+        UserAccount = tostring(RawData.UserAccount),
+        State = tostring(RawData.State),
+        StartMode = tostring(RawData.StartMode),
+        Status = tostring(RawData.Status),
+        ServiceType = tostring(RawData.ServiceType),
+        Pid = tolong(RawData.Pid),
+        ExitCode = tolong(RawData.ExitCode),
+        Created = todatetime(RawData.Created),
+        ServiceDll = tostring(RawData.ServiceDll),
+        FailureCommand = tostring(RawData.FailureCommand),
+        FailureActions = RawData.FailureActions,
+        ServiceExeSHA256 = tostring(RawData.HashServiceExe.SHA256),
+        ServiceExeTrusted = tostring(RawData.CertinfoServiceExe.Trusted),
+        HashServiceExe = RawData.HashServiceExe,
+        CertinfoServiceExe = RawData.CertinfoServiceExe,
+        HashServiceDll = RawData.HashServiceDll,
+        CertinfoServiceDll = RawData.CertinfoServiceDll
+    | extend Timestamp = coalesce(Created, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        DisplayName,
+        PathName,
+        AbsoluteExePath,
+        UserAccount,
+        State,
+        StartMode,
+        Status,
+        ServiceType,
+        Pid,
+        ExitCode,
+        Created,
+        ServiceDll,
+        FailureCommand,
+        FailureActions,
+        ServiceExeSHA256,
+        ServiceExeTrusted,
+        HashServiceExe,
+        CertinfoServiceExe,
+        HashServiceDll,
+        CertinfoServiceDll,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemServicesSliverPsexecServicesRegistryKey policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemServicesSliverPsexecServicesRegistryKey()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.System.Services.SliverPsexec/Sliver PsExec - Service Installed Event Log
+//NOTE: System.evtx 7045 (service installed) from Windows.EventLogs.EvtxHunter matching Sliver psexec; Timestamp = event time
+.create table WindowsSystemServicesSliverPsexecServiceInstalledEventLog (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTime: datetime,
+    EventID: int,
+    ServiceName: string,
+    ImagePath: string,
+    AccountName: string,
+    StartType: string,
+    Username: string,
+    UserSID: string,
+    Computer: string,
+    Channel: string,
+    Provider: string,
+    EventRecordID: long,
+    EventData: dynamic,
+    UserData: dynamic,
+    Message: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemServicesSliverPsexecServiceInstalledEventLog() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Services.SliverPsexec/Sliver PsExec - Service Installed Event Log"
+    | extend
+        EventTime = todatetime(RawData.EventTime),
+        EventID = toint(RawData.EventID),
+        ServiceName = tostring(RawData.EventData.ServiceName),
+        ImagePath = tostring(RawData.EventData.ImagePath),
+        AccountName = tostring(RawData.EventData.AccountName),
+        StartType = tostring(RawData.EventData.StartType),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        Computer = tostring(RawData.Computer),
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        EventRecordID = tolong(RawData.EventRecordID),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        Message = tostring(RawData.Message),
+        OSPath = tostring(RawData.OSPath)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTime,
+        EventID,
+        ServiceName,
+        ImagePath,
+        AccountName,
+        StartType,
+        Username,
+        UserSID,
+        Computer,
+        Channel,
+        Provider,
+        EventRecordID,
+        EventData,
+        UserData,
+        Message,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemServicesSliverPsexecServiceInstalledEventLog policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemServicesSliverPsexecServiceInstalledEventLog()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

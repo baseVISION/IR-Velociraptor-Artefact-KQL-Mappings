@@ -1,0 +1,82 @@
+//ARTIFACT: Windows.Registry.TaskCache
+//NOTE: Timestamp = task Created (DynamicInfo), else Tasks/Tree key Mtime; Command/Arguments = first Exec action (all actions in Actions); SDMissing/TreeMissing/TaskMissing/XmlMissing = hidden-task anomalies
+.create table WindowsRegistryTaskCache (
+    Timestamp: datetime,
+    Hostname: string,
+    TaskName: string,
+    Command: string,
+    Arguments: string,
+    Actions: dynamic,
+    Author: string,
+    SDMissing: bool,
+    TreeMissing: bool,
+    TaskMissing: bool,
+    XmlMissing: bool,
+    Created: datetime,
+    LastRun: datetime,
+    LastSuccessfulRun: datetime,
+    LastResult: string,
+    TriggerGroup: string,
+    Id: string,
+    Index: int,
+    TreeMtime: datetime,
+    TaskMtime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryTaskCache() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.TaskCache"
+    | extend
+        TaskName = tostring(RawData.TaskName),
+        Command = tostring(RawData.Actions[0].Command),
+        Arguments = tostring(RawData.Actions[0].Arguments),
+        Actions = RawData.Actions,
+        Author = tostring(RawData.Author),
+        SDMissing = tobool(RawData.SDMissing),
+        TreeMissing = tobool(RawData.TreeMissing),
+        TaskMissing = tobool(RawData.TaskMissing),
+        XmlMissing = tobool(RawData.XmlMissing),
+        Created = todatetime(RawData.Created),
+        LastRun = todatetime(RawData.LastRun),
+        LastSuccessfulRun = todatetime(RawData.LastSuccessfulRun),
+        LastResult = tostring(RawData.LastResult),
+        TriggerGroup = tostring(RawData.TriggerGroup),
+        Id = tostring(RawData.Id),
+        Index = toint(RawData.Index),
+        TreeMtime = todatetime(RawData.TreeMtime),
+        TaskMtime = todatetime(RawData.TaskMtime)
+    | extend Timestamp = coalesce(Created, TaskMtime, TreeMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        TaskName,
+        Command,
+        Arguments,
+        Actions,
+        Author,
+        SDMissing,
+        TreeMissing,
+        TaskMissing,
+        XmlMissing,
+        Created,
+        LastRun,
+        LastSuccessfulRun,
+        LastResult,
+        TriggerGroup,
+        Id,
+        Index,
+        TreeMtime,
+        TaskMtime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryTaskCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryTaskCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

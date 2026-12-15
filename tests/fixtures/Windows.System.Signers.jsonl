@@ -1,0 +1,2 @@
+{"_artifact": "Windows.System.Signers", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "_allow_empty": ["OSPath"], "row": {"Count": 1834, "Signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"}}
+{"_artifact": "Windows.System.Signers", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "_allow_empty": ["Count"], "row": {"OSPath": "C:\\Windows\\Temp\\x.exe", "Signer": "CN=Example Org"}}

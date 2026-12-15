@@ -1,0 +1,44 @@
+//ARTIFACT: Windows.Registry.AteraNetworks
+//NOTE: Atera RMM agent registry values (AccountId, IntegratorLogin, ServerName...) = RMM tool installed; Timestamp = key LastWrite
+.create table WindowsRegistryAteraNetworks (
+    Timestamp: datetime,
+    Hostname: string,
+    LastModified: datetime,
+    KeyName: string,
+    KeyValue: string,
+    KeyType: string,
+    FullPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryAteraNetworks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.AteraNetworks"
+    | extend
+        LastModified = todatetime(RawData.LastModified),
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tostring(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        FullPath = tostring(RawData.FullPath)
+    | extend Timestamp = coalesce(LastModified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        LastModified,
+        KeyName,
+        KeyValue,
+        KeyType,
+        FullPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryAteraNetworks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryAteraNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

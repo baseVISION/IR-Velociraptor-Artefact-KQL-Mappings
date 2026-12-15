@@ -1,0 +1,327 @@
+//ARTIFACT: Generic.Applications.ZeroTier/Identities
+//NOTE: secret: identity.secret private key (redacted by default, full with RedactPrivateKeys='') is NOT mapped, only PrivateKeyPresent; it stays in RawData
+//NOTE: Timestamp = Btime (ZeroTier first run) or Mtime
+.create table GenericApplicationsZeroTierIdentities (
+    Timestamp: datetime,
+    Hostname: string,
+    NodeID: string,
+    KeyType: int,
+    PublicKey: string,
+    PrivateKeyPresent: bool,
+    OSPath: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericApplicationsZeroTierIdentities() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Applications.ZeroTier/Identities"
+    | extend
+        NodeID = tostring(RawData.Identity["ID"]),
+        KeyType = toint(RawData.Identity["Type"]),
+        PublicKey = tostring(RawData.Identity.PublicKey),
+        PrivateKeyPresent = isnotempty(tostring(RawData.Identity.PrivateKey)),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Btime, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        NodeID,
+        KeyType,
+        PublicKey,
+        PrivateKeyPresent,
+        OSPath,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericApplicationsZeroTierIdentities policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierIdentities()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Applications.ZeroTier/Networks
+//NOTE: Timestamp = LastAuthenticated (certificate of membership issued by the controller), else network config time; Routes = [{From, Via}] (Via = gateway peer)
+.create table GenericApplicationsZeroTierNetworks (
+    Timestamp: datetime,
+    Hostname: string,
+    NetworkID: string,
+    Name: string,
+    NetType: string,
+    LastAuthenticated: datetime,
+    IssuedTo: string,
+    SignedBy: string,
+    Addrs: dynamic,
+    Routes: dynamic,
+    DNSDomain: string,
+    DNS: dynamic,
+    NetworkConfigTime: datetime,
+    NodeID: string,
+    Version: long,
+    Revision: long,
+    MTU: int,
+    SSO: dynamic,
+    OSPath: string,
+    Mtime: datetime,
+    Btime: datetime,
+    MACB: dynamic,
+    COM: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericApplicationsZeroTierNetworks() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Applications.ZeroTier/Networks"
+    | extend
+        NetworkID = tostring(RawData.NetworkID),
+        Name = tostring(RawData.Name),
+        NetType = tostring(RawData.NetType),
+        LastAuthenticated = todatetime(RawData.CertOfMembership["Timestamp"]),
+        IssuedTo = tostring(RawData.CertOfMembership.IssuedTo),
+        SignedBy = tostring(RawData.CertOfMembership.SignedBy),
+        Addrs = RawData.Addrs,
+        Routes = RawData.Routes,
+        DNSDomain = tostring(RawData.DNS.FQDN),
+        DNS = RawData.DNS,
+        NetworkConfigTime = todatetime(RawData["Timestamp"]),
+        NodeID = tostring(RawData._NodeID),
+        Version = tolong(RawData._Version),
+        Revision = tolong(RawData._Revision),
+        MTU = toint(RawData._MTU),
+        SSO = RawData._SSO,
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.MACB.Mtime),
+        Btime = todatetime(RawData.MACB.Btime),
+        MACB = RawData.MACB,
+        COM = RawData._COM
+    | extend Timestamp = coalesce(LastAuthenticated, NetworkConfigTime, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        NetworkID,
+        Name,
+        NetType,
+        LastAuthenticated,
+        IssuedTo,
+        SignedBy,
+        Addrs,
+        Routes,
+        DNSDomain,
+        DNS,
+        NetworkConfigTime,
+        NodeID,
+        Version,
+        Revision,
+        MTU,
+        SSO,
+        OSPath,
+        Mtime,
+        Btime,
+        MACB,
+        COM,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericApplicationsZeroTierNetworks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Applications.ZeroTier/LocalNetworks
+//NOTE: per-network local policy (*.local.conf); AllowDefault = all traffic via the overlay; Timestamp = Mtime
+.create table GenericApplicationsZeroTierLocalNetworks (
+    Timestamp: datetime,
+    Hostname: string,
+    NetworkID: string,
+    AllowManaged: bool,
+    AllowGlobal: bool,
+    AllowDefault: bool,
+    AllowDNS: bool,
+    OSPath: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Conf: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericApplicationsZeroTierLocalNetworks() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Applications.ZeroTier/LocalNetworks"
+    | extend
+        NetworkID = tostring(RawData.NetworkID),
+        AllowManaged = tobool(RawData.Conf.allowManaged),
+        AllowGlobal = tobool(RawData.Conf.allowGlobal),
+        AllowDefault = tobool(RawData.Conf.allowDefault),
+        AllowDNS = tobool(RawData.Conf.allowDNS),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime),
+        Conf = RawData.Conf
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        NetworkID,
+        AllowManaged,
+        AllowGlobal,
+        AllowDefault,
+        AllowDNS,
+        OSPath,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Conf,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericApplicationsZeroTierLocalNetworks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierLocalNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Applications.ZeroTier/Peers
+//NOTE: cached peers (peers.d); Endpoints = last known direct ip:port paths; Timestamp = Mtime (written at shutdown/peer eviction, not last contact)
+.create table GenericApplicationsZeroTierPeers (
+    Timestamp: datetime,
+    Hostname: string,
+    PeerID: string,
+    Endpoints: dynamic,
+    Version: string,
+    OSPath: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericApplicationsZeroTierPeers() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Applications.ZeroTier/Peers"
+    | extend
+        PeerID = tostring(RawData.PeerID),
+        Endpoints = RawData.Endpoints,
+        Version = tostring(RawData.Version),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        PeerID,
+        Endpoints,
+        Version,
+        OSPath,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericApplicationsZeroTierPeers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierPeers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Generic.Applications.ZeroTier/Worlds
+//NOTE: planet/moons; IsDefaultPlanet false or any moon = private root servers; Timestamp = Mtime (installed), WorldTimestamp = time inside the world definition
+.create table GenericApplicationsZeroTierWorlds (
+    Timestamp: datetime,
+    Hostname: string,
+    WorldType: string,
+    WorldID: string,
+    IsDefaultPlanet: bool,
+    WorldTimestamp: datetime,
+    Roots: dynamic,
+    OSPath: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericApplicationsZeroTierWorlds() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Applications.ZeroTier/Worlds"
+    | extend
+        WorldType = tostring(RawData.World["Type"]),
+        WorldID = tostring(RawData.World["ID"]),
+        IsDefaultPlanet = tobool(RawData.World.IsDefaultPlanet),
+        WorldTimestamp = todatetime(RawData.World["Timestamp"]),
+        Roots = RawData.World.Roots,
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Atime = todatetime(RawData.Atime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        WorldType,
+        WorldID,
+        IsDefaultPlanet,
+        WorldTimestamp,
+        Roots,
+        OSPath,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericApplicationsZeroTierWorlds policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierWorlds()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
