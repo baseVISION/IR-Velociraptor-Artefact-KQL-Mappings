@@ -1,0 +1,37 @@
+//ARTIFACT: MacOS.Remediation.Quarantine
+//NOTE: audit trail of the PF quarantine (apply/remove): one row per pfctl/curl step; ReturnCode != 0 = step failed (policy is then rolled back); Timestamp = Time of the step
+.create table MacOSRemediationQuarantine (
+    Timestamp: datetime,
+    Hostname: string,
+    Result: string,
+    ReturnCode: int,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSRemediationQuarantine() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Remediation.Quarantine"
+    | extend
+        Result = tostring(RawData.Result),
+        ReturnCode = toint(RawData.ReturnCode),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Result,
+        ReturnCode,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSRemediationQuarantine policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,37 @@
+//ARTIFACT: Windows.Remediation.Sinkhole
+//NOTE: rows = resulting hosts file after sinkholing/restore (Windows.System.HostsFile rows); entries added by the artifact carry the CommentPrefix ('Velociraptor sinkhole: ...') in Comment; MappedHostname = the result field Hostname; Timestamp = collection time (no event time in output)
+.create table WindowsRemediationSinkhole (
+    Timestamp: datetime,
+    Hostname: string,
+    Resolution: string,
+    MappedHostname: string,
+    Comment: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationSinkhole() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Sinkhole"
+    | extend
+        Resolution = tostring(RawData.Resolution),
+        MappedHostname = iff(gettype(RawData.Hostname) == "array", strcat_array(RawData.Hostname, " "), tostring(RawData.Hostname)),
+        Comment = tostring(RawData.Comment)
+    | project
+        Timestamp,
+        Hostname,
+        Resolution,
+        MappedHostname,
+        Comment,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationSinkhole policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationSinkhole()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

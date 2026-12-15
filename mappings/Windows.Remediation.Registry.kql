@@ -1,0 +1,47 @@
+//ARTIFACT: Windows.Remediation.Registry
+//NOTE: audit trail of registry key/value deletion; Deleted = reg_rm_key()/reg_rm_value() result ('false' on dry run); Timestamp = key LastWrite before deletion
+.create table WindowsRemediationRegistry (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Name: string,
+    Type: string,
+    Value: string,
+    Deleted: string,
+    Modified: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationRegistry() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Registry"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Type = tostring(RawData.Type),
+        Value = tostring(RawData.Value),
+        Deleted = tostring(RawData.Deleted),
+        Modified = todatetime(RawData.Modified)
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Name,
+        Type,
+        Value,
+        Deleted,
+        Modified,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationRegistry policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

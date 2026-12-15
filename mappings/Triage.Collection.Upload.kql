@@ -1,0 +1,49 @@
+//ARTIFACT: Triage.Collection.Upload
+//NOTE: one row per uploaded file (helper used by triage artifacts); Modifed (sic, upstream spelling) = file Mtime = Timestamp
+.create table TriageCollectionUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Type: string,
+    Size: long,
+    Modifed: datetime,
+    ZipPath: string,
+    SHA256: string,
+    Md5: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteTriageCollectionUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Triage.Collection.Upload"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Type = tostring(RawData["Type"]),
+        Size = tolong(RawData.Size),
+        Modifed = todatetime(RawData.Modifed),
+        ZipPath = tostring(RawData.ZipPath),
+        SHA256 = tostring(RawData.SHA256),
+        Md5 = tostring(RawData.Md5)
+    | extend Timestamp = coalesce(Modifed, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Type,
+        Size,
+        Modifed,
+        ZipPath,
+        SHA256,
+        Md5,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table TriageCollectionUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteTriageCollectionUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

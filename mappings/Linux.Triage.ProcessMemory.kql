@@ -1,0 +1,57 @@
+//ARTIFACT: Linux.Triage.ProcessMemory
+//NOTE: one row: process + uploaded memory dump (CrashDump, process accessor). Timestamp = collection time (no event time in output)
+.create table LinuxTriageProcessMemory (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    CommandLine: string,
+    CrashDumpPath: string,
+    CrashDumpSize: long,
+    CrashDumpSha256: string,
+    CrashDumpMd5: string,
+    CrashDumpStoredName: string,
+    CrashDumpAccessor: string,
+    CrashDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageProcessMemory() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Triage.ProcessMemory"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        CrashDumpPath = tostring(RawData.CrashDump.Path),
+        CrashDumpSize = tolong(RawData.CrashDump.Size),
+        CrashDumpSha256 = tostring(RawData.CrashDump.sha256),
+        CrashDumpMd5 = tostring(RawData.CrashDump.md5),
+        CrashDumpStoredName = tostring(RawData.CrashDump.StoredName),
+        CrashDumpAccessor = tostring(RawData.CrashDump.Accessor),
+        CrashDump = RawData.CrashDump
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        CommandLine,
+        CrashDumpPath,
+        CrashDumpSize,
+        CrashDumpSha256,
+        CrashDumpMd5,
+        CrashDumpStoredName,
+        CrashDumpAccessor,
+        CrashDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageProcessMemory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageProcessMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

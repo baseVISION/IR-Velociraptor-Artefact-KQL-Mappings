@@ -1,0 +1,1 @@
+{"_artifact": "MacOS.Remediation.Quarantine", "_source": "synthetic from artifact definition 2026-12-15", "row": {"Time": "2026-12-01T10:00:00Z", "ReturnCode": 0, "Result": "com.apple/velociraptor.quarantine anchor loaded."}}

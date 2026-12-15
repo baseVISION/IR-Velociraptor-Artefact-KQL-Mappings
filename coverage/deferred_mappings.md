@@ -10,7 +10,9 @@ Mapping these would need guessing. The last column says what is needed to map th
 |---|---|---|
 | Generic.Detection.LunasecLog4shell | output rows are the raw JSON records of the external lunasec log4shell scanner (SELECT * FROM record), schema not visible in the artifact and tool not inspectable offline | one real collection (or the log4shell --json output format of the pinned tool version) to get the field names |
 | Linux.Events.SSHLogin | broken upstream (verified with velo774): Event.IP does not match grok key "ip" so SourceIP is always null; timestamp(string="Dec  1 10:00:00") yields year 0000; grok fails entirely on ISO-timestamp auth.log (Ubuntu 24.04+, Debian 12+) so no rows there | decision: map anyway (Time unusable -> collection time, SourceIP always empty; schema Time, User, Method, SourceIP, Pid) or rely on the existing fixed Linux.Syslog.SSHLogin / LinuxDetections |
+| Linux.OSQuery.Generic | rows are the osquery result columns of the user-supplied Query (parse_json_array of Stdout), schema varies per query and the Query text is not in the row | decide on a generic table (Result=RawData, Query from flow request via server-side join) or per-query mappings for the queries actually used |
 | MacOS.Forensics.KnockKnock | 20 sources (one duplicated: "Library Inserts") whose rows are the per-item JSON of the external KnockKnock 2.5.0 binary (-whosthere); item field names are not visible in the artifact and would have to be guessed; sources 2-20 reference LET results defined only in source 1, so they likely return nothing upstream | A real KnockKnock -whosthere JSON sample (macOS host) to learn item fields (e.g. name/path/plist/hashes/signature), then one shared table with a Category column and ExtraFields; confirm whether sources 2-20 emit rows at all |
+| MacOS.OSQuery.Generic | row columns = columns of the user-supplied osquery SQL (parse_json_array of osquery stdout); the Query text is not in the rows, so a table would only duplicate RawData | fixed query per hunt (wrapper artifact or known Query) to map typed columns, or a decision that a generic Result=RawData table is wanted (same for Linux/MacOS.OSQuery.Generic) |
 | MacOS.UnifiedLogParser | output = SELECT * FROM parse_csv(output.csv) of the external mandiant unifiedlog_parser v1.0.0 binary; column names not visible in the artifact | run the tool once (or read its CSV writer source) to get the exact CSV header, then map with event time as Timestamp |
 | Windows.ActiveDirectory.SharpHound | external tool output: rows are raw SharpHound JSON files (Name, meta, data[] with all AD objects of one type per row), schema owned by SharpHound version; very large dynamic rows | decision whether to map only Name/meta.type/meta.count/meta.version + data as dynamic, or a split per object type; a real SharpHound collection to verify field names and row sizes |
 | Windows.Applications.DefenderDHParser | output = one dynamic Detection object (JSON written by the external dhparser.exe v1.0) plus a Hostname column; schema of the JSON depends on the tool | sample JSON from dhparser v1.0 (or its source) to map threat name/path/user/time; Hostname result column must be renamed (clashes) |
@@ -23,6 +25,7 @@ Mapping these would need guessing. The last column says what is needed to map th
 | Windows.Forensics.UserAccessLogs | 6 parse_ese sources (SYSTEM_IDENTITY, CHAINED_DATABASES, ROLE_IDS, CLIENTS with Day* dict, VIRTUALMACHINES, DNS): ESE column names not visible in the artifact; VIRTUALMACHINES and DNS reference ContentDatabases which is only defined in the Clients source (likely emit nothing upstream) | sample collection from a Windows Server 2012+ host (SUM databases) to confirm column names/types |
 | Windows.Forensics.WindowsNotepadParser | 5 sources, all SELECT * over CSVs from the external WindowsNotepadParser-Minimal.exe; columns unknown; upstream bug: FileTabs source parses NoFileTabs.csv (FileTabs.csv never read) | sample CSVs of the tool (FileTabs/NoFileTabs/StateTabs/WindowStateTabs/UnsavedBufferChunks) from a real run |
 | Windows.Nirsoft.LastActivityView | source Upload = SELECT * over NirSoft LastActivityView /scomma CSV; /scomma writes no header line by default, so parse_csv probably takes the first data row as column names (likely broken upstream) | one real collection to see the actual column names (expected Action Time, Description, Filename, Full Path, More Information, File Extension, Data Source if a header is written) |
+| Windows.OSQuery.Generic | row columns = columns of the user-supplied osquery SQL (parse_json_array of osquery stdout); the Query text is not in the rows, so a table would only duplicate RawData | fixed query per hunt (wrapper artifact or known Query) to map typed columns, or a decision that a generic Result=RawData table is wanted (same for Linux/MacOS.OSQuery.Generic) |
 
 ## Out of scope
 
@@ -38,54 +41,32 @@ These artifacts emit no rows worth analysing in ADX (collection, upload, remedia
 | Admin.Client.Upgrade.RedHat | built-in 0.77.4 | client administration / server-internal helper, no analysable rows |
 | Admin.Client.Upgrade.Windows | built-in 0.77.4 | client administration / server-internal helper, no analysable rows |
 | Azure.Monitor.Upload | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
-| CyberTriage.Collector | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
 | Demo.Plugins.Fifo | built-in 0.77.4 | client administration / server-internal helper, no analysable rows |
 | Demo.Plugins.GUI | built-in 0.77.4 | client administration / server-internal helper, no analysable rows |
 | DetectRaptor.Server.ManageContent | DetectRaptor | server_event artifact (runs on the server, not on clients) |
 | DetectRaptor.Server.StartHunts | DetectRaptor | server artifact (runs on the server, not on clients) |
-| Docker.Image.Export | artifact exchange | exports a container image as upload only |
 | Elastic.Events.Upload | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
 | Elastic.Flows.Upload | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
 | Exchange.Label.User | artifact exchange | server_event artifact (runs on the server, not on clients) |
 | Exchange.Windows.EventLogs.Hayabusa.Takajo | artifact exchange | server artifact (runs on the server, not on clients) |
-| Generic.Client.CleanupTemp | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Generic.Client.LocalLogsRetrieve | built-in 0.77.4 | pure upload of the encrypted local log file (only an Upload column, decrypted server-side in a notebook) |
-| Generic.Client.Profile | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Generic.Client.Rekey | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Generic.Client.Trace | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Generic.Collection.UAC | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
+| Generic.Client.Profile | built-in 0.77.4 | all sources emit Go runtime profiling data of the Velociraptor client itself (goroutine stacks, heap allocations, pprof files, client metrics, its own query log); no host evidence |
+| Generic.Client.Trace | built-in 0.77.4 | only emits TraceFile = Go runtime trace() files of the Velociraptor client on a clock; client debugging, no host evidence |
 | Generic.Detection.Yara.SSH | artifact exchange | server artifact (runs on the server, not on clients) |
-| Generic.Forensic.Carving.URLs | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
 | Generic.Forensic.HashLookup | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
 | Generic.Forensic.LocalHashes.Init | built-in 0.77.4 | helper that creates the client hash database and returns only its path (OSPath of hashdb.sqlite); no analysable rows |
-| Generic.Forensics.CyLR | artifact exchange | collection tool, uploads a zip only |
-| Generic.Utils.Crypto | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
+| Generic.Utils.Crypto | built-in 0.77.4 | library artifact (export HMAC functions); its only source is a sample query emitting the constant HMAC of 'Secret'/'My Message', no host data |
 | Generic.Utils.DeadDiskRemapping | built-in 0.77.4 | server artifact (runs on the server, not on clients) |
-| Generic.Utils.FetchBinary | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
 | Generic.Utils.SendEmail | built-in 0.77.4 | server artifact (runs on the server, not on clients) |
 | IPCheck.Virustotal | artifact exchange | server artifact (runs on the server, not on clients) |
 | IRIS.Sync.Asset | artifact exchange | server artifact (runs on the server, not on clients) |
 | IRIS.Timeline.Add | artifact exchange | server artifact (runs on the server, not on clients) |
 | Label.DomainController | artifact exchange | server_event artifact (runs on the server, not on clients) |
-| Linux.Applications.Chrome.Extensions.Upload | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Linux.Carving.SSHLogs | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Linux.Network.PacketCapture | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Linux.OSQuery.Generic | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Linux.Remediation.Quarantine | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Linux.Remediation.Quarantine.IPTables | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
 | Linux.Sigma.Base.CaptureTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Linux.Sigma.Base.ReplayTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Linux.Sigma.EBPFBase.CaptureTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Linux.Sigma.EBPFBase.ReplayTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
-| Linux.Triage.ProcessMemory | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Linux.Triage.UAC | Triage | triage collection: uploads files for offline processing, rows only describe the uploads |
-| Linux.Utils.InstallDeb | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
 | LogScale.Events.Clients | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
 | LogScale.Flows.Upload | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
-| MacOS.Collection.Aftermath | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| MacOS.Network.PacketCapture | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| MacOS.OSQuery.Generic | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| MacOS.Remediation.Quarantine | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
 | MacOS.Sigma.BaseVQL.CaptureTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | MacOS.Sigma.BaseVQL.ReplayTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Notebooks.Admin.Flows | artifact exchange | notebook artifact (runs on the server, not on clients) |
@@ -240,47 +221,14 @@ These artifacts emit no rows worth analysing in ADX (collection, upload, remedia
 | System.Hunt.Creation | built-in 0.77.4 | server_event artifact (runs on the server, not on clients) |
 | System.Upload.Completion | built-in 0.77.4 | client administration / server-internal helper, no analysable rows |
 | System.VFS.Export | built-in 0.77.4 | server artifact (runs on the server, not on clients) |
-| Triage.Collection.Upload | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Triage.Collection.UploadTable | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Carving.BRc4 | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Carving.BumbleBee | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Carving.CobaltStrike | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Carving.Qakbot | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Carving.SquirrelWaffle | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Carving.SystemBC | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Carving.USN | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
 | Windows.Collectors.Remapping | built-in 0.77.4 | server artifact (runs on the server, not on clients) |
 | Windows.Events.TrackProcesses | built-in 0.77.4 | process-tracker enabler; final SELECT only emits update_type='stats' (never produced by process_tracker_updates() in current source) or, with AlsoForwardUpdates, internal tracker sync/start/exit state rows (sync row = whole process table) - no analysable rows by default; use Sysmon/SysmonLogForward instead |
 | Windows.Events.TrackProcesses.UseExistingSysmonOnly | artifact exchange | process-tracker enabler, never emits rows |
 | Windows.Events.TrackProcessesBasic | built-in 0.77.4 | polled pslist process-tracker enabler; only emits update_type='stats', which process_tracker_updates() never produces -> no rows |
 | Windows.Events.TrackProcessesETW | built-in 0.77.4 | ETW process-tracker enabler; same as TrackProcesses (no rows by default, optional AlsoForwardUpdates = internal tracker state) |
 | Windows.KapeFiles.Extract | built-in 0.77.4 | server artifact (runs on the server, not on clients) |
-| Windows.KapeFiles.Remapping | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.KapeFiles.Targets | Triage | triage collection: uploads files for offline processing, rows only describe the uploads |
-| Windows.Kerberos.GoldenTicketTriage | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Memory.Acquisition | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Memory.DotnetDumper | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Memory.HollowsHunter | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Memory.InjectedThreadEx | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Memory.Intezer | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Memory.Mem2Disk | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Memory.PEDump | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Memory.ProcessDump | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Memory.ProcessInfo | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.NTFS.Recover | built-in 0.77.4 | pure upload of data streams for one MFT id (rows only describe the uploaded attributes) |
-| Windows.Network.PacketCapture | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.OSQuery.Generic | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Persistence.Debug | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Persistence.PowershellProfile | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Registry.NTUser.Upload | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Remediation.Glob | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Remediation.PrintSpooler | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Remediation.Process | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Remediation.Quarantine | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
+| Windows.KapeFiles.Remapping | built-in 0.77.4 | notebook helper: final SELECT emits a single column Remapping = return value of remap(config=GetRemapping(FlowId, ClientId)) built from server filestore paths; no host data, nothing a responder queries |
 | Windows.Remediation.QuarantineMonitor | built-in 0.77.4 | remediation (re-applies IPsec quarantine policy every ReloadPeriod; rows are just Windows.Remediation.Quarantine status output) |
-| Windows.Remediation.Registry | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Remediation.ScheduledTasks | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Remediation.Sinkhole | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
 | Windows.Sigma.Base.CaptureTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Windows.Sigma.Base.ReplayTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Windows.Sigma.BaseEvents.CaptureTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
@@ -288,10 +236,3 @@ These artifacts emit no rows worth analysing in ADX (collection, upload, remedia
 | Windows.Sigma.ETWBase.ReplayTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Windows.Sigma.Events.ReplayTestSet | Sigma | Sigma rule development helper (captures/replays test events) |
 | Windows.Sysinternals.SysmonInstall | built-in 0.77.4 | installer/remediation (fetches and installs Sysmon via execve, rows are only raw execve Stdout/Stderr) |
-| Windows.Triage.HighValueMemory | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Triage.SDS | built-in 0.77.4 | emits no analysable rows (collection/upload/remediation/acquisition/utility) |
-| Windows.Triage.ScreenConnect | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Triage.Sysmon | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Vhdx.Sys.Users | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Vhdx.VirtualClientRemover | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |
-| Windows.Vhdx.VirtualClientRunner | artifact exchange | emits no analysable rows (collection/upload/remediation/acquisition) |

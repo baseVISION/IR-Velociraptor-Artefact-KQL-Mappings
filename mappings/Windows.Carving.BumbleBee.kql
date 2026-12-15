@@ -1,0 +1,40 @@
+//ARTIFACT: Windows.Carving.BumbleBee
+//NOTE: one row per extracted C2 IP; upstream (exchange) reads Strings.Data from proc_yara, which emits String (singular) since 0.7.x, so the current definition returns no rows until fixed; TargetFileGlob is not implemented
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsCarvingBumbleBee (
+    Timestamp: datetime,
+    Hostname: string,
+    BumbleBeeC2: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingBumbleBee() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.BumbleBee"
+    | extend
+        BumbleBeeC2 = tostring(RawData.BumbleBeeC2),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine)
+    | project
+        Timestamp,
+        Hostname,
+        BumbleBeeC2,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingBumbleBee policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingBumbleBee()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

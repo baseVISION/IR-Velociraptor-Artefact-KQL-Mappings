@@ -1,0 +1,58 @@
+//ARTIFACT: Windows.Network.PacketCapture
+//NOTE: mixed rows: StartTrace=Y -> one row EtlFile (path of the running netsh trace); StartTrace=N -> execve rows of 'netsh trace stop' and etl2pcapng (ReturnCode/Stdout/Stderr) + Upload rows (.pcapng and .etl); Timestamp = collection time (no event time in output)
+.create table WindowsNetworkPacketCapture (
+    Timestamp: datetime,
+    Hostname: string,
+    EtlFile: string,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNetworkPacketCapture() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Network.PacketCapture"
+    | extend
+        EtlFile = tostring(RawData.etl_file),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        EtlFile,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNetworkPacketCapture policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

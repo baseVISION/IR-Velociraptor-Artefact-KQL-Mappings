@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Carving.SSHLogs", "_source": "synthetic from artifact definition 2026-12-15", "row": {"Offset": 123456789, "Time": "2026-12-01T10:00:00Z", "IP": "203.0.113.5", "logsource": "linuxtest01", "Result": "Failed", "Method": "password", "AttemptedUser": "alice"}}

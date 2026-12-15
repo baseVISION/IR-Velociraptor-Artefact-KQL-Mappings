@@ -1,0 +1,171 @@
+//ARTIFACT: Windows.Kerberos.GoldenTicketTriage/CacheTickets
+//NOTE: klist ticket cache; StartTime/EndTime/RenewTime are locale strings from klist ('... (local)'), kept as text; upstream (exchange) bug: parse_json() rejects the JSON array PowerShell emits for >1 ticket and the query reads an undefined 'row' symbol, so the current definition returns no or empty rows until fixed
+//NOTE: Timestamp = collection time (no parseable event time in output)
+.create table WindowsKerberosGoldenTicketTriageCacheTickets (
+    Timestamp: datetime,
+    Hostname: string,
+    Suspicious: bool,
+    Client: string,
+    Server: string,
+    TicketType: string,
+    LogonIdHex: string,
+    EncType: string,
+    StartTime: string,
+    EndTime: string,
+    RenewTime: string,
+    KdcCalled: string,
+    Lifetime: string,
+    LifetimeYears: int,
+    LifetimeDays: int,
+    LifetimeHours: long,
+    Flag_LongLifetime: bool,
+    Flag_EmptyKdcCalled: bool,
+    TicketFlags: string,
+    TicketIndex: int,
+    Source: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsKerberosGoldenTicketTriageCacheTickets() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Kerberos.GoldenTicketTriage/CacheTickets"
+    | extend
+        Suspicious = tobool(RawData.Suspicious),
+        Client = tostring(RawData.Client),
+        Server = tostring(RawData.Server),
+        TicketType = tostring(RawData.TicketType),
+        LogonIdHex = tostring(RawData.LogonIdHex),
+        EncType = tostring(RawData.EncType),
+        StartTime = tostring(RawData.StartTime),
+        EndTime = tostring(RawData.EndTime),
+        RenewTime = tostring(RawData.RenewTime),
+        KdcCalled = tostring(RawData.KdcCalled),
+        Lifetime = tostring(RawData.Lifetime),
+        LifetimeYears = toint(RawData.LifetimeYears),
+        LifetimeDays = toint(RawData.LifetimeDays),
+        LifetimeHours = tolong(RawData.LifetimeHours),
+        Flag_LongLifetime = tobool(RawData.Flag_LongLifetime),
+        Flag_EmptyKdcCalled = tobool(RawData.Flag_EmptyKdcCalled),
+        TicketFlags = tostring(RawData.TicketFlags),
+        TicketIndex = toint(RawData.TicketIndex),
+        Source = tostring(RawData.Source)
+    | project
+        Timestamp,
+        Hostname,
+        Suspicious,
+        Client,
+        Server,
+        TicketType,
+        LogonIdHex,
+        EncType,
+        StartTime,
+        EndTime,
+        RenewTime,
+        KdcCalled,
+        Lifetime,
+        LifetimeYears,
+        LifetimeDays,
+        LifetimeHours,
+        Flag_LongLifetime,
+        Flag_EmptyKdcCalled,
+        TicketFlags,
+        TicketIndex,
+        Source,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsKerberosGoldenTicketTriageCacheTickets policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsKerberosGoldenTicketTriageCacheTickets()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Kerberos.GoldenTicketTriage/SessionTickets
+//NOTE: same columns as CacheTickets (klist -li per interactive logon session)
+//NOTE: Timestamp = collection time (no parseable event time in output)
+.create table WindowsKerberosGoldenTicketTriageSessionTickets (
+    Timestamp: datetime,
+    Hostname: string,
+    Suspicious: bool,
+    Client: string,
+    Server: string,
+    TicketType: string,
+    LogonIdHex: string,
+    EncType: string,
+    StartTime: string,
+    EndTime: string,
+    RenewTime: string,
+    KdcCalled: string,
+    Lifetime: string,
+    LifetimeYears: int,
+    LifetimeDays: int,
+    LifetimeHours: long,
+    Flag_LongLifetime: bool,
+    Flag_EmptyKdcCalled: bool,
+    TicketFlags: string,
+    TicketIndex: int,
+    Source: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsKerberosGoldenTicketTriageSessionTickets() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Kerberos.GoldenTicketTriage/SessionTickets"
+    | extend
+        Suspicious = tobool(RawData.Suspicious),
+        Client = tostring(RawData.Client),
+        Server = tostring(RawData.Server),
+        TicketType = tostring(RawData.TicketType),
+        LogonIdHex = tostring(RawData.LogonIdHex),
+        EncType = tostring(RawData.EncType),
+        StartTime = tostring(RawData.StartTime),
+        EndTime = tostring(RawData.EndTime),
+        RenewTime = tostring(RawData.RenewTime),
+        KdcCalled = tostring(RawData.KdcCalled),
+        Lifetime = tostring(RawData.Lifetime),
+        LifetimeYears = toint(RawData.LifetimeYears),
+        LifetimeDays = toint(RawData.LifetimeDays),
+        LifetimeHours = tolong(RawData.LifetimeHours),
+        Flag_LongLifetime = tobool(RawData.Flag_LongLifetime),
+        Flag_EmptyKdcCalled = tobool(RawData.Flag_EmptyKdcCalled),
+        TicketFlags = tostring(RawData.TicketFlags),
+        TicketIndex = toint(RawData.TicketIndex),
+        Source = tostring(RawData.Source)
+    | project
+        Timestamp,
+        Hostname,
+        Suspicious,
+        Client,
+        Server,
+        TicketType,
+        LogonIdHex,
+        EncType,
+        StartTime,
+        EndTime,
+        RenewTime,
+        KdcCalled,
+        Lifetime,
+        LifetimeYears,
+        LifetimeDays,
+        LifetimeHours,
+        Flag_LongLifetime,
+        Flag_EmptyKdcCalled,
+        TicketFlags,
+        TicketIndex,
+        Source,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsKerberosGoldenTicketTriageSessionTickets policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsKerberosGoldenTicketTriageSessionTickets()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,39 @@
+//ARTIFACT: Generic.Client.CleanupTemp
+//NOTE: files in the client temp dir older than AgeSeconds; Removed = rm() result, empty unless ReadllyDoIt (sic) was set - audit trail of what the responder deleted. Mtime kept as column. Timestamp = collection time (no event time in output)
+.create table GenericClientCleanupTemp (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Removed: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientCleanupTemp() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.CleanupTemp"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Removed = tobool(RawData.Removed)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        Mtime,
+        Removed,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientCleanupTemp policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientCleanupTemp()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

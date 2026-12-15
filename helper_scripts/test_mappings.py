@@ -22,6 +22,7 @@ Exit code 0 = all tests passed, 1 = at least one failure.
 Examples:
   python3 helper_scripts/test_mappings.py --cluster https://<lab>.kusto.windows.net --database velo all --drop --yes
   python3 helper_scripts/test_mappings.py --cluster ... --database velo fixtures
+  python3 helper_scripts/test_mappings.py fixtures --only '^Linux\\.'   (cluster/database from .adx-lab.json)
   python3 helper_scripts/test_mappings.py --cluster ... --database velo check --json report.json
 """
 import argparse
@@ -35,6 +36,9 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lab_config  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPPINGS_FILE = os.path.join(REPO, "all_mappings.kql")
@@ -377,8 +381,7 @@ def cmd_fixtures(k, args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--cluster", required=True)
-    p.add_argument("--database", required=True)
+    lab_config.add_arguments(p)
     p.add_argument("command", choices=["deploy", "backfill", "check", "fixtures", "all"])
     p.add_argument("--drop", action="store_true", help="deploy: drop all mapped tables first")
     p.add_argument("--yes", action="store_true", help="confirm --drop")

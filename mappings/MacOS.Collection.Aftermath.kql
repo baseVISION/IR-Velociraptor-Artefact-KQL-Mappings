@@ -1,0 +1,48 @@
+//ARTIFACT: MacOS.Collection.Aftermath
+//NOTE: one row with the uploaded Aftermath archive (raw or --analyze zip); empty Upload = Aftermath failed / archive path not found in its stdout. Timestamp = collection time (no event time in output)
+.create table MacOSCollectionAftermath (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSCollectionAftermath() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Collection.Aftermath"
+    | extend
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSCollectionAftermath policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSCollectionAftermath()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

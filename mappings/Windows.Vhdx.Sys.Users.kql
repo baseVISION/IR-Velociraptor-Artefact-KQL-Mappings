@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.Vhdx.Sys.Users
+//NOTE: Windows.Sys.Users replacement; on clients with the remap label rows come from C:/Users/*/NTUSER.DAT (Name/Uid/UUID = profile folder, no Data/ProfileLoadTime), else ProfileList (Uid = RID); Timestamp = ProfileList key / NTUSER.DAT Mtime
+.create table WindowsVhdxSysUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    UUID: string,
+    Directory: string,
+    Uid: string,
+    Gid: string,
+    Description: string,
+    Mtime: datetime,
+    HomedirMtime: datetime,
+    ProfileLoadTime: datetime,
+    ProfileUnloadTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsVhdxSysUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Vhdx.Sys.Users"
+    | extend
+        Name = tostring(RawData.Name),
+        UUID = tostring(RawData.UUID),
+        Directory = tostring(RawData.Directory),
+        Uid = tostring(RawData.Uid),
+        Gid = tostring(RawData.Gid),
+        Description = tostring(RawData.Description),
+        Mtime = todatetime(RawData.Mtime),
+        HomedirMtime = todatetime(RawData.HomedirMtime),
+        ProfileLoadTime = todatetime(RawData.Data.ProfileLoadTime),
+        ProfileUnloadTime = todatetime(RawData.Data.ProfileUnloadTime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        UUID,
+        Directory,
+        Uid,
+        Gid,
+        Description,
+        Mtime,
+        HomedirMtime,
+        ProfileLoadTime,
+        ProfileUnloadTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsVhdxSysUsers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Remediation.Sinkhole", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Resolution": "127.0.0.1", "Hostname": "c2.example.org", "Comment": "Velociraptor sinkhole: vrtest C2 domain"}}

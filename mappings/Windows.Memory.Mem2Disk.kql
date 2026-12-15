@@ -1,0 +1,58 @@
+//ARTIFACT: Windows.Memory.Mem2Disk
+//NOTE: one row per module whose .text section in memory differs from disk (hooks/patches); Differences = list of RVA/Func/MemoryValue/DiskValue; UploadMem/UploadDisk only with UploadFindings; MemAddress/DiskAddress/SegmentSize are hex strings
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryMem2Disk (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Name: string,
+    Path: string,
+    Differences: dynamic,
+    ASLR: long,
+    MemAddress: string,
+    DiskAddress: string,
+    SegmentSize: string,
+    UploadMem: dynamic,
+    UploadDisk: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryMem2Disk() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.Mem2Disk"
+    | extend
+        Pid = tolong(RawData.Pid),
+        Name = tostring(RawData.Name),
+        Path = tostring(RawData.Path),
+        Differences = RawData.Differences,
+        ASLR = tolong(RawData.ASLR),
+        MemAddress = tostring(RawData.MemAddress),
+        DiskAddress = tostring(RawData.DiskAddress),
+        SegmentSize = tostring(RawData.SegmentSize),
+        UploadMem = RawData.UploadMem,
+        UploadDisk = RawData.UploadDisk
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Name,
+        Path,
+        Differences,
+        ASLR,
+        MemAddress,
+        DiskAddress,
+        SegmentSize,
+        UploadMem,
+        UploadDisk,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryMem2Disk policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryMem2Disk()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

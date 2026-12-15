@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Remediation.Process", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"ProcessName": "malware.exe", "Exe": "C:\\Users\\alice\\AppData\\Local\\Temp\\malware.exe", "CommandLine": "\"C:\\Users\\alice\\AppData\\Local\\Temp\\malware.exe\" --c2 203.0.113.10", "Pid": 4242, "Killed": false}}

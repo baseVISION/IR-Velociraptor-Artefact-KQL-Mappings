@@ -42,6 +42,21 @@ SECRET_OK = re.compile(r"(?i)(lastset|last_set|age$|required|expire|changed|coun
 SECRET_ALLOW_FILES = {"Windows.Forensics.SAM.kql"}
 ASSIGN = re.compile(r"(?<![=!<>\w.\"'])(\w+)\s*=(?!=|~)")
 RAWKEY = re.compile(r"RawData(?:\.(\w+)|\.?\[\s*[\"']([^\"']+)[\"']\s*\])")
+# full accessor chain: RawData.a.b, RawData["a"]["b"], RawData.["a"].b (array indexes end the chain)
+RAWPATH = re.compile(r"RawData((?:\.\w+|\.?\[\s*[\"'][^\"']+[\"']\s*\])+)")
+PATHPART = re.compile(r"\.?\[\s*[\"']([^\"']+)[\"']\s*\]|\.(\w+)")
+
+
+def lookup(row, path):
+    """Value at a key path; None when a step is missing. A list stops the walk (value present)."""
+    cur = row
+    for k in path:
+        if isinstance(cur, list):
+            return cur
+        if not isinstance(cur, dict):
+            return None
+        cur = cur.get(k)
+    return cur
 
 
 def parse_mapping(text):
@@ -72,9 +87,9 @@ def column_refs(body):
     for i, m in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(body)
         seg = body[m.end():end]
-        keys = {a or b for a, b in RAWKEY.findall(seg)}
-        if keys:
-            out.append((m.group(1), keys))
+        paths = {tuple(a or b for a, b in PATHPART.findall(chain)) for chain in RAWPATH.findall(seg)}
+        if paths:
+            out.append((m.group(1), paths))
     return out
 
 
@@ -166,9 +181,10 @@ def check(mapping_dir, fixture_dir, only, legacy_tables=frozenset(), known=None,
                         continue
                     if known and not split_known([artifact], [col], known)[0]:
                         continue
-                    if not any(row.get(k) not in (None, "") for k in keys):
+                    if not any(lookup(row, p) not in (None, "") for p in keys):
+                        shown = " or ".join(".".join(p) for p in sorted(keys))
                         errors.append(f"{where}: {artifact} ({mfile}) column {col} reads "
-                                      f"{'/'.join(sorted(keys))}, missing in row and not in _allow_empty")
+                                      f"{shown}, missing in row and not in _allow_empty")
     return errors
 
 

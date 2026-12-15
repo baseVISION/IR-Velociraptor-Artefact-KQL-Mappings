@@ -1,0 +1,43 @@
+//ARTIFACT: Windows.Remediation.Process
+//NOTE: audit trail of killed processes; Killed = pskill() return value when ReallyDoIt (usually empty on success), 'false' on dry run; Timestamp = collection time (no event time in output)
+.create table WindowsRemediationProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    Exe: string,
+    CommandLine: string,
+    Killed: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Process"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        Killed = tostring(RawData.Killed)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        Exe,
+        CommandLine,
+        Killed,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

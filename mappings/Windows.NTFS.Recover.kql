@@ -1,0 +1,61 @@
+//ARTIFACT: Windows.NTFS.Recover/Upload
+//NOTE: one row per NTFS attribute (stream) of the requested MFT entry, uploaded via the mft accessor; Name = stream name (empty for the unnamed $DATA stream); UploadPath = original OSPath + Inode; Timestamp = collection time (no event time in output)
+.create table WindowsNTFSRecoverUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    Inode: string,
+    Type: string,
+    TypeId: int,
+    Id: long,
+    Name: string,
+    Size: long,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    IndexUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNTFSRecoverUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.NTFS.Recover/Upload"
+    | extend
+        Inode = tostring(RawData.Inode),
+        Type = tostring(RawData.Type),
+        TypeId = toint(RawData.TypeId),
+        Id = tolong(RawData.Id),
+        Name = tostring(RawData.Name),
+        Size = tolong(RawData.Size),
+        UploadPath = tostring(RawData.IndexUpload.Path),
+        UploadSize = tolong(RawData.IndexUpload.Size),
+        SHA256 = tostring(RawData.IndexUpload.sha256),
+        MD5 = tostring(RawData.IndexUpload.md5),
+        IndexUpload = RawData.IndexUpload
+    | project
+        Timestamp,
+        Hostname,
+        Inode,
+        Type,
+        TypeId,
+        Id,
+        Name,
+        Size,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        IndexUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNTFSRecoverUpload policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSRecoverUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

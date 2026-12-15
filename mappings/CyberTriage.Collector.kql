@@ -1,0 +1,82 @@
+//ARTIFACT: CyberTriage.Collector/Run Deployer Script
+//NOTE: execve() row of the PowerShell deployer script (downloads + runs the Cyber Triage collector); audit trail of the collection, ReturnCode != 0 = failed. Timestamp = collection time (no event time in output)
+.create table CyberTriageCollectorRunDeployerScript (
+    Timestamp: datetime,
+    Hostname: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteCyberTriageCollectorRunDeployerScript() {
+    RawVelociraptorEvents
+    | where Artifact == "CyberTriage.Collector/Run Deployer Script"
+    | extend
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table CyberTriageCollectorRunDeployerScript policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCyberTriageCollectorRunDeployerScript()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: CyberTriage.Collector/Get Collector File Metadata and Upload
+//NOTE: one row per collector output file uploaded to the server; CopiedOnTimestamp = now() (epoch seconds, upload time); the artifact emits no file times. Timestamp = collection time (no event time in output)
+.create table CyberTriageCollectorGetCollectorFileMetadataandUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    DestinationFile: string,
+    FileSize: long,
+    SourceFileSha256: string,
+    CopiedOnTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteCyberTriageCollectorGetCollectorFileMetadataandUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "CyberTriage.Collector/Get Collector File Metadata and Upload"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        DestinationFile = tostring(RawData.DestinationFile),
+        FileSize = tolong(RawData.FileSize),
+        SourceFileSha256 = tostring(RawData.SourceFileSha256),
+        CopiedOnTimestamp = unixtime_seconds_todatetime(tolong(RawData.CopiedOnTimestamp))
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        DestinationFile,
+        FileSize,
+        SourceFileSha256,
+        CopiedOnTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table CyberTriageCollectorGetCollectorFileMetadataandUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCyberTriageCollectorGetCollectorFileMetadataandUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

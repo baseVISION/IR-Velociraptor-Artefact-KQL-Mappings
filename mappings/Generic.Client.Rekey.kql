@@ -1,0 +1,30 @@
+//ARTIFACT: Generic.Client.Rekey
+//NOTE: rekey() returns the NEW client id (column "rekey(wait=Wait)", not aliased upstream); the row is stored under the OLD ClientId, so this table links old -> new id of cloned clients; empty = rekey failed. Timestamp = collection time (no event time in output)
+.create table GenericClientRekey (
+    Timestamp: datetime,
+    Hostname: string,
+    NewClientId: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientRekey() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.Rekey"
+    | extend
+        NewClientId = tostring(RawData["rekey(wait=Wait)"])
+    | project
+        Timestamp,
+        Hostname,
+        NewClientId,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientRekey policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientRekey()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

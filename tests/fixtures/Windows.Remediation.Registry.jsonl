@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Remediation.Registry", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Value"], "row": {"OSPath": "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\vrtestsvc", "Name": "vrtestsvc", "Type": "key", "Value": null, "Modified": "2026-12-01T10:00:00Z", "Deleted": true}}

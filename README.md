@@ -21,6 +21,8 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `BaseVISION.Linux.Sys.RpmPackages`
 - `Custom.MacOS.Detection.DylibHijacking/dylib loads` (⚠️ not yet validated against real sample data)
 - `Custom.MacOS.Detection.DylibHijacking/library validation` (⚠️ not yet validated against real sample data)
+- `CyberTriage.Collector/Get Collector File Metadata and Upload` (⚠️ not yet validated against real sample data)
+- `CyberTriage.Collector/Run Deployer Script` (⚠️ not yet validated against real sample data)
 - `Detection.Application.CursedChrome` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Generic.Detection.BrowserExtensions` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Generic.Detection.YaraFile` (⚠️ not yet validated against real sample data)
@@ -53,6 +55,7 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `DetectRaptor.Windows.Detection.ZoneIdentifier` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Registry.NetworkProvider` (⚠️ not yet validated against real sample data)
 - `DetectRaptor.Windows.Registry.NetworkProvider/ProviderOrder` (⚠️ not yet validated against real sample data)
+- `Docker.Image.Export` (⚠️ not yet validated against real sample data)
 - `Elastic.EventLogs.Sysmon` (⚠️ not yet validated against real sample data)
 - `Exchange.Linux.Kunai` (⚠️ not yet validated against real sample data)
 - `Exchange.Server.Enrichment.Gimphash` (⚠️ not yet validated against real sample data)
@@ -67,6 +70,7 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Generic.Applications.ZeroTier/Peers` (⚠️ not yet validated against real sample data)
 - `Generic.Applications.ZeroTier/Worlds` (⚠️ not yet validated against real sample data)
 - `Generic.Client.ADStatus` (⚠️ not yet validated against real sample data)
+- `Generic.Client.CleanupTemp` (⚠️ not yet validated against real sample data)
 - `Generic.Client.Defender.Health` (⚠️ not yet validated against real sample data)
 - `Generic.Client.DiskSpace`
 - `Generic.Client.DiskUsage`
@@ -77,8 +81,11 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Generic.Client.Info/Users` (⚠️ not yet validated against real sample data)
 - `Generic.Client.Info/WindowsInfo`
 - `Generic.Client.LocalLogs` (⚠️ not yet validated against real sample data)
+- `Generic.Client.LocalLogsRetrieve` (⚠️ not yet validated against real sample data)
+- `Generic.Client.Rekey` (⚠️ not yet validated against real sample data)
 - `Generic.Client.Stats` (⚠️ not yet validated against real sample data)
 - `Generic.Client.VQL`
+- `Generic.Collection.UAC` (⚠️ not yet validated against real sample data)
 - `Generic.Collectors.File/All Matches Metadata` (⚠️ not yet validated against real sample data)
 - `Generic.Collectors.File/Uploads` (⚠️ not yet validated against real sample data)
 - `Generic.CommonLogFormat.AccessLogs` (⚠️ not yet validated against real sample data)
@@ -98,6 +105,7 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Generic.Detection.Yara.Zip` (⚠️ not yet validated against real sample data)
 - `Generic.Events.TrackNetworkConnections` (⚠️ not yet validated against real sample data)
 - `Generic.File.LineScan.RegexHunter` (⚠️ not yet validated against real sample data)
+- `Generic.Forensic.Carving.URLs` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.LocalHashes.Glob` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.LocalHashes.Query` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/AllFiles`
@@ -156,6 +164,7 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Generic.Forensic.SQLiteHunter/Windows Search Service_UserActivityLogging, Generic.Forensic.SQLiteHunter/Windows_Search_Service_UserActivityLogging` (⚠️ not yet validated against real sample data)
 - `Generic.Forensic.SQLiteHunter/Windows WPNDatabase - Notifications_Notifications, Generic.Forensic.SQLiteHunter/Windows_WPNDatabase___Notifications_Notifications`
 - `Generic.Forensic.Timeline` (⚠️ not yet validated against real sample data)
+- `Generic.Forensics.CyLR` (⚠️ not yet validated against real sample data)
 - `Generic.Forensics.HashSameness` (⚠️ not yet validated against real sample data)
 - `Generic.Forensics.VMWareInventory/VMWare_Config_Audit` (⚠️ not yet validated against real sample data)
 - `Generic.Network.InterfaceAddresses`
@@ -165,14 +174,17 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Generic.System.HostsFile/HostsFlattened` (⚠️ not yet validated against real sample data)
 - `Generic.System.ProcessSiblings`
 - `Generic.System.Pstree` (⚠️ not yet validated against real sample data)
+- `Generic.Utils.FetchBinary` (⚠️ not yet validated against real sample data)
 - `Generic.VSCode.Extensions` (⚠️ not yet validated against real sample data)
 - `HashRunKeys` (⚠️ not yet validated against real sample data)
 - `IRIS.Sync.Asset`
 - `Linux.Applications.Chrome.Extensions` (⚠️ not yet validated against real sample data)
+- `Linux.Applications.Chrome.Extensions.Upload` (⚠️ not yet validated against real sample data)
 - `Linux.Applications.Docker.Info`
 - `Linux.Applications.Docker.Ps` (⚠️ not yet validated against real sample data)
 - `Linux.Applications.Docker.Version`
 - `Linux.Applications.WgetHSTS` (⚠️ not yet validated against real sample data)
+- `Linux.Carving.SSHLogs` (⚠️ not yet validated against real sample data)
 - `Linux.Collection.*`
 - `Linux.Collection.CatScale`
 - `Linux.Debian.AptSources/Sources`
@@ -236,10 +248,13 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Linux.Network.NM.Connections/Connections` (⚠️ not yet validated against real sample data)
 - `Linux.Network.NM.Connections/DeviceStatus` (⚠️ not yet validated against real sample data)
 - `Linux.Network.NM.Connections/State` (⚠️ not yet validated against real sample data)
+- `Linux.Network.PacketCapture` (⚠️ not yet validated against real sample data)
 - `Linux.Persistence.LdPreload` (⚠️ not yet validated against real sample data)
 - `Linux.Persistence.LdPreload/Environment Variable` (⚠️ not yet validated against real sample data)
 - `Linux.Proc.Arp`
 - `Linux.Proc.Modules`
+- `Linux.Remediation.Quarantine` (⚠️ not yet validated against real sample data)
+- `Linux.Remediation.Quarantine.IPTables` (⚠️ not yet validated against real sample data)
 - `Linux.RHEL.Packages` (⚠️ not yet validated against real sample data)
 - `Linux.Search.FileFinder` (⚠️ not yet validated against real sample data)
 - `Linux.Sigma.Base` (⚠️ not yet validated against real sample data)
@@ -277,8 +292,13 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Linux.Syslog.SSHLogin`
 - `Linux.System.BashLogout`
 - `Linux.System.PAM`
+- `Linux.Triage.ProcessMemory` (⚠️ not yet validated against real sample data)
+- `Linux.Triage.UAC/All Matches Metadata, Linux.Triage.UAC/All_Matches_Metadata` (⚠️ not yet validated against real sample data)
+- `Linux.Triage.UAC/SearchGlobs` (⚠️ not yet validated against real sample data)
+- `Linux.Triage.UAC/Uploads` (⚠️ not yet validated against real sample data)
 - `Linux.Users.InteractiveUsers`
 - `Linux.Users.RootUsers`
+- `Linux.Utils.InstallDeb` (⚠️ not yet validated against real sample data)
 - `Linux.Volatility.Create.Profile` (⚠️ not yet validated against real sample data)
 - `MacOS.Applications.Cache` (⚠️ not yet validated against real sample data)
 - `MacOS.Applications.Chrome.History` (⚠️ not yet validated against real sample data)
@@ -290,6 +310,7 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `MacOS.Applications.Safari.Downloads/Downloads` (⚠️ not yet validated against real sample data)
 - `MacOS.Applications.Safari.History/History` (⚠️ not yet validated against real sample data)
 - `MacOS.Applications.SavedState` (⚠️ not yet validated against real sample data)
+- `MacOS.Collection.Aftermath` (⚠️ not yet validated against real sample data)
 - `MacOS.Detection.Autoruns/crontabs` (⚠️ not yet validated against real sample data)
 - `MacOS.Detection.Autoruns/LaunchAgentsDaemons` (⚠️ not yet validated against real sample data)
 - `MacOS.Detection.Autoruns/LoginItems` (⚠️ not yet validated against real sample data)
@@ -307,8 +328,10 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `MacOS.Network.DHCP` (⚠️ not yet validated against real sample data)
 - `MacOS.Network.LittleSnitch` (⚠️ not yet validated against real sample data)
 - `MacOS.Network.Netstat` (⚠️ not yet validated against real sample data)
+- `MacOS.Network.PacketCapture` (⚠️ not yet validated against real sample data)
 - `MacOS.Network.RecentWifiNetworks` (⚠️ not yet validated against real sample data)
 - `MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles` (⚠️ not yet validated against real sample data)
+- `MacOS.Remediation.Quarantine` (⚠️ not yet validated against real sample data)
 - `MacOS.Search.FileFinder` (⚠️ not yet validated against real sample data)
 - `MacOS.Sigma.BaseVQL` (⚠️ not yet validated against real sample data)
 - `MacOS.Sigma.Triage` (⚠️ not yet validated against real sample data)
@@ -340,6 +363,8 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `System.VFS.DownloadFile`
 - `System.VFS.ListDirectory/Listing`
 - `System.VFS.ListDirectory/Stats` (⚠️ not yet validated against real sample data)
+- `Triage.Collection.Upload` (⚠️ not yet validated against real sample data)
+- `Triage.Collection.UploadTable` (⚠️ not yet validated against real sample data)
 - `Windows.ActiveDirectory.PrivilegedUsers` (⚠️ not yet validated against real sample data)
 - `Windows.ADCS.CertificateAuthority.EDB` (⚠️ not yet validated against real sample data)
 - `Windows.Analysis.Capa` (⚠️ not yet validated against real sample data)
@@ -404,8 +429,15 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Windows.Audit.CISCat_Lite/CISOutput` (⚠️ not yet validated against real sample data)
 - `Windows.Binary.Exports` (⚠️ not yet validated against real sample data)
 - `Windows.Bulk.File` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.BRc4` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.BumbleBee` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.CobaltStrike` (⚠️ not yet validated against real sample data)
 - `Windows.Carving.Evtx` (⚠️ not yet validated against real sample data)
 - `Windows.Carving.Evtx/UploadRecostruction` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.Qakbot` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.SquirrelWaffle` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.SystemBC` (⚠️ not yet validated against real sample data)
+- `Windows.Carving.USN` (⚠️ not yet validated against real sample data)
 - `Windows.Collectors.File/All Matches Metadata`
 - `Windows.Collectors.File/Uploads` (⚠️ not yet validated against real sample data)
 - `Windows.Detection.Amcache`
@@ -651,7 +683,23 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Windows.Hunter.Yara.LOLDrivers/MalwareYaraRule` (⚠️ not yet validated against real sample data)
 - `Windows.Hunter.Yara.LOLDrivers/VulnerabilityYaraRule` (⚠️ not yet validated against real sample data)
 - `Windows.Install.Wazuh.Agent/Install` (⚠️ not yet validated against real sample data)
+- `Windows.Kerberos.GoldenTicketTriage/CacheTickets` (⚠️ not yet validated against real sample data)
+- `Windows.Kerberos.GoldenTicketTriage/SessionTickets` (⚠️ not yet validated against real sample data)
 - `Windows.LastDomainUsers` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.Acquisition` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.DotnetDumper` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.DotnetDumper/Modules` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.DotnetDumper/PatchDetection` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.HollowsHunter/Output` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.HollowsHunter/Summary` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.HollowsHunter/Uploads` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.InjectedThreadEx` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.InjectedThreadEx/RawResults` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.Intezer` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.Mem2Disk` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.PEDump` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.ProcessDump` (⚠️ not yet validated against real sample data)
+- `Windows.Memory.ProcessInfo` (⚠️ not yet validated against real sample data)
 - `Windows.MobaXterm.Passwords` (⚠️ not yet validated against real sample data)
 - `Windows.Monitor.USBPlugIn` (⚠️ not yet validated against real sample data)
 - `Windows.Monitoring.PrintNightmare` (⚠️ not yet validated against real sample data)
@@ -661,17 +709,21 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Windows.Network.ListeningPorts`
 - `Windows.Network.Netstat`
 - `Windows.Network.NetstatEnriched/Netstat`
+- `Windows.Network.PacketCapture` (⚠️ not yet validated against real sample data)
 - `Windows.NTFS.ADSHunter`
 - `Windows.NTFS.ExtendedAttributes` (⚠️ not yet validated against real sample data)
 - `Windows.NTFS.I30/AnalyzeI30` (⚠️ not yet validated against real sample data)
 - `Windows.NTFS.MFT`
 - `Windows.NTFS.MFT.HiveNightmare` (⚠️ not yet validated against real sample data)
+- `Windows.NTFS.Recover/Upload` (⚠️ not yet validated against real sample data)
 - `Windows.NTFS.Timestomp` (⚠️ not yet validated against real sample data)
 - `Windows.Office.MRU` (⚠️ not yet validated against real sample data)
 - `Windows.Packs.LateralMovement/AlternateLogon`
 - `Windows.Packs.Persistence/Startup Items`
 - `Windows.Packs.Persistence/WMI Event Filters` (⚠️ not yet validated against real sample data)
+- `Windows.Persistence.Debug` (⚠️ not yet validated against real sample data)
 - `Windows.Persistence.PermanentWMIEvents`
+- `Windows.Persistence.PowershellProfile` (⚠️ not yet validated against real sample data)
 - `Windows.Persistence.PowershellRegistry` (⚠️ not yet validated against real sample data)
 - `Windows.Persistence.VscodeTasks` (⚠️ not yet validated against real sample data)
 - `Windows.Persistence.Wow64cpu` (⚠️ not yet validated against real sample data)
@@ -692,6 +744,7 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Windows.Registry.MountPoints2` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.NetshHelperDLLs` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.NTUser`
+- `Windows.Registry.NTUser.Upload` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.PortProxy/PortProxy` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.PrintNightmare` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.PuttyHostKeys` (⚠️ not yet validated against real sample data)
@@ -704,7 +757,14 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Windows.Registry.TaskCache.HiddenTasks` (⚠️ not yet validated against real sample data)
 - `Windows.Registry.UserAssist`
 - `Windows.Registry.WDigest` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.Glob` (⚠️ not yet validated against real sample data)
 - `Windows.Remediation.KillProcess` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.PrintSpooler` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.Process` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.Quarantine` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.Registry` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.ScheduledTasks` (⚠️ not yet validated against real sample data)
+- `Windows.Remediation.Sinkhole` (⚠️ not yet validated against real sample data)
 - `Windows.Scanner.Yara.Parsed` (⚠️ not yet validated against real sample data)
 - `Windows.Search.FileFinder` (⚠️ not yet validated against real sample data)
 - `Windows.Search.SMBFileFinder` (⚠️ not yet validated against real sample data)
@@ -788,18 +848,29 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 - `Windows.Timeline.Prefetch`
 - `Windows.Timeline.Prefetch.Improved` (⚠️ not yet validated against real sample data)
 - `Windows.Timeline.Registry.RunMRU` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/AdaptiveScheduledTasks_Commands` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/AdaptiveServices_Executables` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/All Matches Metadata, Windows.Triage.Targets/All_Matches_Metadata` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/LnkTargets_Targets` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/Netstat_NetstatEnriched` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/PrefetchBinaries_Executables` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/PsList_From_Pslist` (⚠️ not yet validated against real sample data)
-- `Windows.Triage.Targets/SearchGlobs`
-- `Windows.Triage.Targets/Uploads` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.HighValueMemory` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.ScreenConnect/Files` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.ScreenConnect/SecurityEvents` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.ScreenConnect/UserXml` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.ScreenConnect/Webshells` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.ScreenConnect/WebshellsUsn` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.SDS` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Sysmon` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/AdaptiveScheduledTasks_Commands, Windows.KapeFiles.Targets/AdaptiveScheduledTasks_Commands` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/AdaptiveServices_Executables, Windows.KapeFiles.Targets/AdaptiveServices_Executables` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/All Matches Metadata, Windows.Triage.Targets/All_Matches_Metadata, Windows.KapeFiles.Targets/All Matches Metadata, Windows.KapeFiles.Targets/All_Matches_Metadata` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/LnkTargets_Targets, Windows.KapeFiles.Targets/LnkTargets_Targets` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/Netstat_NetstatEnriched, Windows.KapeFiles.Targets/Netstat_NetstatEnriched` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/PrefetchBinaries_Executables, Windows.KapeFiles.Targets/PrefetchBinaries_Executables` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/PsList_From_Pslist, Windows.KapeFiles.Targets/PsList_From_Pslist` (⚠️ not yet validated against real sample data)
+- `Windows.Triage.Targets/SearchGlobs, Windows.KapeFiles.Targets/SearchGlobs`
+- `Windows.Triage.Targets/Uploads, Windows.KapeFiles.Targets/Uploads` (⚠️ not yet validated against real sample data)
 - `Windows.Utils.DefenderExclusion/InitialExclusions` (⚠️ not yet validated against real sample data)
 - `Windows.Veeam.RestorePoints.BackupFiles` (⚠️ not yet validated against real sample data)
 - `Windows.Veeam.RestorePoints.MetadataFiles` (⚠️ not yet validated against real sample data)
+- `Windows.Vhdx.Sys.Users` (⚠️ not yet validated against real sample data)
+- `Windows.Vhdx.VirtualClientRemover` (⚠️ not yet validated against real sample data)
+- `Windows.Vhdx.VirtualClientRunner` (⚠️ not yet validated against real sample data)
 - `Windows.WinSCP.Passwords` (⚠️ not yet validated against real sample data)
 
 ## Quick Start

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Remediation.Quarantine", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Time": "2026-12-01T10:00:00Z", "Result": "Entry added: netsh ipsec static add filter filterlist=VelociraptorQuarantine PermitFilterList srcaddr=me srcport=0 dstaddr=any dstport=53 protocol=udp mirrored=yes description=DNS"}}

@@ -1,0 +1,43 @@
+//ARTIFACT: Windows.Vhdx.VirtualClientRunner
+//NOTE: start of virtual (remapped VHDX) Velociraptor clients; PowerShellRunner: one Start-Process row per remapping file; native runner: execve output lines of the child clients (no RemappingFile); Timestamp = collection time (no event time in output)
+.create table WindowsVhdxVirtualClientRunner (
+    Timestamp: datetime,
+    Hostname: string,
+    RemappingFile: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsVhdxVirtualClientRunner() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Vhdx.VirtualClientRunner"
+    | extend
+        RemappingFile = tostring(RawData.RemappingFile),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        RemappingFile,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsVhdxVirtualClientRunner policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRunner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

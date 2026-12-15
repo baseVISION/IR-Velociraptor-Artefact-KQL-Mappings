@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Remediation.Quarantine", "_source": "synthetic from artifact definition 2026-12-15", "row": {"Time": "2026-12-01T10:00:00Z", "Result": "Running [\"/usr/sbin/nft\",\"add\",\"table\",\"inet\",\"vrr_quarantine_table\"]: , Returned 0 vrr_quarantine_table added."}}

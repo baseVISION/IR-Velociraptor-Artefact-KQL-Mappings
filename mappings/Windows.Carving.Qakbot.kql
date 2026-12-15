@@ -1,0 +1,82 @@
+//ARTIFACT: Windows.Carving.Qakbot
+//NOTE: process scan (ProcessInfo dict), file scan (OSPath/Size/Timestamps dict) or bytes scan (DataBytes = hash dict); Timestamp = file Mtime, else process CreateTime; CampaignTimestamp = campaign time from the decoded config
+.create table WindowsCarvingQakbot (
+    Timestamp: datetime,
+    Hostname: string,
+    Detection: string,
+    C2: dynamic,
+    CampaignName: string,
+    CampaignTimestamp: datetime,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Username: string,
+    ProcessCreateTime: datetime,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Key: string,
+    DecodedStrings: dynamic,
+    Campaign: dynamic,
+    ProcessInfo: dynamic,
+    Timestamps: dynamic,
+    DataBytes: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingQakbot() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.Qakbot"
+    | extend
+        Detection = tostring(RawData.Detection),
+        C2 = RawData.C2,
+        CampaignName = tostring(RawData.Campaign.Name),
+        CampaignTimestamp = todatetime(RawData.Campaign.Timestamp),
+        Pid = tolong(RawData.ProcessInfo.Pid),
+        ProcessName = tostring(RawData.ProcessInfo.ProcessName),
+        CommandLine = tostring(RawData.ProcessInfo.CommandLine),
+        Username = tostring(RawData.ProcessInfo.Username),
+        ProcessCreateTime = todatetime(RawData.ProcessInfo.ProcessCreateTime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Key = tostring(RawData.Key),
+        DecodedStrings = RawData.DecodedStrings,
+        Campaign = RawData.Campaign,
+        ProcessInfo = RawData.ProcessInfo,
+        Timestamps = RawData.Timestamps,
+        DataBytes = RawData.DataBytes
+    | extend Timestamp = coalesce(Mtime, ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Detection,
+        C2,
+        CampaignName,
+        CampaignTimestamp,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Username,
+        ProcessCreateTime,
+        OSPath,
+        Size,
+        Mtime,
+        Key,
+        DecodedStrings,
+        Campaign,
+        ProcessInfo,
+        Timestamps,
+        DataBytes,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingQakbot policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingQakbot()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

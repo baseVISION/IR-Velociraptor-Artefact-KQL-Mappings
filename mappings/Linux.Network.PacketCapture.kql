@@ -1,0 +1,60 @@
+//ARTIFACT: Linux.Network.PacketCapture
+//NOTE: one row: tcpdump execve result + uploaded PCAP; Stderr holds tcpdump's packet counters. Timestamp = collection time (no event time in output)
+.create table LinuxNetworkPacketCapture (
+    Timestamp: datetime,
+    Hostname: string,
+    PCAPPath: string,
+    PCAPSize: long,
+    PCAPSha256: string,
+    PCAPMd5: string,
+    PCAPStoredName: string,
+    PCAPAccessor: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    PCAP: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxNetworkPacketCapture() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Network.PacketCapture"
+    | extend
+        PCAPPath = tostring(RawData.PCAP.Path),
+        PCAPSize = tolong(RawData.PCAP.Size),
+        PCAPSha256 = tostring(RawData.PCAP.sha256),
+        PCAPMd5 = tostring(RawData.PCAP.md5),
+        PCAPStoredName = tostring(RawData.PCAP.StoredName),
+        PCAPAccessor = tostring(RawData.PCAP.Accessor),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        PCAP = RawData.PCAP
+    | project
+        Timestamp,
+        Hostname,
+        PCAPPath,
+        PCAPSize,
+        PCAPSha256,
+        PCAPMd5,
+        PCAPStoredName,
+        PCAPAccessor,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        PCAP,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxNetworkPacketCapture policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

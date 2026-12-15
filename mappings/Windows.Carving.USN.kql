@@ -1,0 +1,64 @@
+//ARTIFACT: Windows.Carving.USN
+//NOTE: USN records carved from unallocated space / image (carve_usn); Timestamp = USN record time (EventTimestamp)
+.create table WindowsCarvingUSN (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTimestamp: datetime,
+    Filename: string,
+    OSPath: string,
+    Reason: dynamic,
+    FileAttributes: dynamic,
+    SourceInfo: dynamic,
+    Usn: long,
+    MFTId: long,
+    Sequence: int,
+    ParentMFTId: long,
+    ParentSequence: int,
+    Links: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingUSN() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.USN"
+    | extend
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Filename = tostring(RawData.Filename),
+        OSPath = tostring(RawData.OSPath),
+        Reason = RawData.Reason,
+        FileAttributes = RawData.FileAttributes,
+        SourceInfo = RawData.SourceInfo,
+        Usn = tolong(RawData.Usn),
+        MFTId = tolong(RawData.MFTId),
+        Sequence = toint(RawData.Sequence),
+        ParentMFTId = tolong(RawData.ParentMFTId),
+        ParentSequence = toint(RawData.ParentSequence),
+        Links = RawData._Links
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTimestamp,
+        Filename,
+        OSPath,
+        Reason,
+        FileAttributes,
+        SourceInfo,
+        Usn,
+        MFTId,
+        Sequence,
+        ParentMFTId,
+        ParentSequence,
+        Links,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingUSN policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingUSN()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

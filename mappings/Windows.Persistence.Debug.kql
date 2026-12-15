@@ -1,0 +1,41 @@
+//ARTIFACT: Windows.Persistence.Debug
+//NOTE: IFEO keys with a Debugger value; Timestamp = LastWrite time of the IFEO key
+.create table WindowsPersistenceDebug (
+    Timestamp: datetime,
+    Hostname: string,
+    Program: string,
+    Debugger: string,
+    Key: string,
+    KeyLastWriteTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistenceDebug() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.Debug"
+    | extend
+        Program = tostring(RawData.Program),
+        Debugger = tostring(RawData.Debugger),
+        Key = tostring(RawData._Key),
+        KeyLastWriteTimestamp = todatetime(RawData.KeyLastWriteTimestamp)
+    | extend Timestamp = coalesce(KeyLastWriteTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Program,
+        Debugger,
+        Key,
+        KeyLastWriteTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistenceDebug policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceDebug()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

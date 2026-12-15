@@ -1,0 +1,33 @@
+//ARTIFACT: Linux.Remediation.Quarantine.IPTables
+//NOTE: single row; Quarantine = list of the execve results (Stdout/Stderr/ReturnCode/Complete) of every iptables step (or TRUE from log() when iptables is missing); Steps = number of entries; with RemovePolicy the entries also carry Time. Timestamp = collection time (no event time in output)
+.create table LinuxRemediationQuarantineIPTables (
+    Timestamp: datetime,
+    Hostname: string,
+    Steps: long,
+    Quarantine: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxRemediationQuarantineIPTables() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Remediation.Quarantine.IPTables"
+    | extend
+        Steps = array_length(RawData.Quarantine),
+        Quarantine = RawData.Quarantine
+    | project
+        Timestamp,
+        Hostname,
+        Steps,
+        Quarantine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxRemediationQuarantineIPTables policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRemediationQuarantineIPTables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -121,3 +121,12 @@ def test_added_columns_need_create_merge(tmp_path):
     m, f = setup(tmp_path, {"Foo": "a"})
     shipped = {"XMapped": ["Timestamp", "Hostname"]}
     assert any("create-merge" in e for e in check(m, f, None, shipped=shipped))
+
+
+def test_nested_path_checked(tmp_path):
+    m, f = setup(tmp_path, {"Cfg": {"TOR": ""}}, extend="TOR = tostring(RawData.Cfg.TOR)",
+                 cols="TOR: string,", proj="TOR")
+    assert any("Cfg.TOR" in e for e in check(m, f, None))
+    m2, f2 = setup(tmp_path / "b", {"Cfg": {"TOR": "x.onion"}}, extend="TOR = tostring(RawData.Cfg.TOR)",
+                   cols="TOR: string,", proj="TOR")
+    assert check(m2, f2, None) == []

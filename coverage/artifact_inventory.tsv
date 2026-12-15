@@ -10,7 +10,7 @@ mapped	Alert.Windows.EVTX.PowerPickHostVersion	artifact exchange	CLIENT_EVENT	1
 out-of-scope	Azure.Monitor.Upload	built-in 0.77.4	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
 mapped	BaseVISION.Linux.Sys.RpmPackages	custom / other	CLIENT	1		
 mapped	Custom.MacOS.Detection.DylibHijacking	artifact exchange	CLIENT	3		
-out-of-scope	CyberTriage.Collector	artifact exchange	CLIENT	2	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	CyberTriage.Collector	artifact exchange	CLIENT	2		
 out-of-scope	Demo.Plugins.Fifo	built-in 0.77.4	CLIENT_EVENT	1	client administration / server-internal helper, no analysable rows	
 out-of-scope	Demo.Plugins.GUI	built-in 0.77.4	CLIENT	1	client administration / server-internal helper, no analysable rows	
 mapped	DetectRaptor.Generic.Detection.BrowserExtensions	DetectRaptor	CLIENT	1		
@@ -44,7 +44,7 @@ mapped	DetectRaptor.Windows.Detection.YaraProcessWin	DetectRaptor	CLIENT	1
 mapped	DetectRaptor.Windows.Detection.ZoneIdentifier	DetectRaptor	CLIENT	1		
 mapped	DetectRaptor.Windows.Registry.NetworkProvider	DetectRaptor	CLIENT	2		
 mapped	Detection.Application.CursedChrome	artifact exchange	CLIENT	1		
-out-of-scope	Docker.Image.Export	artifact exchange	CLIENT	1	exports a container image as upload only	
+mapped	Docker.Image.Export	artifact exchange	CLIENT	1		
 mapped	Elastic.EventLogs.Sysmon	built-in 0.77.4	CLIENT	1		
 out-of-scope	Elastic.Events.Upload	built-in 0.77.4	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
 out-of-scope	Elastic.Flows.Upload	built-in 0.77.4	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
@@ -59,20 +59,20 @@ mapped	Generic.Applications.Chrome.SessionStorage	built-in 0.77.4	CLIENT	1
 mapped	Generic.Applications.Office.Keywords	built-in 0.77.4	CLIENT	1		
 mapped	Generic.Applications.ZeroTier	artifact exchange	CLIENT	5		
 mapped	Generic.Client.ADStatus	artifact exchange	CLIENT	1		
-out-of-scope	Generic.Client.CleanupTemp	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Generic.Client.CleanupTemp	built-in 0.77.4	CLIENT	1		
 mapped	Generic.Client.Defender.Health	artifact exchange	CLIENT	1		
 mapped	Generic.Client.DiskSpace	built-in 0.77.4	CLIENT	1		
 mapped	Generic.Client.DiskUsage	built-in 0.77.4	CLIENT	1		
 mapped	Generic.Client.HW.Identification	artifact exchange	CLIENT	1		
 mapped	Generic.Client.Info	built-in 0.77.4	CLIENT	5		
 mapped	Generic.Client.LocalLogs	built-in 0.77.4	CLIENT_EVENT	1		
-out-of-scope	Generic.Client.LocalLogsRetrieve	built-in 0.77.4	CLIENT	1	pure upload of the encrypted local log file (only an Upload column, decrypted server-side in a notebook)	
-out-of-scope	Generic.Client.Profile	built-in 0.77.4	CLIENT	8	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Generic.Client.Rekey	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Generic.Client.LocalLogsRetrieve	built-in 0.77.4	CLIENT	1		
+out-of-scope	Generic.Client.Profile	built-in 0.77.4	CLIENT	8	all sources emit Go runtime profiling data of the Velociraptor client itself (goroutine stacks, heap allocations, pprof files, client metrics, its own query log); no host evidence	
+mapped	Generic.Client.Rekey	built-in 0.77.4	CLIENT	1		
 mapped	Generic.Client.Stats	built-in 0.77.4	CLIENT_EVENT	2		
-out-of-scope	Generic.Client.Trace	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+out-of-scope	Generic.Client.Trace	built-in 0.77.4	CLIENT	1	only emits TraceFile = Go runtime trace() files of the Velociraptor client on a clock; client debugging, no host evidence	
 mapped	Generic.Client.VQL	built-in 0.77.4	CLIENT	2		
-out-of-scope	Generic.Collection.UAC	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	Generic.Collection.UAC	artifact exchange	CLIENT	1		
 mapped	Generic.Collectors.File	built-in 0.77.4	CLIENT	2		
 mapped	Generic.CommonLogFormat.AccessLogs	artifact exchange	CLIENT	1		
 mapped	Generic.Detection.Athar.Listeners	artifact exchange	CLIENT	1		
@@ -91,14 +91,14 @@ mapped	Generic.Detection.Yara.Zip	built-in 0.77.4	CLIENT	1
 mapped	Generic.Detection.log4jRCE	artifact exchange	CLIENT	1		
 mapped	Generic.Events.TrackNetworkConnections	artifact exchange	CLIENT_EVENT	1		
 mapped	Generic.File.LineScan.RegexHunter	artifact exchange	CLIENT	1		
-out-of-scope	Generic.Forensic.Carving.URLs	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Generic.Forensic.Carving.URLs	built-in 0.77.4	CLIENT	1		
 out-of-scope	Generic.Forensic.HashLookup	built-in 0.77.4	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
 mapped	Generic.Forensic.LocalHashes.Glob	built-in 0.77.4	CLIENT	1		
 out-of-scope	Generic.Forensic.LocalHashes.Init	built-in 0.77.4	CLIENT	1	helper that creates the client hash database and returns only its path (OSPath of hashdb.sqlite); no analysable rows	
 mapped	Generic.Forensic.LocalHashes.Query	built-in 0.77.4	CLIENT	1		
 mapped	Generic.Forensic.SQLiteHunter	SQLiteHunter	CLIENT	55		
 mapped	Generic.Forensic.Timeline	built-in 0.77.4	CLIENT	2		
-out-of-scope	Generic.Forensics.CyLR	artifact exchange	CLIENT	1	collection tool, uploads a zip only	
+mapped	Generic.Forensics.CyLR	artifact exchange	CLIENT	1		
 mapped	Generic.Forensics.HashSameness	artifact exchange	CLIENT	1		
 mapped	Generic.Forensics.VMWareInventory	artifact exchange	CLIENT	1		
 mapped	Generic.Network.InterfaceAddresses	built-in 0.77.4	CLIENT	1		
@@ -106,9 +106,9 @@ mapped	Generic.System.EfiSignatures	built-in 0.77.4	CLIENT	2
 mapped	Generic.System.HostsFile	built-in 0.77.4	CLIENT	2		
 mapped	Generic.System.ProcessSiblings	built-in 0.77.4	CLIENT	1		
 mapped	Generic.System.Pstree	built-in 0.77.4	CLIENT	1		
-out-of-scope	Generic.Utils.Crypto	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+out-of-scope	Generic.Utils.Crypto	built-in 0.77.4	CLIENT	1	library artifact (export HMAC functions); its only source is a sample query emitting the constant HMAC of 'Secret'/'My Message', no host data	
 out-of-scope	Generic.Utils.DeadDiskRemapping	built-in 0.77.4	SERVER	1	server artifact (runs on the server, not on clients)	
-out-of-scope	Generic.Utils.FetchBinary	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Generic.Utils.FetchBinary	built-in 0.77.4	CLIENT	1		
 out-of-scope	Generic.Utils.SendEmail	built-in 0.77.4	SERVER	1	server artifact (runs on the server, not on clients)	
 mapped	Generic.VSCode.Extensions	artifact exchange	CLIENT	1		
 mapped	HashRunKeys	artifact exchange	CLIENT	1		
@@ -117,12 +117,12 @@ out-of-scope	IRIS.Sync.Asset	artifact exchange	SERVER	1	server artifact (runs on
 out-of-scope	IRIS.Timeline.Add	artifact exchange	SERVER	1	server artifact (runs on the server, not on clients)	
 out-of-scope	Label.DomainController	artifact exchange	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
 mapped	Linux.Applications.Chrome.Extensions	built-in 0.77.4	CLIENT	1		
-out-of-scope	Linux.Applications.Chrome.Extensions.Upload	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Linux.Applications.Chrome.Extensions.Upload	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Applications.Docker.Info	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Applications.Docker.Ps	artifact exchange	CLIENT	1		
 mapped	Linux.Applications.Docker.Version	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Applications.WgetHSTS	artifact exchange	CLIENT	1		
-out-of-scope	Linux.Carving.SSHLogs	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	Linux.Carving.SSHLogs	artifact exchange	CLIENT	1		
 mapped	Linux.Collection.*	custom / other	CLIENT	1		
 mapped	Linux.Collection.Autoruns	artifact exchange	CLIENT	6		
 mapped	Linux.Collection.BrowserExtensions	artifact exchange	CLIENT	4		
@@ -159,7 +159,7 @@ mapped	Linux.Events.HTTPConnections	built-in 0.77.4	CLIENT_EVENT	1
 mapped	Linux.Events.Journal	built-in 0.77.4	CLIENT_EVENT	1		
 mapped	Linux.Events.ProcessExecutions	built-in 0.77.4	CLIENT_EVENT	1		
 mapped	Linux.Events.SSHBruteforce	built-in 0.77.4	CLIENT_EVENT	1		
-deferred	Linux.Events.SSHLogin	built-in 0.77.4	CLIENT_EVENT	1	broken upstream (verified with velo774): Event.IP does not match grok key "ip" so SourceIP is always null; timestamp(string="Dec  1 10:00:00") yields year 0000; grok fails entirely on ISO-timestamp auth.log (Ubuntu 24.04+, Debian 12+) so no rows there	decision: map anyway (Time unusable -> collection time, SourceIP always empty; schema Time, User, Method, SourceIP, Pid) or rely on the existing fixed Linux.Syslog.SSHLogin / LinuxDetections
+deferred	Linux.Events.SSHLogin	built-in 0.77.4	CLIENT_EVENT	1	"broken upstream (verified with velo774): Event.IP does not match grok key ""ip"" so SourceIP is always null; timestamp(string=""Dec  1 10:00:00"") yields year 0000; grok fails entirely on ISO-timestamp auth.log (Ubuntu 24.04+, Debian 12+) so no rows there"	decision: map anyway (Time unusable -> collection time, SourceIP always empty; schema Time, User, Method, SourceIP, Pid) or rely on the existing fixed Linux.Syslog.SSHLogin / LinuxDetections
 mapped	Linux.Events.TrackProcesses	built-in 0.77.4	CLIENT_EVENT	1		
 mapped	Linux.ExtractKthread	artifact exchange	CLIENT	1		
 mapped	Linux.Forensics.EnvironmentVariables	artifact exchange	CLIENT	4		
@@ -177,14 +177,14 @@ mapped	Linux.Network.Nethogs	artifact exchange	CLIENT	1
 mapped	Linux.Network.Netstat	built-in 0.77.4	CLIENT	2		
 mapped	Linux.Network.Netstat.Watcher	artifact exchange	CLIENT	2		
 mapped	Linux.Network.NetstatEnriched	built-in 0.77.4	CLIENT	1		
-out-of-scope	Linux.Network.PacketCapture	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Linux.OSQuery.Generic	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Linux.Network.PacketCapture	built-in 0.77.4	CLIENT	1		
+deferred	Linux.OSQuery.Generic	built-in 0.77.4	CLIENT	1	rows are the osquery result columns of the user-supplied Query (parse_json_array of Stdout), schema varies per query and the Query text is not in the row	decide on a generic table (Result=RawData, Query from flow request via server-side join) or per-query mappings for the queries actually used
 mapped	Linux.Persistence.LdPreload	artifact exchange	CLIENT	2		
 mapped	Linux.Proc.Arp	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Proc.Modules	built-in 0.77.4	CLIENT	1		
 mapped	Linux.RHEL.Packages	built-in 0.77.4	CLIENT	1		
-out-of-scope	Linux.Remediation.Quarantine	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Linux.Remediation.Quarantine.IPTables	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	Linux.Remediation.Quarantine	built-in 0.77.4	CLIENT	1		
+mapped	Linux.Remediation.Quarantine.IPTables	artifact exchange	CLIENT	1		
 mapped	Linux.Search.FileFinder	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Sigma.Base	Sigma	CLIENT	1		
 out-of-scope	Linux.Sigma.Base.CaptureTestSet	Sigma	CLIENT	2	Sigma rule development helper (captures/replays test events)	
@@ -222,11 +222,11 @@ mapped	Linux.Sysinternals.SysmonEvent	artifact exchange	CLIENT_EVENT	1
 mapped	Linux.Syslog.SSHLogin	built-in 0.77.4	CLIENT	1		
 mapped	Linux.System.BashLogout	artifact exchange	CLIENT	1		
 mapped	Linux.System.PAM	artifact exchange	CLIENT	1		
-out-of-scope	Linux.Triage.ProcessMemory	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Linux.Triage.UAC	Triage	CLIENT	3	triage collection: uploads files for offline processing, rows only describe the uploads	
+mapped	Linux.Triage.ProcessMemory	built-in 0.77.4	CLIENT	1		
+mapped	Linux.Triage.UAC	Triage	CLIENT	3		
 mapped	Linux.Users.InteractiveUsers	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Users.RootUsers	built-in 0.77.4	CLIENT	1		
-out-of-scope	Linux.Utils.InstallDeb	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Linux.Utils.InstallDeb	built-in 0.77.4	CLIENT	1		
 mapped	Linux.Volatility.Create.Profile	artifact exchange	CLIENT	1		
 out-of-scope	LogScale.Events.Clients	built-in 0.77.4	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
 out-of-scope	LogScale.Flows.Upload	built-in 0.77.4	SERVER_EVENT	1	server_event artifact (runs on the server, not on clients)	
@@ -240,7 +240,7 @@ mapped	MacOS.Applications.Notes	artifact exchange	CLIENT	1
 mapped	MacOS.Applications.Safari.Downloads	artifact exchange	CLIENT	2		
 mapped	MacOS.Applications.Safari.History	artifact exchange	CLIENT	2		
 mapped	MacOS.Applications.SavedState	artifact exchange	CLIENT	1		
-out-of-scope	MacOS.Collection.Aftermath	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	MacOS.Collection.Aftermath	artifact exchange	CLIENT	1		
 mapped	MacOS.Detection.Autoruns	built-in 0.77.4	CLIENT	7		
 mapped	MacOS.Detection.InstallHistory	built-in 0.77.4	CLIENT	1		
 mapped	MacOS.Events.InfostealerExec	artifact exchange	CLIENT_EVENT	1		
@@ -248,18 +248,18 @@ mapped	MacOS.Files.FileMonitor	artifact exchange	CLIENT	1
 mapped	MacOS.Forensics.ASL	artifact exchange	CLIENT	1		
 mapped	MacOS.Forensics.AppleDoubleZip	built-in 0.77.4	CLIENT	1		
 mapped	MacOS.Forensics.FSEvents	built-in 0.77.4	CLIENT	1		
-deferred	MacOS.Forensics.KnockKnock	artifact exchange	CLIENT	20	20 sources (one duplicated: "Library Inserts") whose rows are the per-item JSON of the external KnockKnock 2.5.0 binary (-whosthere); item field names are not visible in the artifact and would have to be guessed; sources 2-20 reference LET results defined only in source 1, so they likely return nothing upstream	A real KnockKnock -whosthere JSON sample (macOS host) to learn item fields (e.g. name/path/plist/hashes/signature), then one shared table with a Category column and ExtraFields; confirm whether sources 2-20 emit rows at all
+deferred	MacOS.Forensics.KnockKnock	artifact exchange	CLIENT	20	"20 sources (one duplicated: ""Library Inserts"") whose rows are the per-item JSON of the external KnockKnock 2.5.0 binary (-whosthere); item field names are not visible in the artifact and would have to be guessed; sources 2-20 reference LET results defined only in source 1, so they likely return nothing upstream"	A real KnockKnock -whosthere JSON sample (macOS host) to learn item fields (e.g. name/path/plist/hashes/signature), then one shared table with a Category column and ExtraFields; confirm whether sources 2-20 emit rows at all
 mapped	MacOS.Logs.MacMonitor	artifact exchange	CLIENT	1		
 mapped	MacOS.Network.ApplicationLayerFirewall	artifact exchange	CLIENT	1		
 mapped	MacOS.Network.Bluetooth	artifact exchange	CLIENT	1		
 mapped	MacOS.Network.DHCP	artifact exchange	CLIENT	2		
 mapped	MacOS.Network.LittleSnitch	artifact exchange	CLIENT	1		
 mapped	MacOS.Network.Netstat	built-in 0.77.4	CLIENT	1		
-out-of-scope	MacOS.Network.PacketCapture	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	MacOS.Network.PacketCapture	built-in 0.77.4	CLIENT	1		
 mapped	MacOS.Network.RecentWifiNetworks	artifact exchange	CLIENT	1		
-out-of-scope	MacOS.OSQuery.Generic	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+deferred	MacOS.OSQuery.Generic	built-in 0.77.4	CLIENT	1	row columns = columns of the user-supplied osquery SQL (parse_json_array of osquery stdout); the Query text is not in the rows, so a table would only duplicate RawData	fixed query per hunt (wrapper artifact or known Query) to map typed columns, or a decision that a generic Result=RawData table is wanted (same for Linux/MacOS.OSQuery.Generic)
 mapped	MacOS.ParallelsVM.SuspendedMemory	artifact exchange	CLIENT	2		
-out-of-scope	MacOS.Remediation.Quarantine	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	MacOS.Remediation.Quarantine	built-in 0.77.4	CLIENT	1		
 mapped	MacOS.Search.FileFinder	built-in 0.77.4	CLIENT	1		
 mapped	MacOS.Sigma.BaseVQL	Sigma	CLIENT	1		
 out-of-scope	MacOS.Sigma.BaseVQL.CaptureTestSet	Sigma	CLIENT	2	Sigma rule development helper (captures/replays test events)	
@@ -437,8 +437,8 @@ out-of-scope	System.Upload.Completion	built-in 0.77.4	CLIENT_EVENT	1	client admi
 mapped	System.VFS.DownloadFile	built-in 0.77.4	CLIENT	1		
 out-of-scope	System.VFS.Export	built-in 0.77.4	SERVER	1	server artifact (runs on the server, not on clients)	
 mapped	System.VFS.ListDirectory	built-in 0.77.4	CLIENT	3		
-out-of-scope	Triage.Collection.Upload	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Triage.Collection.UploadTable	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Triage.Collection.Upload	built-in 0.77.4	CLIENT	1		
+mapped	Triage.Collection.UploadTable	built-in 0.77.4	CLIENT	1		
 mapped	Windows.ADCS.CertificateAuthority.EDB	artifact exchange	CLIENT	1		
 mapped	Windows.ActiveDirectory.PrivilegedUsers	artifact exchange	CLIENT	1		
 deferred	Windows.ActiveDirectory.SharpHound	built-in 0.77.4	CLIENT	1	external tool output: rows are raw SharpHound JSON files (Name, meta, data[] with all AD objects of one type per row), schema owned by SharpHound version; very large dynamic rows	decision whether to map only Name/meta.type/meta.count/meta.version + data as dynamic, or a split per object type; a real SharpHound collection to verify field names and row sizes
@@ -469,7 +469,7 @@ mapped	Windows.Applications.LECmd	artifact exchange	CLIENT	1
 mapped	Windows.Applications.MegaSync	built-in 0.77.4	CLIENT	2		
 mapped	Windows.Applications.MouseWithoutBorders	artifact exchange	CLIENT	3		
 mapped	Windows.Applications.NemesIISExposure	artifact exchange	CLIENT	12		
-deferred	Windows.Applications.NirsoftBrowserViewer	built-in 0.77.4	CLIENT	1	external tool output: SELECT * from BrowsingHistoryView CSV (column names like "Visit Time", "Web Browser" come from the Nirsoft tool version), plus Visited parsed from US local time	a real collection (CSV header of the deployed BrowsingHistoryView version) to fix column names
+deferred	Windows.Applications.NirsoftBrowserViewer	built-in 0.77.4	CLIENT	1	"external tool output: SELECT * from BrowsingHistoryView CSV (column names like ""Visit Time"", ""Web Browser"" come from the Nirsoft tool version), plus Visited parsed from US local time"	a real collection (CSV header of the deployed BrowsingHistoryView version) to fix column names
 mapped	Windows.Applications.OfficeMacros	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Applications.OfficeMacros.MacroRaptor	artifact exchange	CLIENT	1		
 mapped	Windows.Applications.OfficeServerCache	artifact exchange	CLIENT	1		
@@ -483,14 +483,14 @@ mapped	Windows.Attack.UnexpectedImagePath	built-in 0.77.4	CLIENT	1
 mapped	Windows.Audit.CISCat_Lite	artifact exchange	CLIENT	2		
 mapped	Windows.Binary.Exports	artifact exchange	CLIENT	1		
 mapped	Windows.Bulk.File	artifact exchange	CLIENT	1		
-out-of-scope	Windows.Carving.BRc4	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Carving.BumbleBee	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Carving.CobaltStrike	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Carving.BRc4	artifact exchange	CLIENT	1		
+mapped	Windows.Carving.BumbleBee	artifact exchange	CLIENT	1		
+mapped	Windows.Carving.CobaltStrike	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Carving.Evtx	built-in 0.77.4	CLIENT	2		
-out-of-scope	Windows.Carving.Qakbot	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Carving.SquirrelWaffle	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Carving.SystemBC	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Carving.USN	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Carving.Qakbot	artifact exchange	CLIENT	1		
+mapped	Windows.Carving.SquirrelWaffle	artifact exchange	CLIENT	1		
+mapped	Windows.Carving.SystemBC	artifact exchange	CLIENT	1		
+mapped	Windows.Carving.USN	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Collectors.File	custom / other	CLIENT	1		
 out-of-scope	Windows.Collectors.Remapping	built-in 0.77.4	SERVER	4	server artifact (runs on the server, not on clients)	
 mapped	Windows.Detection.Amcache	built-in 0.77.4	CLIENT	1		
@@ -577,7 +577,7 @@ mapped	Windows.EventLogs.Chainsaw	artifact exchange	CLIENT	1
 mapped	Windows.EventLogs.Cleared	built-in 0.77.4	CLIENT	1		
 mapped	Windows.EventLogs.CondensedAccountUsage	artifact exchange	CLIENT	1		
 mapped	Windows.EventLogs.DHCP	built-in 0.77.4	CLIENT	2		
-deferred	Windows.EventLogs.DeepBlueCLI	artifact exchange	CLIENT	1	Rows come from parse_json_array of DeepBlue.ps1 | ConvertTo-JSON (external tool, schema not in the artifact); PS 5.1 serialises Date as "/Date(ms)/"	Inspect a real DeepBlueCLI JSON output (expected Date, Log, EventID, Message, Results, Command, Decoded) or one collected row, then map with Date parsed from /Date(ms)/
+deferred	Windows.EventLogs.DeepBlueCLI	artifact exchange	CLIENT	1	"Rows come from parse_json_array of DeepBlue.ps1 | ConvertTo-JSON (external tool, schema not in the artifact); PS 5.1 serialises Date as ""/Date(ms)/"""	Inspect a real DeepBlueCLI JSON output (expected Date, Log, EventID, Message, Results, Command, Decoded) or one collected row, then map with Date parsed from /Date(ms)/
 mapped	Windows.EventLogs.Evtx	built-in 0.77.4	CLIENT	1		
 mapped	Windows.EventLogs.EvtxHunter	built-in 0.77.4	CLIENT	1		
 deferred	Windows.EventLogs.EvtxHussar	artifact exchange	CLIENT	19	19 sources, each SELECT * over EvtxHussar jsonl output (external tool, per-category schemas not in the artifact)	EvtxHussar 1.7 jsonl samples per category (or a test collection) to map each source; Powershell_ScriptblocksSummary has fixed fields (FinalName, UploadSHA256, Size, Human Size, First 100 characters of script) and could be mapped alone
@@ -663,19 +663,19 @@ mapped	Windows.Hayabusa.Rules	Sigma	CLIENT	1
 mapped	Windows.Hunter.Yara.LOLDrivers	artifact exchange	CLIENT	2		
 mapped	Windows.Install.Wazuh.Agent	artifact exchange	CLIENT	1		
 out-of-scope	Windows.KapeFiles.Extract	built-in 0.77.4	SERVER	1	server artifact (runs on the server, not on clients)	
-out-of-scope	Windows.KapeFiles.Remapping	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.KapeFiles.Targets	Triage	CLIENT	9	triage collection: uploads files for offline processing, rows only describe the uploads	
-out-of-scope	Windows.Kerberos.GoldenTicketTriage	artifact exchange	CLIENT	2	emits no analysable rows (collection/upload/remediation/acquisition)	
+out-of-scope	Windows.KapeFiles.Remapping	built-in 0.77.4	CLIENT	1	notebook helper: final SELECT emits a single column Remapping = return value of remap(config=GetRemapping(FlowId, ClientId)) built from server filestore paths; no host data, nothing a responder queries	
+mapped	Windows.KapeFiles.Targets	Triage	CLIENT	9		
+mapped	Windows.Kerberos.GoldenTicketTriage	artifact exchange	CLIENT	2		
 mapped	Windows.LastDomainUsers	artifact exchange	CLIENT	1		
-out-of-scope	Windows.Memory.Acquisition	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.Memory.DotnetDumper	artifact exchange	CLIENT	3	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Memory.HollowsHunter	artifact exchange	CLIENT	3	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Memory.InjectedThreadEx	artifact exchange	CLIENT	2	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Memory.Intezer	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.Memory.Mem2Disk	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Memory.PEDump	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.Memory.ProcessDump	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.Memory.ProcessInfo	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Memory.Acquisition	built-in 0.77.4	CLIENT	1		
+mapped	Windows.Memory.DotnetDumper	artifact exchange	CLIENT	3		
+mapped	Windows.Memory.HollowsHunter	artifact exchange	CLIENT	3		
+mapped	Windows.Memory.InjectedThreadEx	artifact exchange	CLIENT	2		
+mapped	Windows.Memory.Intezer	built-in 0.77.4	CLIENT	1		
+mapped	Windows.Memory.Mem2Disk	artifact exchange	CLIENT	1		
+mapped	Windows.Memory.PEDump	built-in 0.77.4	CLIENT	1		
+mapped	Windows.Memory.ProcessDump	built-in 0.77.4	CLIENT	1		
+mapped	Windows.Memory.ProcessInfo	built-in 0.77.4	CLIENT	1		
 mapped	Windows.MobaXterm.Passwords	artifact exchange	CLIENT	1		
 mapped	Windows.Monitor.USBPlugIn	artifact exchange	CLIENT_EVENT	1		
 mapped	Windows.Monitoring.PrintNightmare	artifact exchange	CLIENT_EVENT	1		
@@ -685,22 +685,22 @@ mapped	Windows.NTFS.ExtendedAttributes	built-in 0.77.4	CLIENT	1
 mapped	Windows.NTFS.I30	built-in 0.77.4	CLIENT	2		
 mapped	Windows.NTFS.MFT	built-in 0.77.4	CLIENT	1		
 mapped	Windows.NTFS.MFT.HiveNightmare	artifact exchange	CLIENT	1		
-out-of-scope	Windows.NTFS.Recover	built-in 0.77.4	CLIENT	1	pure upload of data streams for one MFT id (rows only describe the uploaded attributes)	
+mapped	Windows.NTFS.Recover	built-in 0.77.4	CLIENT	1		
 mapped	Windows.NTFS.Timestomp	artifact exchange	CLIENT	1		
 mapped	Windows.Network.ArpCache	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Network.InterfaceAddresses	custom / other	CLIENT	1		
 mapped	Windows.Network.ListeningPorts	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Network.Netstat	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Network.NetstatEnriched	built-in 0.77.4	CLIENT	1		
-out-of-scope	Windows.Network.PacketCapture	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Network.PacketCapture	built-in 0.77.4	CLIENT	1		
 deferred	Windows.Nirsoft.LastActivityView	artifact exchange	CLIENT	1	source Upload = SELECT * over NirSoft LastActivityView /scomma CSV; /scomma writes no header line by default, so parse_csv probably takes the first data row as column names (likely broken upstream)	one real collection to see the actual column names (expected Action Time, Description, Filename, Full Path, More Information, File Extension, Data Source if a header is written)
-out-of-scope	Windows.OSQuery.Generic	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+deferred	Windows.OSQuery.Generic	built-in 0.77.4	CLIENT	1	row columns = columns of the user-supplied osquery SQL (parse_json_array of osquery stdout); the Query text is not in the rows, so a table would only duplicate RawData	fixed query per hunt (wrapper artifact or known Query) to map typed columns, or a decision that a generic Result=RawData table is wanted (same for Linux/MacOS.OSQuery.Generic)
 mapped	Windows.Office.MRU	artifact exchange	CLIENT	1		
 mapped	Windows.Packs.LateralMovement	built-in 0.77.4	CLIENT	5		
 mapped	Windows.Packs.Persistence	built-in 0.77.4	CLIENT	3		
-out-of-scope	Windows.Persistence.Debug	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Persistence.Debug	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Persistence.PermanentWMIEvents	built-in 0.77.4	CLIENT	1		
-out-of-scope	Windows.Persistence.PowershellProfile	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Persistence.PowershellProfile	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Persistence.PowershellRegistry	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Persistence.VscodeTasks	artifact exchange	CLIENT	1		
 mapped	Windows.Persistence.Wow64cpu	built-in 0.77.4	CLIENT	1		
@@ -720,7 +720,7 @@ mapped	Windows.Registry.HVCI	artifact exchange	CLIENT	1
 mapped	Windows.Registry.HiddenUsers	artifact exchange	CLIENT	1		
 mapped	Windows.Registry.MountPoints2	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Registry.NTUser	built-in 0.77.4	CLIENT	1		
-out-of-scope	Windows.Registry.NTUser.Upload	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Registry.NTUser.Upload	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Registry.NetshHelperDLLs	artifact exchange	CLIENT	1		
 mapped	Windows.Registry.PortProxy	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Registry.PrintNightmare	artifact exchange	CLIENT	1		
@@ -733,15 +733,15 @@ mapped	Windows.Registry.TaskCache	built-in 0.77.4	CLIENT	1
 mapped	Windows.Registry.TaskCache.HiddenTasks	artifact exchange	CLIENT	1		
 mapped	Windows.Registry.UserAssist	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Registry.WDigest	built-in 0.77.4	CLIENT	1		
-out-of-scope	Windows.Remediation.Glob	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	Windows.Remediation.Glob	artifact exchange	CLIENT	1		
 mapped	Windows.Remediation.KillProcess	artifact exchange	CLIENT_EVENT	1		
-out-of-scope	Windows.Remediation.PrintSpooler	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Remediation.Process	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Remediation.Quarantine	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Remediation.PrintSpooler	artifact exchange	CLIENT	1		
+mapped	Windows.Remediation.Process	artifact exchange	CLIENT	1		
+mapped	Windows.Remediation.Quarantine	built-in 0.77.4	CLIENT	1		
 out-of-scope	Windows.Remediation.QuarantineMonitor	built-in 0.77.4	CLIENT_EVENT	1	remediation (re-applies IPsec quarantine policy every ReloadPeriod; rows are just Windows.Remediation.Quarantine status output)	
-out-of-scope	Windows.Remediation.Registry	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Remediation.ScheduledTasks	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.Remediation.Sinkhole	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
+mapped	Windows.Remediation.Registry	artifact exchange	CLIENT	1		
+mapped	Windows.Remediation.ScheduledTasks	built-in 0.77.4	CLIENT	1		
+mapped	Windows.Remediation.Sinkhole	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Scanner.Yara.Parsed	artifact exchange	CLIENT	1		
 mapped	Windows.Search.FileFinder	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Search.SMBFileFinder	built-in 0.77.4	CLIENT	1		
@@ -824,15 +824,15 @@ mapped	Windows.Timeline.MFT	built-in 0.77.4	CLIENT	1
 mapped	Windows.Timeline.Prefetch	built-in 0.77.4	CLIENT	1		
 mapped	Windows.Timeline.Prefetch.Improved	artifact exchange	CLIENT	1		
 mapped	Windows.Timeline.Registry.RunMRU	built-in 0.77.4	CLIENT	1		
-out-of-scope	Windows.Triage.HighValueMemory	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Triage.SDS	built-in 0.77.4	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition/utility)	
-out-of-scope	Windows.Triage.ScreenConnect	artifact exchange	CLIENT	5	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Triage.Sysmon	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	Windows.Triage.HighValueMemory	artifact exchange	CLIENT	1		
+mapped	Windows.Triage.SDS	built-in 0.77.4	CLIENT	1		
+mapped	Windows.Triage.ScreenConnect	artifact exchange	CLIENT	5		
+mapped	Windows.Triage.Sysmon	artifact exchange	CLIENT	1		
 mapped	Windows.Triage.Targets	Triage	CLIENT	9		
 mapped	Windows.Utils.DefenderExclusion	artifact exchange	CLIENT_EVENT	2		
 mapped	Windows.Veeam.RestorePoints.BackupFiles	artifact exchange	CLIENT	1		
 mapped	Windows.Veeam.RestorePoints.MetadataFiles	artifact exchange	CLIENT	1		
-out-of-scope	Windows.Vhdx.Sys.Users	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Vhdx.VirtualClientRemover	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
-out-of-scope	Windows.Vhdx.VirtualClientRunner	artifact exchange	CLIENT	1	emits no analysable rows (collection/upload/remediation/acquisition)	
+mapped	Windows.Vhdx.Sys.Users	artifact exchange	CLIENT	1		
+mapped	Windows.Vhdx.VirtualClientRemover	artifact exchange	CLIENT	1		
+mapped	Windows.Vhdx.VirtualClientRunner	artifact exchange	CLIENT	1		
 mapped	Windows.WinSCP.Passwords	artifact exchange	CLIENT	1		

@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Memory.ProcessInfo
+//NOTE: PEB of running processes (image path, command line, cwd, environment block as read from process memory); Env may contain values that processes keep in environment variables; Timestamp = collection time (no event time in output)
+.create table WindowsMemoryProcessInfo (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    ImagePathName: string,
+    CommandLine: string,
+    CurrentDirectory: string,
+    PebBaseAddress: string,
+    Env: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryProcessInfo() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.ProcessInfo"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        ImagePathName = tostring(RawData.ImagePathName),
+        CommandLine = tostring(RawData.CommandLine),
+        CurrentDirectory = tostring(RawData.CurrentDirectory),
+        PebBaseAddress = tostring(RawData.PebBaseAddress),
+        Env = RawData.Env
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        ImagePathName,
+        CommandLine,
+        CurrentDirectory,
+        PebBaseAddress,
+        Env,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryProcessInfo policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryProcessInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,59 @@
+//ARTIFACT: Windows.Persistence.PowershellProfile
+//NOTE: PowerShell profile scripts (user + PSHome) with content; Timestamp = profile file Mtime
+.create table WindowsPersistencePowershellProfile (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
+    Content: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistencePowershellProfile() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.PowershellProfile"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Content = tostring(RawData.Content),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Atime = todatetime(RawData.Timestamps.Atime),
+        Ctime = todatetime(RawData.Timestamps.Ctime),
+        Btime = todatetime(RawData.Timestamps.Btime),
+        Hash = RawData.Hash
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
+        Content,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistencePowershellProfile policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePowershellProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

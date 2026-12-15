@@ -1,0 +1,48 @@
+//ARTIFACT: Docker.Image.Export
+//NOTE: one row with the exported image tar (docker API images/<name>/get); upstream does not alias the column, so the upload object is in RawData["upload(file=response.Content)"]; the image name is not in the row (only in the flow parameters). Timestamp = collection time (no event time in output)
+.create table DockerImageExport (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDockerImageExport() {
+    RawVelociraptorEvents
+    | where Artifact == "Docker.Image.Export"
+    | extend
+        UploadPath = tostring(RawData["upload(file=response.Content)"].Path),
+        UploadSize = tolong(RawData["upload(file=response.Content)"].Size),
+        UploadSha256 = tostring(RawData["upload(file=response.Content)"].sha256),
+        UploadMd5 = tostring(RawData["upload(file=response.Content)"].md5),
+        UploadStoredName = tostring(RawData["upload(file=response.Content)"].StoredName),
+        UploadAccessor = tostring(RawData["upload(file=response.Content)"].Accessor),
+        Upload = RawData["upload(file=response.Content)"]
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DockerImageExport policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDockerImageExport()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

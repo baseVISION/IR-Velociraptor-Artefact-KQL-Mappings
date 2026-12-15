@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Memory.Intezer", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Stderr"], "_collection_time": true, "row": {"Stdin": "", "Stdout": "Scan finished, analysis available at https://analyze.example.org/endpoint-analyses/vrtest", "Stderr": "", "ReturnCode": 0, "Complete": true}}

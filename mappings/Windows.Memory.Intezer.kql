@@ -1,0 +1,40 @@
+//ARTIFACT: Windows.Memory.Intezer
+//NOTE: Intezer scanner (memory analysis, results uploaded to Intezer) console output; the ApiKey is only a command line argument, not part of the rows
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryIntezer (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryIntezer() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.Intezer"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryIntezer policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryIntezer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

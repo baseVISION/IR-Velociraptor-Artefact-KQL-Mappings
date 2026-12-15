@@ -70,7 +70,9 @@ S-1-5-21-1111111111-2222222222-3333333333-1001, hashes may be the real hashes of
 
 ## Checks before a pull request
 1. `python3 helper_scripts/check_fixtures.py --only '<regex>'` -> 0 findings (offline: routing, columns, reserved words, transactional policies, secret columns).
-2. Lab cluster: `python3 helper_scripts/test_mappings.py --cluster <lab> --database <db> fixtures --only '<regex>'` -> 0 failed (row routed, no empty column, Timestamp is the event time).
+2. Lab cluster (connection in the gitignored `.adx-lab.json`, template `.adx-lab.example.json`):
+   `python3 helper_scripts/lab_deploy.py mappings/<Name>.kql` -> all commands Completed, then
+   `python3 helper_scripts/test_mappings.py fixtures --only '<regex>'` -> 0 failed (row routed, no empty column, Timestamp is the event time).
 3. Never run tests against a production cluster.
 
 ## Deferred / out of scope

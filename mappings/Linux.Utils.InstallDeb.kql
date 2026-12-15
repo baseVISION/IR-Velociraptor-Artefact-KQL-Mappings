@@ -1,0 +1,42 @@
+//ARTIFACT: Linux.Utils.InstallDeb
+//NOTE: one execve row per step (Updating index / Pre-seed debconf / Installing package / Reconfiguring package); rows are emitted also on failure (ReturnCode != 0). Timestamp = collection time (no event time in output)
+.create table LinuxUtilsInstallDeb (
+    Timestamp: datetime,
+    Hostname: string,
+    Step: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxUtilsInstallDeb() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Utils.InstallDeb"
+    | extend
+        Step = tostring(RawData.Step),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        Step,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxUtilsInstallDeb policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxUtilsInstallDeb()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

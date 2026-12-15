@@ -1,0 +1,53 @@
+//ARTIFACT: Windows.Remediation.Glob
+//NOTE: audit trail of file/folder deletion; Removed = rm() result (false on dry run, ReallyDoIt unset); Timestamp = Mtime of the target before deletion
+.create table WindowsRemediationGlob (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Removed: bool,
+    IsDir: bool,
+    IsLink: bool,
+    Size: long,
+    Mtime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationGlob() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Glob"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Removed = tobool(RawData.Removed),
+        IsDir = tobool(RawData.IsDir),
+        IsLink = tobool(RawData.IsLink),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Removed,
+        IsDir,
+        IsLink,
+        Size,
+        Mtime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationGlob policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

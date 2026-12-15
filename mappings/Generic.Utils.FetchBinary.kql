@@ -1,0 +1,48 @@
+//ARTIFACT: Generic.Utils.FetchBinary
+//NOTE: only rows when collected directly (called artifacts do not emit their own results): which tool binary was placed on the host, where, with which hash; DownloadStatus Downloaded|Cached. Timestamp = collection time (no event time in output)
+.create table GenericUtilsFetchBinary (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    OSPath: string,
+    SHA256: string,
+    MD5: string,
+    DownloadStatus: string,
+    FullPath: string,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericUtilsFetchBinary() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Utils.FetchBinary"
+    | extend
+        Name = tostring(RawData.Name),
+        OSPath = tostring(RawData.OSPath),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        DownloadStatus = tostring(RawData.DownloadStatus),
+        FullPath = tostring(RawData.FullPath),
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        OSPath,
+        SHA256,
+        MD5,
+        DownloadStatus,
+        FullPath,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericUtilsFetchBinary policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericUtilsFetchBinary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

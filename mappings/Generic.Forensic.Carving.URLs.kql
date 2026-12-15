@@ -1,0 +1,33 @@
+//ARTIFACT: Generic.Forensic.Carving.URLs
+//NOTE: regex-carved URLs from browser profile/cache files (no parsing, no visit time). Timestamp = collection time (no event time in output)
+.create table GenericForensicCarvingURLs (
+    Timestamp: datetime,
+    Hostname: string,
+    URL: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicCarvingURLs() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensic.Carving.URLs"
+    | extend
+        URL = tostring(RawData.URL),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        URL,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicCarvingURLs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicCarvingURLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

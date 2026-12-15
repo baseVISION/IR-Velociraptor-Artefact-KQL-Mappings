@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Remediation.ScheduledTasks
+//NOTE: scheduled tasks matched for removal (dry run or Unregister-ScheduledTask via PowerShell; the PowerShell exit code/output is not emitted, one row per execve output row); Timestamp = collection time (no event time in output)
+.create table WindowsRemediationScheduledTasks (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Command: string,
+    Arguments: string,
+    UserId: string,
+    ComHandler: string,
+    OSPath: string,
+    XML: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationScheduledTasks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.ScheduledTasks"
+    | extend
+        Name = tostring(RawData.Name),
+        Command = tostring(RawData.Command),
+        Arguments = tostring(RawData.Arguments),
+        UserId = tostring(RawData.UserId),
+        ComHandler = tostring(RawData.ComHandler),
+        OSPath = tostring(RawData.OSPath),
+        XML = RawData._XML
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Command,
+        Arguments,
+        UserId,
+        ComHandler,
+        OSPath,
+        XML,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationScheduledTasks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

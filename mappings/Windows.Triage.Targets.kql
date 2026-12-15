@@ -1,3 +1,4 @@
+//NOTE: Windows.KapeFiles.Targets (same triage-collector templates, same sources) is routed into the same tables; the Artifact column tells them apart
 //NOTE: triage collector >= Oct 2026 (9395456) renamed the source 'All Matches Metadata' -> 'All_Matches_Metadata' - both are matched
 //ARTIFACT: Windows.Triage.Targets/SearchGlobs
 .create table WindowsTriageTargetsSearchGlobs (
@@ -14,7 +15,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsSearchGlobs() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/SearchGlobs"
+    | where Artifact in ("Windows.Triage.Targets/SearchGlobs", "Windows.KapeFiles.Targets/SearchGlobs")
     | extend 
         Rule = tostring(RawData.Rule),
         Glob = tostring(RawData.Glob)
@@ -33,6 +34,7 @@
 .alter table WindowsTriageTargetsSearchGlobs policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageTargetsSearchGlobs()", "IsEnabled": "True", "IsTransactional": true}]'
 
 //ARTIFACT: Windows.Triage.Targets/Uploads
+//NOTE: SourceFileSha256 falls back to Details.Hashes.SHA256 (the triage collector selects Details.Hash.SHA256, which GetDetails() never sets, so the original field is always empty)
 .create table WindowsTriageTargetsUploads (
     Timestamp: datetime,
     Hostname: string,
@@ -61,7 +63,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsUploads() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/Uploads"
+    | where Artifact in ("Windows.Triage.Targets/Uploads", "Windows.KapeFiles.Targets/Uploads")
     | extend 
         SourceFile = tostring(RawData.SourceFile),
         FileSize = tolong(RawData.FileSize),
@@ -71,7 +73,7 @@
         LastAccessed = todatetime(RawData.LastAccessed),
         CopiedOnTimestamp = todatetime(RawData.CopiedOnTimestamp),
         DestinationFile = tostring(RawData.DestinationFile),
-        SourceFileSha256 = tostring(RawData.SourceFileSha256),
+        SourceFileSha256 = coalesce(tostring(RawData.SourceFileSha256), tostring(RawData.Details.Hashes.SHA256)),
         StoredName = tostring(RawData.Upload.StoredName),
         UploadId = tolong(RawData.Upload.UploadId),
         UploadSize = tolong(RawData.Upload.Size),
@@ -129,7 +131,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAllMatchesMetadata() {
     RawVelociraptorEvents
-    | where Artifact in ("Windows.Triage.Targets/All Matches Metadata", "Windows.Triage.Targets/All_Matches_Metadata")
+    | where Artifact in ("Windows.Triage.Targets/All Matches Metadata", "Windows.Triage.Targets/All_Matches_Metadata", "Windows.KapeFiles.Targets/All Matches Metadata", "Windows.KapeFiles.Targets/All_Matches_Metadata")
     | extend 
         Type = tostring(RawData.Type),
         SourceFile = tostring(RawData.SourceFile),
@@ -195,7 +197,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsPrefetchBinariesExecutables() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/PrefetchBinaries_Executables"
+    | where Artifact in ("Windows.Triage.Targets/PrefetchBinaries_Executables", "Windows.KapeFiles.Targets/PrefetchBinaries_Executables")
     | extend
         Executable = tostring(RawData.Executable),
         Hash = tostring(RawData.Hash),
@@ -287,7 +289,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAdaptiveScheduledTasksCommands() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/AdaptiveScheduledTasks_Commands"
+    | where Artifact in ("Windows.Triage.Targets/AdaptiveScheduledTasks_Commands", "Windows.KapeFiles.Targets/AdaptiveScheduledTasks_Commands")
     | extend
         TaskName = tostring(RawData.TaskName),
         Command = tostring(RawData.Command),
@@ -382,7 +384,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAdaptiveServicesExecutables() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/AdaptiveServices_Executables"
+    | where Artifact in ("Windows.Triage.Targets/AdaptiveServices_Executables", "Windows.KapeFiles.Targets/AdaptiveServices_Executables")
     | extend
         Name = tostring(RawData.Name),
         DisplayName = tostring(RawData.DisplayName),
@@ -484,7 +486,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsLnkTargetsTargets() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/LnkTargets_Targets"
+    | where Artifact in ("Windows.Triage.Targets/LnkTargets_Targets", "Windows.KapeFiles.Targets/LnkTargets_Targets")
     | extend
         SourceFilePath = tostring(RawData.SourceFile.OSPath),
         LinkTarget = tostring(RawData.LinkTarget.LinkTarget),
@@ -584,7 +586,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsNetstatNetstatEnriched() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/Netstat_NetstatEnriched"
+    | where Artifact in ("Windows.Triage.Targets/Netstat_NetstatEnriched", "Windows.KapeFiles.Targets/Netstat_NetstatEnriched")
     | extend
         Pid = tolong(RawData.Pid),
         ProcessName = tostring(RawData.ProcessInfo.Name),
@@ -671,7 +673,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsPsListFromPslist() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/PsList_From_Pslist"
+    | where Artifact in ("Windows.Triage.Targets/PsList_From_Pslist", "Windows.KapeFiles.Targets/PsList_From_Pslist")
     | extend
         Name = tostring(RawData.Name),
         Pid = tolong(RawData.Pid),

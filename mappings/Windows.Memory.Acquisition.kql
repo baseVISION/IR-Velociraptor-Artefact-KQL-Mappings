@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Memory.Acquisition
+//NOTE: winpmem physical memory image: ImageInfo = winpmem() stats (+ ImageSize, Image temp path), Upload = PhysicalMemory.dd
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryAcquisition (
+    Timestamp: datetime,
+    Hostname: string,
+    ImageSize: long,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    ImageInfo: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryAcquisition() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.Acquisition"
+    | extend
+        ImageSize = tolong(RawData.ImageInfo.ImageSize),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        ImageInfo = RawData.ImageInfo,
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        ImageSize,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        ImageInfo,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryAcquisition policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryAcquisition()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

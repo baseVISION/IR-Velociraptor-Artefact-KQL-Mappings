@@ -1,0 +1,60 @@
+//ARTIFACT: Windows.Carving.BRc4
+//NOTE: Brute Ratel C4 config carver; process scan (Pid/ProcessName/CommandLine) or file/bytes scan (OSPath/Size/Hash); BRc4Config = decoded config split on '|' (list of {_value}); Timestamp = collection time (no event time in output)
+.create table WindowsCarvingBRc4 (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    BRc4Config: dynamic,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    OSPath: string,
+    Size: long,
+    HashSHA256: string,
+    HitOffset: long,
+    RawConfig: string,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingBRc4() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.BRc4"
+    | extend
+        Rule = tostring(RawData.Rule),
+        BRc4Config = RawData.BRc4Config,
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        HashSHA256 = tostring(RawData.Hash.SHA256),
+        HitOffset = tolong(RawData.HitOffset),
+        RawConfig = tostring(RawData._RawConfig),
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        BRc4Config,
+        Pid,
+        ProcessName,
+        CommandLine,
+        OSPath,
+        Size,
+        HashSHA256,
+        HitOffset,
+        RawConfig,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingBRc4 policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingBRc4()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

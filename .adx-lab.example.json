@@ -1,0 +1,1 @@
+{"cluster": "https://<lab-cluster>.<region>.kusto.windows.net", "database": "<database>"}

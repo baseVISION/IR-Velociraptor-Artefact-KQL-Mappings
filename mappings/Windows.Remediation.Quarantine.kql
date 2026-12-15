@@ -1,0 +1,35 @@
+//ARTIFACT: Windows.Remediation.Quarantine
+//NOTE: one row per IPsec quarantine step (policy delete/create, filters, actions, rules, assign, connection test); Result = netsh output or step message; Timestamp = Time of the step
+.create table WindowsRemediationQuarantine (
+    Timestamp: datetime,
+    Hostname: string,
+    Result: string,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationQuarantine() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Quarantine"
+    | extend
+        Result = tostring(RawData.Result),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Result,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationQuarantine policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Carving.BumbleBee", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"ProcessName": "rundll32.exe", "CommandLine": "rundll32.exe C:\\Users\\vrtest\\AppData\\Local\\Temp\\vrtest.dll,IternalJob", "Pid": 4242, "BumbleBeeC2": "192.0.2.10"}}

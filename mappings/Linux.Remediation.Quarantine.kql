@@ -1,0 +1,34 @@
+//ARTIFACT: Linux.Remediation.Quarantine
+//NOTE: one row per nftables step (table/chain/rule added, connection tests, removal); Timestamp = Time of the step
+.create table LinuxRemediationQuarantine (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Result: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxRemediationQuarantine() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Remediation.Quarantine"
+    | extend
+        Time = todatetime(RawData.Time),
+        Result = tostring(RawData.Result)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Result,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxRemediationQuarantine policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

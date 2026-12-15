@@ -1,0 +1,168 @@
+//ARTIFACT: Windows.Memory.InjectedThreadEx
+//NOTE: Get-InjectedThreadEx findings parsed from PowerShell text output (all values are strings); ThreadStartTime/ProcessLogonSessionStartTime are locale strings, kept as text
+//NOTE: Timestamp = collection time (no parseable event time in output)
+.create table WindowsMemoryInjectedThreadEx (
+    Timestamp: datetime,
+    Hostname: string,
+    Detections: string,
+    ProcessName: string,
+    ProcessId: long,
+    ThreadId: long,
+    ProcessUserName: string,
+    Path: string,
+    CommandLine: string,
+    Win32StartAddress: string,
+    Win32StartAddressModule: string,
+    Win32StartAddressModuleSigned: string,
+    Win32StartAddressPrivate: string,
+    MemoryProtection: string,
+    AllocatedMemoryProtection: string,
+    MemoryState: string,
+    MemoryType: string,
+    Size: long,
+    ThreadStartTime: string,
+    PathMismatch: string,
+    KernelPath: string,
+    Wow64: string,
+    ProcessIntegrity: string,
+    ProcessPrivilege: string,
+    ProcessLogonId: string,
+    ProcessSecurityIdentifier: string,
+    ProcessLogonSessionStartTime: string,
+    ProcessLogonType: string,
+    ProcessAuthenticationPackage: string,
+    BasePriority: string,
+    WaitReason: string,
+    IsUniqueThreadToken: string,
+    StartBytes: string,
+    TailBytes: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryInjectedThreadEx() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.InjectedThreadEx"
+    | extend
+        Detections = tostring(RawData.Detections),
+        ProcessName = tostring(RawData.ProcessName),
+        ProcessId = tolong(RawData.ProcessId),
+        ThreadId = tolong(RawData.ThreadId),
+        ProcessUserName = tostring(RawData.ProcessUserName),
+        Path = tostring(RawData.Path),
+        CommandLine = tostring(RawData.CommandLine),
+        Win32StartAddress = tostring(RawData.Win32StartAddress),
+        Win32StartAddressModule = tostring(RawData.Win32StartAddressModule),
+        Win32StartAddressModuleSigned = tostring(RawData.Win32StartAddressModuleSigned),
+        Win32StartAddressPrivate = tostring(RawData.Win32StartAddressPrivate),
+        MemoryProtection = tostring(RawData.MemoryProtection),
+        AllocatedMemoryProtection = tostring(RawData.AllocatedMemoryProtection),
+        MemoryState = tostring(RawData.MemoryState),
+        MemoryType = tostring(RawData.MemoryType),
+        Size = tolong(RawData.Size),
+        ThreadStartTime = tostring(RawData.ThreadStartTime),
+        PathMismatch = tostring(RawData.PathMismatch),
+        KernelPath = tostring(RawData.KernelPath),
+        Wow64 = tostring(RawData.Wow64),
+        ProcessIntegrity = tostring(RawData.ProcessIntegrity),
+        ProcessPrivilege = tostring(RawData.ProcessPrivilege),
+        ProcessLogonId = tostring(RawData.ProcessLogonId),
+        ProcessSecurityIdentifier = tostring(RawData.ProcessSecurityIdentifier),
+        ProcessLogonSessionStartTime = tostring(RawData.ProcessLogonSessionStartTime),
+        ProcessLogonType = tostring(RawData.ProcessLogonType),
+        ProcessAuthenticationPackage = tostring(RawData.ProcessAuthenticationPackage),
+        BasePriority = tostring(RawData.BasePriority),
+        WaitReason = tostring(RawData.WaitReason),
+        IsUniqueThreadToken = tostring(RawData.IsUniqueThreadToken),
+        StartBytes = tostring(RawData.StartBytes),
+        TailBytes = tostring(RawData.TailBytes)
+    | project
+        Timestamp,
+        Hostname,
+        Detections,
+        ProcessName,
+        ProcessId,
+        ThreadId,
+        ProcessUserName,
+        Path,
+        CommandLine,
+        Win32StartAddress,
+        Win32StartAddressModule,
+        Win32StartAddressModuleSigned,
+        Win32StartAddressPrivate,
+        MemoryProtection,
+        AllocatedMemoryProtection,
+        MemoryState,
+        MemoryType,
+        Size,
+        ThreadStartTime,
+        PathMismatch,
+        KernelPath,
+        Wow64,
+        ProcessIntegrity,
+        ProcessPrivilege,
+        ProcessLogonId,
+        ProcessSecurityIdentifier,
+        ProcessLogonSessionStartTime,
+        ProcessLogonType,
+        ProcessAuthenticationPackage,
+        BasePriority,
+        WaitReason,
+        IsUniqueThreadToken,
+        StartBytes,
+        TailBytes,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryInjectedThreadEx policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryInjectedThreadEx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.InjectedThreadEx/RawResults
+//NOTE: raw PowerShell output blocks of Get-InjectedThreadEx (execve sep=\r\n\r\n) + ScanSettings
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryInjectedThreadExRawResults (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    ScanSettings: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryInjectedThreadExRawResults() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.InjectedThreadEx/RawResults"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        ScanSettings = RawData.ScanSettings
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        ScanSettings,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryInjectedThreadExRawResults policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryInjectedThreadExRawResults()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

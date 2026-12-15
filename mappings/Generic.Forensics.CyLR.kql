@@ -1,0 +1,69 @@
+//ARTIFACT: Generic.Forensics.CyLR
+//NOTE: one row: ForensicFile = uploaded CyLR zip (<HOSTNAME>.zip), LogFile = CylR.log; empty upload = CyLR failed (its stdout is not in the row). Timestamp = collection time (no event time in output)
+.create table GenericForensicsCyLR (
+    Timestamp: datetime,
+    Hostname: string,
+    ForensicFilePath: string,
+    ForensicFileSize: long,
+    ForensicFileSha256: string,
+    ForensicFileMd5: string,
+    ForensicFileStoredName: string,
+    ForensicFileAccessor: string,
+    LogFilePath: string,
+    LogFileSize: long,
+    LogFileSha256: string,
+    LogFileMd5: string,
+    LogFileStoredName: string,
+    LogFileAccessor: string,
+    ForensicFile: dynamic,
+    LogFile: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicsCyLR() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensics.CyLR"
+    | extend
+        ForensicFilePath = tostring(RawData.ForensicFile.Path),
+        ForensicFileSize = tolong(RawData.ForensicFile.Size),
+        ForensicFileSha256 = tostring(RawData.ForensicFile.sha256),
+        ForensicFileMd5 = tostring(RawData.ForensicFile.md5),
+        ForensicFileStoredName = tostring(RawData.ForensicFile.StoredName),
+        ForensicFileAccessor = tostring(RawData.ForensicFile.Accessor),
+        LogFilePath = tostring(RawData.LogFile.Path),
+        LogFileSize = tolong(RawData.LogFile.Size),
+        LogFileSha256 = tostring(RawData.LogFile.sha256),
+        LogFileMd5 = tostring(RawData.LogFile.md5),
+        LogFileStoredName = tostring(RawData.LogFile.StoredName),
+        LogFileAccessor = tostring(RawData.LogFile.Accessor),
+        ForensicFile = RawData.ForensicFile,
+        LogFile = RawData.LogFile
+    | project
+        Timestamp,
+        Hostname,
+        ForensicFilePath,
+        ForensicFileSize,
+        ForensicFileSha256,
+        ForensicFileMd5,
+        ForensicFileStoredName,
+        ForensicFileAccessor,
+        LogFilePath,
+        LogFileSize,
+        LogFileSha256,
+        LogFileMd5,
+        LogFileStoredName,
+        LogFileAccessor,
+        ForensicFile,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicsCyLR policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicsCyLR()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

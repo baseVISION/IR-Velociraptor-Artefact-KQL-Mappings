@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Vhdx.VirtualClientRemover
+//NOTE: virtual (remapped VHDX) Velociraptor client processes, killed with taskkill when ReallyKillProcess (Execve = taskkill result, absent on dry run); Vhdx folder deletion is not reported; Timestamp = collection time (no event time in output)
+.create table WindowsVhdxVirtualClientRemover (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    Exe: string,
+    CommandLine: string,
+    Killed: bool,
+    ReturnCode: long,
+    Stdout: string,
+    Stderr: string,
+    Execve: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsVhdxVirtualClientRemover() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Vhdx.VirtualClientRemover"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        Killed = tobool(RawData.Killed),
+        ReturnCode = tolong(RawData.Execve.ReturnCode),
+        Stdout = tostring(RawData.Execve.Stdout),
+        Stderr = tostring(RawData.Execve.Stderr),
+        Execve = RawData.Execve
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        Exe,
+        CommandLine,
+        Killed,
+        ReturnCode,
+        Stdout,
+        Stderr,
+        Execve,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsVhdxVirtualClientRemover policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRemover()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

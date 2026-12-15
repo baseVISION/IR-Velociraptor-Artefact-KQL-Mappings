@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Registry.NTUser.Upload
+//NOTE: one row per uploaded NTUSER.DAT (Upload null if the hive could not be read); ProfileUser = profile folder name from the upload path; Timestamp = collection time (no event time in output)
+.create table WindowsRegistryNTUserUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    ProfileUser: string,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    StoredSize: long,
+    StoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryNTUserUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.NTUser.Upload"
+    | extend
+        ProfileUser = tostring(RawData.Upload.Components[-2]),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        StoredSize = tolong(RawData.Upload.StoredSize),
+        StoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        ProfileUser,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        StoredSize,
+        StoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryNTUserUpload policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUserUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,163 @@
+//ARTIFACT: Linux.Triage.UAC/SearchGlobs
+//NOTE: UAC rules + globs selected for this collection. Timestamp = collection time (no event time in output)
+.create table LinuxTriageUACSearchGlobs (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Glob: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageUACSearchGlobs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Triage.UAC/SearchGlobs"
+    | extend
+        Rule = tostring(RawData.Rule),
+        Glob = tostring(RawData.Glob)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Glob,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageUACSearchGlobs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageUACSearchGlobs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Triage.UAC/All Matches Metadata, Linux.Triage.UAC/All_Matches_Metadata
+//NOTE: every file matched by the UAC globs (also files not uploaded); Data.Globs = matching globs; Timestamp = file Modified; both source spellings matched (Windows.Triage.Targets renamed it)
+.create table LinuxTriageUACAllMatchesMetadata (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    Size: long,
+    Created: datetime,
+    Modified: datetime,
+    Changed: datetime,
+    LastAccessed: datetime,
+    Type: string,
+    Accessor: string,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageUACAllMatchesMetadata() {
+    RawVelociraptorEvents
+    | where Artifact in ("Linux.Triage.UAC/All Matches Metadata", "Linux.Triage.UAC/All_Matches_Metadata")
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        Size = tolong(RawData.Size),
+        Created = todatetime(RawData.Created),
+        Modified = todatetime(RawData.Modified),
+        Changed = todatetime(RawData.Changed),
+        LastAccessed = todatetime(RawData.LastAccessed),
+        Type = tostring(RawData["Type"]),
+        Accessor = tostring(RawData.Accessor),
+        Data = RawData.Data
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        Size,
+        Created,
+        Modified,
+        Changed,
+        LastAccessed,
+        Type,
+        Accessor,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageUACAllMatchesMetadata policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageUACAllMatchesMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Triage.UAC/Uploads
+//NOTE: one row per collected file; SourceFileSha256 falls back to Details.Hashes.SHA256 (upstream selects Details.Hash.SHA256, which GetDetails() never sets); empty Upload = not uploaded (Details.ShouldUpload false); Timestamp = file Modified
+.create table LinuxTriageUACUploads (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    FileSize: long,
+    SourceFileSha256: string,
+    Created: datetime,
+    Modified: datetime,
+    Changed: datetime,
+    LastAccessed: datetime,
+    CopiedOnTimestamp: datetime,
+    DestinationFile: string,
+    UploadStoredName: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadAccessor: string,
+    Details: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageUACUploads() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Triage.UAC/Uploads"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        FileSize = tolong(RawData.FileSize),
+        SourceFileSha256 = tostring(coalesce(RawData.SourceFileSha256, RawData.Details.Hashes.SHA256)),
+        Created = todatetime(RawData.Created),
+        Modified = todatetime(RawData.Modified),
+        Changed = todatetime(RawData.Changed),
+        LastAccessed = todatetime(RawData.LastAccessed),
+        CopiedOnTimestamp = todatetime(RawData.CopiedOnTimestamp),
+        DestinationFile = tostring(RawData.DestinationFile),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Details = RawData.Details,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        FileSize,
+        SourceFileSha256,
+        Created,
+        Modified,
+        Changed,
+        LastAccessed,
+        CopiedOnTimestamp,
+        DestinationFile,
+        UploadStoredName,
+        UploadSize,
+        UploadSha256,
+        UploadAccessor,
+        Details,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageUACUploads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageUACUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

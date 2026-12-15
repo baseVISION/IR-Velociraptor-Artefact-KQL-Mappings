@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Carving.SquirrelWaffle
+//NOTE: file scan (TargetFileGlob -> FullPath) or process scan (Pid/ProcessName/CommandLine/Exe); DecodedConfigs = decoded C2 URL / blocklist text; upstream process mode reads Strings[0].Base from proc_yara (emits String since 0.7.x) and returns no rows until fixed
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsCarvingSquirrelWaffle (
+    Timestamp: datetime,
+    Hostname: string,
+    YaraRule: string,
+    DecodedConfigs: string,
+    FullPath: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Exe: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingSquirrelWaffle() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.SquirrelWaffle"
+    | extend
+        YaraRule = tostring(RawData.YaraRule),
+        DecodedConfigs = tostring(RawData.DecodedConfigs),
+        FullPath = tostring(RawData.FullPath),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        Exe = tostring(RawData.Exe)
+    | project
+        Timestamp,
+        Hostname,
+        YaraRule,
+        DecodedConfigs,
+        FullPath,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Exe,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingSquirrelWaffle policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingSquirrelWaffle()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

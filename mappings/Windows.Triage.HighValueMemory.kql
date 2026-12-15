@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Triage.HighValueMemory
+//NOTE: process memory dumps of archive/exfil tools and consoles; FullPath = local temp dump file, UploadPath = '<ProcessName>_<Pid>'; Timestamp = collection time (no event time in output)
+.create table WindowsTriageHighValueMemory (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    CommandLine: string,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    FullPath: string,
+    CrashDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageHighValueMemory() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.HighValueMemory"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        UploadPath = tostring(RawData.CrashDump.Path),
+        UploadSize = tolong(RawData.CrashDump.Size),
+        SHA256 = tostring(RawData.CrashDump.sha256),
+        MD5 = tostring(RawData.CrashDump.md5),
+        FullPath = tostring(RawData.FullPath),
+        CrashDump = RawData.CrashDump
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        CommandLine,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        FullPath,
+        CrashDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageHighValueMemory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageHighValueMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

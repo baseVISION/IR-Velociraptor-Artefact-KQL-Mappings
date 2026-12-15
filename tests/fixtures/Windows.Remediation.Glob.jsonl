@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Remediation.Glob", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"OSPath": "C:\\Users\\alice\\AppData\\Roaming\\vrtest\\vrtest.exe", "Removed": true, "Size": 81920, "Mtime": "2026-12-01T10:00:00Z", "Ctime": "2026-12-01T10:00:00Z", "Btime": "2026-12-01T09:59:00Z", "IsDir": false, "IsLink": false}}

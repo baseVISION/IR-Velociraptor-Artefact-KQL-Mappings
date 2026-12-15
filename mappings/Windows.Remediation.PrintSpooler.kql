@@ -1,0 +1,49 @@
+//ARTIFACT: Windows.Remediation.PrintSpooler
+//NOTE: state of the spooler registry values AFTER the optional mitigation (reg add output is not emitted); ModifiedTime is always null (upstream selects lowercase 'mtime'); Timestamp = collection time (no event time in output)
+.create table WindowsRemediationPrintSpooler (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyName: string,
+    KeyValue: string,
+    KeyType: string,
+    FullPath: string,
+    Description: string,
+    PotentialValues: string,
+    ModifiedTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationPrintSpooler() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.PrintSpooler"
+    | extend
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tostring(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        FullPath = tostring(RawData.FullPath),
+        Description = tostring(RawData.Description),
+        PotentialValues = tostring(RawData["Potential Values"]),
+        ModifiedTime = todatetime(RawData.ModifiedTime)
+    | project
+        Timestamp,
+        Hostname,
+        KeyName,
+        KeyValue,
+        KeyType,
+        FullPath,
+        Description,
+        PotentialValues,
+        ModifiedTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationPrintSpooler policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationPrintSpooler()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

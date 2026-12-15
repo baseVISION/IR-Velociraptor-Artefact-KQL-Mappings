@@ -1,0 +1,55 @@
+//ARTIFACT: Windows.Memory.ProcessDump
+//NOTE: one row per dumped process: CrashDump (minidump, OSPath = temp dump file) or ProcessMemory (VelociraptorCompatible sparse upload); Dump* columns come from whichever is present
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryProcessDump (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    DumpPath: string,
+    DumpSize: long,
+    DumpSha256: string,
+    OSPath: string,
+    CrashDump: dynamic,
+    ProcessMemory: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryProcessDump() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.ProcessDump"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        DumpPath = tostring(coalesce(RawData.CrashDump, RawData.ProcessMemory).Path),
+        DumpSize = tolong(coalesce(RawData.CrashDump, RawData.ProcessMemory).Size),
+        DumpSha256 = tostring(coalesce(RawData.CrashDump, RawData.ProcessMemory).sha256),
+        OSPath = tostring(RawData.OSPath),
+        CrashDump = RawData.CrashDump,
+        ProcessMemory = RawData.ProcessMemory
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        CommandLine,
+        DumpPath,
+        DumpSize,
+        DumpSha256,
+        OSPath,
+        CrashDump,
+        ProcessMemory,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryProcessDump policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryProcessDump()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,5 +1,5 @@
 // Combined KQL mappings for Velociraptor Artefacts
-// Generated on: Tue 15 Dec 09:22:52 CET 2026
+// Generated on: Tue 15 Dec 10:18:01 CET 2026
 // Source directory: mappings
 
 
@@ -222,6 +222,93 @@
 
 .alter table CustomMacOSDetectionDylibHijackingLibraryValidation policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingLibraryValidation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/CyberTriage.Collector.kql
+// ============================================
+
+//ARTIFACT: CyberTriage.Collector/Run Deployer Script
+//NOTE: execve() row of the PowerShell deployer script (downloads + runs the Cyber Triage collector); audit trail of the collection, ReturnCode != 0 = failed. Timestamp = collection time (no event time in output)
+.create table CyberTriageCollectorRunDeployerScript (
+    Timestamp: datetime,
+    Hostname: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteCyberTriageCollectorRunDeployerScript() {
+    RawVelociraptorEvents
+    | where Artifact == "CyberTriage.Collector/Run Deployer Script"
+    | extend
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table CyberTriageCollectorRunDeployerScript policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCyberTriageCollectorRunDeployerScript()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: CyberTriage.Collector/Get Collector File Metadata and Upload
+//NOTE: one row per collector output file uploaded to the server; CopiedOnTimestamp = now() (epoch seconds, upload time); the artifact emits no file times. Timestamp = collection time (no event time in output)
+.create table CyberTriageCollectorGetCollectorFileMetadataandUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    DestinationFile: string,
+    FileSize: long,
+    SourceFileSha256: string,
+    CopiedOnTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteCyberTriageCollectorGetCollectorFileMetadataandUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "CyberTriage.Collector/Get Collector File Metadata and Upload"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        DestinationFile = tostring(RawData.DestinationFile),
+        FileSize = tolong(RawData.FileSize),
+        SourceFileSha256 = tostring(RawData.SourceFileSha256),
+        CopiedOnTimestamp = unixtime_seconds_todatetime(tolong(RawData.CopiedOnTimestamp))
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        DestinationFile,
+        FileSize,
+        SourceFileSha256,
+        CopiedOnTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table CyberTriageCollectorGetCollectorFileMetadataandUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCyberTriageCollectorGetCollectorFileMetadataandUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Detection.Application.CursedChrome.kql
@@ -2755,6 +2842,59 @@
 .alter table DetectRaptorWindowsRegistryNetworkProviderProviderOrder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsRegistryNetworkProviderProviderOrder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Docker.Image.Export.kql
+// ============================================
+
+//ARTIFACT: Docker.Image.Export
+//NOTE: one row with the exported image tar (docker API images/<name>/get); upstream does not alias the column, so the upload object is in RawData["upload(file=response.Content)"]; the image name is not in the row (only in the flow parameters). Timestamp = collection time (no event time in output)
+.create table DockerImageExport (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteDockerImageExport() {
+    RawVelociraptorEvents
+    | where Artifact == "Docker.Image.Export"
+    | extend
+        UploadPath = tostring(RawData["upload(file=response.Content)"].Path),
+        UploadSize = tolong(RawData["upload(file=response.Content)"].Size),
+        UploadSha256 = tostring(RawData["upload(file=response.Content)"].sha256),
+        UploadMd5 = tostring(RawData["upload(file=response.Content)"].md5),
+        UploadStoredName = tostring(RawData["upload(file=response.Content)"].StoredName),
+        UploadAccessor = tostring(RawData["upload(file=response.Content)"].Accessor),
+        Upload = RawData["upload(file=response.Content)"]
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table DockerImageExport policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDockerImageExport()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Elastic.EventLogs.Sysmon.kql
 // ============================================
 
@@ -3749,6 +3889,50 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientADStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Generic.Client.CleanupTemp.kql
+// ============================================
+
+//ARTIFACT: Generic.Client.CleanupTemp
+//NOTE: files in the client temp dir older than AgeSeconds; Removed = rm() result, empty unless ReadllyDoIt (sic) was set - audit trail of what the responder deleted. Mtime kept as column. Timestamp = collection time (no event time in output)
+.create table GenericClientCleanupTemp (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Removed: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientCleanupTemp() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.CleanupTemp"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Removed = tobool(RawData.Removed)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        Mtime,
+        Removed,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientCleanupTemp policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientCleanupTemp()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Generic.Client.Defender.Health.kql
 // ============================================
 
@@ -4277,6 +4461,94 @@
 .alter table GenericClientLocalLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientLocalLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Generic.Client.LocalLogsRetrieve.kql
+// ============================================
+
+//ARTIFACT: Generic.Client.LocalLogsRetrieve
+//NOTE: one row with the uploaded encrypted local client log (decrypt on the server with read_crypto_file()); empty Upload = file missing. Timestamp = collection time (no event time in output)
+.create table GenericClientLocalLogsRetrieve (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientLocalLogsRetrieve() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.LocalLogsRetrieve"
+    | extend
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientLocalLogsRetrieve policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientLocalLogsRetrieve()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Generic.Client.Rekey.kql
+// ============================================
+
+//ARTIFACT: Generic.Client.Rekey
+//NOTE: rekey() returns the NEW client id (column "rekey(wait=Wait)", not aliased upstream); the row is stored under the OLD ClientId, so this table links old -> new id of cloned clients; empty = rekey failed. Timestamp = collection time (no event time in output)
+.create table GenericClientRekey (
+    Timestamp: datetime,
+    Hostname: string,
+    NewClientId: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientRekey() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.Rekey"
+    | extend
+        NewClientId = tostring(RawData["rekey(wait=Wait)"])
+    | project
+        Timestamp,
+        Hostname,
+        NewClientId,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientRekey policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientRekey()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Generic.Client.Stats.kql
 // ============================================
 
@@ -4400,6 +4672,74 @@
 }
 
 .alter table GenericClientVQL policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericClientVQL()", "IsEnabled": "True", "IsTransactional": true}]'
+
+// ============================================
+// Source: mappings/Generic.Collection.UAC.kql
+// ============================================
+
+//ARTIFACT: Generic.Collection.UAC
+//NOTE: chain of two row kinds: UAC run output (execve with sep=\n -> one row per stdout line: Stdout/Stderr/ReturnCode/Complete) and one row per uploaded uac-*.log / uac-*.tar.gz (OSPath, Upload). Timestamp = collection time (no event time in output)
+.create table GenericCollectionUAC (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericCollectionUAC() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Collection.UAC"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericCollectionUAC policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectionUAC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Generic.Collectors.File.kql
@@ -5744,6 +6084,44 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericFileLineScanRegexHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Generic.Forensic.Carving.URLs.kql
+// ============================================
+
+//ARTIFACT: Generic.Forensic.Carving.URLs
+//NOTE: regex-carved URLs from browser profile/cache files (no parsing, no visit time). Timestamp = collection time (no event time in output)
+.create table GenericForensicCarvingURLs (
+    Timestamp: datetime,
+    Hostname: string,
+    URL: string,
+    OSPath: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicCarvingURLs() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensic.Carving.URLs"
+    | extend
+        URL = tostring(RawData.URL),
+        OSPath = tostring(RawData.OSPath)
+    | project
+        Timestamp,
+        Hostname,
+        URL,
+        OSPath,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicCarvingURLs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicCarvingURLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Generic.Forensic.LocalHashes.Glob.kql
 // ============================================
 
@@ -5831,6 +6209,80 @@
 
 .alter table GenericForensicLocalHashesQuery policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicLocalHashesQuery()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Generic.Forensics.CyLR.kql
+// ============================================
+
+//ARTIFACT: Generic.Forensics.CyLR
+//NOTE: one row: ForensicFile = uploaded CyLR zip (<HOSTNAME>.zip), LogFile = CylR.log; empty upload = CyLR failed (its stdout is not in the row). Timestamp = collection time (no event time in output)
+.create table GenericForensicsCyLR (
+    Timestamp: datetime,
+    Hostname: string,
+    ForensicFilePath: string,
+    ForensicFileSize: long,
+    ForensicFileSha256: string,
+    ForensicFileMd5: string,
+    ForensicFileStoredName: string,
+    ForensicFileAccessor: string,
+    LogFilePath: string,
+    LogFileSize: long,
+    LogFileSha256: string,
+    LogFileMd5: string,
+    LogFileStoredName: string,
+    LogFileAccessor: string,
+    ForensicFile: dynamic,
+    LogFile: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericForensicsCyLR() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Forensics.CyLR"
+    | extend
+        ForensicFilePath = tostring(RawData.ForensicFile.Path),
+        ForensicFileSize = tolong(RawData.ForensicFile.Size),
+        ForensicFileSha256 = tostring(RawData.ForensicFile.sha256),
+        ForensicFileMd5 = tostring(RawData.ForensicFile.md5),
+        ForensicFileStoredName = tostring(RawData.ForensicFile.StoredName),
+        ForensicFileAccessor = tostring(RawData.ForensicFile.Accessor),
+        LogFilePath = tostring(RawData.LogFile.Path),
+        LogFileSize = tolong(RawData.LogFile.Size),
+        LogFileSha256 = tostring(RawData.LogFile.sha256),
+        LogFileMd5 = tostring(RawData.LogFile.md5),
+        LogFileStoredName = tostring(RawData.LogFile.StoredName),
+        LogFileAccessor = tostring(RawData.LogFile.Accessor),
+        ForensicFile = RawData.ForensicFile,
+        LogFile = RawData.LogFile
+    | project
+        Timestamp,
+        Hostname,
+        ForensicFilePath,
+        ForensicFileSize,
+        ForensicFileSha256,
+        ForensicFileMd5,
+        ForensicFileStoredName,
+        ForensicFileAccessor,
+        LogFilePath,
+        LogFileSize,
+        LogFileSha256,
+        LogFileMd5,
+        LogFileStoredName,
+        LogFileAccessor,
+        ForensicFile,
+        LogFile,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericForensicsCyLR policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicsCyLR()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Generic.Forensics.HashSameness.kql
@@ -9604,6 +10056,59 @@
 .alter table GenericSystemPstree policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericSystemPstree()","IsTransactional":false}]'
 
 // ============================================
+// Source: mappings/Generic.Utils.FetchBinary.kql
+// ============================================
+
+//ARTIFACT: Generic.Utils.FetchBinary
+//NOTE: only rows when collected directly (called artifacts do not emit their own results): which tool binary was placed on the host, where, with which hash; DownloadStatus Downloaded|Cached. Timestamp = collection time (no event time in output)
+.create table GenericUtilsFetchBinary (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    OSPath: string,
+    SHA256: string,
+    MD5: string,
+    DownloadStatus: string,
+    FullPath: string,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericUtilsFetchBinary() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Utils.FetchBinary"
+    | extend
+        Name = tostring(RawData.Name),
+        OSPath = tostring(RawData.OSPath),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        DownloadStatus = tostring(RawData.DownloadStatus),
+        FullPath = tostring(RawData.FullPath),
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        OSPath,
+        SHA256,
+        MD5,
+        DownloadStatus,
+        FullPath,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericUtilsFetchBinary policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericUtilsFetchBinary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Generic.VSCode.Extensions.kql
 // ============================================
 
@@ -9839,6 +10344,75 @@
 
 .alter table LinuxApplicationsChromeExtensions policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsChromeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Applications.Chrome.Extensions.Upload.kql
+// ============================================
+
+//ARTIFACT: Linux.Applications.Chrome.Extensions.Upload
+//NOTE: one row per uploaded Chrome extension file per user; Timestamp = file Mtime
+.create table LinuxApplicationsChromeExtensionsUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    Uid: long,
+    OSPath: string,
+    Mtime: datetime,
+    Ctime: datetime,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxApplicationsChromeExtensionsUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Applications.Chrome.Extensions.Upload"
+    | extend
+        User = tostring(RawData.User),
+        Uid = tolong(RawData.Uid),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Uid,
+        OSPath,
+        Mtime,
+        Ctime,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxApplicationsChromeExtensionsUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsChromeExtensionsUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Linux.Applications.Docker.Info.kql
@@ -10150,6 +10724,60 @@
 
 .alter table LinuxApplicationsWgetHSTS policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsWgetHSTS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Carving.SSHLogs.kql
+// ============================================
+
+//ARTIFACT: Linux.Carving.SSHLogs
+//NOTE: sshd Accepted/Failed lines carved from the raw device (also deleted/rotated logs); Timestamp = parsed syslog time (no year in syslog, the parser assumes one); Offset = byte offset on Device
+.create table LinuxCarvingSSHLogs (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Result: string,
+    AttemptedUser: string,
+    IP: string,
+    Method: string,
+    LogSource: string,
+    Offset: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxCarvingSSHLogs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Carving.SSHLogs"
+    | extend
+        Time = todatetime(RawData.Time),
+        Result = tostring(RawData.Result),
+        AttemptedUser = tostring(RawData.AttemptedUser),
+        IP = tostring(RawData.IP),
+        Method = tostring(RawData.Method),
+        LogSource = tostring(RawData.logsource),
+        Offset = tolong(RawData.Offset)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Result,
+        AttemptedUser,
+        IP,
+        Method,
+        LogSource,
+        Offset,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxCarvingSSHLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxCarvingSSHLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Linux.Collection.CatScale.kql
@@ -13856,6 +14484,71 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Linux.Network.PacketCapture.kql
+// ============================================
+
+//ARTIFACT: Linux.Network.PacketCapture
+//NOTE: one row: tcpdump execve result + uploaded PCAP; Stderr holds tcpdump's packet counters. Timestamp = collection time (no event time in output)
+.create table LinuxNetworkPacketCapture (
+    Timestamp: datetime,
+    Hostname: string,
+    PCAPPath: string,
+    PCAPSize: long,
+    PCAPSha256: string,
+    PCAPMd5: string,
+    PCAPStoredName: string,
+    PCAPAccessor: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    PCAP: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxNetworkPacketCapture() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Network.PacketCapture"
+    | extend
+        PCAPPath = tostring(RawData.PCAP.Path),
+        PCAPSize = tolong(RawData.PCAP.Size),
+        PCAPSha256 = tostring(RawData.PCAP.sha256),
+        PCAPMd5 = tostring(RawData.PCAP.md5),
+        PCAPStoredName = tostring(RawData.PCAP.StoredName),
+        PCAPAccessor = tostring(RawData.PCAP.Accessor),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        PCAP = RawData.PCAP
+    | project
+        Timestamp,
+        Hostname,
+        PCAPPath,
+        PCAPSize,
+        PCAPSha256,
+        PCAPMd5,
+        PCAPStoredName,
+        PCAPAccessor,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        PCAP,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxNetworkPacketCapture policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Linux.Persistence.LdPreload.kql
 // ============================================
 
@@ -14062,6 +14755,83 @@
 
 .alter table LinuxProcModules policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxProcModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Remediation.Quarantine.IPTables.kql
+// ============================================
+
+//ARTIFACT: Linux.Remediation.Quarantine.IPTables
+//NOTE: single row; Quarantine = list of the execve results (Stdout/Stderr/ReturnCode/Complete) of every iptables step (or TRUE from log() when iptables is missing); Steps = number of entries; with RemovePolicy the entries also carry Time. Timestamp = collection time (no event time in output)
+.create table LinuxRemediationQuarantineIPTables (
+    Timestamp: datetime,
+    Hostname: string,
+    Steps: long,
+    Quarantine: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxRemediationQuarantineIPTables() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Remediation.Quarantine.IPTables"
+    | extend
+        Steps = array_length(RawData.Quarantine),
+        Quarantine = RawData.Quarantine
+    | project
+        Timestamp,
+        Hostname,
+        Steps,
+        Quarantine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxRemediationQuarantineIPTables policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRemediationQuarantineIPTables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Remediation.Quarantine.kql
+// ============================================
+
+//ARTIFACT: Linux.Remediation.Quarantine
+//NOTE: one row per nftables step (table/chain/rule added, connection tests, removal); Timestamp = Time of the step
+.create table LinuxRemediationQuarantine (
+    Timestamp: datetime,
+    Hostname: string,
+    Time: datetime,
+    Result: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxRemediationQuarantine() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Remediation.Quarantine"
+    | extend
+        Time = todatetime(RawData.Time),
+        Result = tostring(RawData.Result)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Time,
+        Result,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxRemediationQuarantine policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Linux.RHEL.Packages.kql
@@ -16253,6 +17023,236 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Linux.Triage.ProcessMemory.kql
+// ============================================
+
+//ARTIFACT: Linux.Triage.ProcessMemory
+//NOTE: one row: process + uploaded memory dump (CrashDump, process accessor). Timestamp = collection time (no event time in output)
+.create table LinuxTriageProcessMemory (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    CommandLine: string,
+    CrashDumpPath: string,
+    CrashDumpSize: long,
+    CrashDumpSha256: string,
+    CrashDumpMd5: string,
+    CrashDumpStoredName: string,
+    CrashDumpAccessor: string,
+    CrashDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageProcessMemory() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Triage.ProcessMemory"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        CrashDumpPath = tostring(RawData.CrashDump.Path),
+        CrashDumpSize = tolong(RawData.CrashDump.Size),
+        CrashDumpSha256 = tostring(RawData.CrashDump.sha256),
+        CrashDumpMd5 = tostring(RawData.CrashDump.md5),
+        CrashDumpStoredName = tostring(RawData.CrashDump.StoredName),
+        CrashDumpAccessor = tostring(RawData.CrashDump.Accessor),
+        CrashDump = RawData.CrashDump
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        CommandLine,
+        CrashDumpPath,
+        CrashDumpSize,
+        CrashDumpSha256,
+        CrashDumpMd5,
+        CrashDumpStoredName,
+        CrashDumpAccessor,
+        CrashDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageProcessMemory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageProcessMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Triage.UAC.kql
+// ============================================
+
+//ARTIFACT: Linux.Triage.UAC/SearchGlobs
+//NOTE: UAC rules + globs selected for this collection. Timestamp = collection time (no event time in output)
+.create table LinuxTriageUACSearchGlobs (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Glob: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageUACSearchGlobs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Triage.UAC/SearchGlobs"
+    | extend
+        Rule = tostring(RawData.Rule),
+        Glob = tostring(RawData.Glob)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Glob,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageUACSearchGlobs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageUACSearchGlobs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Triage.UAC/All Matches Metadata, Linux.Triage.UAC/All_Matches_Metadata
+//NOTE: every file matched by the UAC globs (also files not uploaded); Data.Globs = matching globs; Timestamp = file Modified; both source spellings matched (Windows.Triage.Targets renamed it)
+.create table LinuxTriageUACAllMatchesMetadata (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    Size: long,
+    Created: datetime,
+    Modified: datetime,
+    Changed: datetime,
+    LastAccessed: datetime,
+    Type: string,
+    Accessor: string,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageUACAllMatchesMetadata() {
+    RawVelociraptorEvents
+    | where Artifact in ("Linux.Triage.UAC/All Matches Metadata", "Linux.Triage.UAC/All_Matches_Metadata")
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        Size = tolong(RawData.Size),
+        Created = todatetime(RawData.Created),
+        Modified = todatetime(RawData.Modified),
+        Changed = todatetime(RawData.Changed),
+        LastAccessed = todatetime(RawData.LastAccessed),
+        Type = tostring(RawData["Type"]),
+        Accessor = tostring(RawData.Accessor),
+        Data = RawData.Data
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        Size,
+        Created,
+        Modified,
+        Changed,
+        LastAccessed,
+        Type,
+        Accessor,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageUACAllMatchesMetadata policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageUACAllMatchesMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Triage.UAC/Uploads
+//NOTE: one row per collected file; SourceFileSha256 falls back to Details.Hashes.SHA256 (upstream selects Details.Hash.SHA256, which GetDetails() never sets); empty Upload = not uploaded (Details.ShouldUpload false); Timestamp = file Modified
+.create table LinuxTriageUACUploads (
+    Timestamp: datetime,
+    Hostname: string,
+    SourceFile: string,
+    FileSize: long,
+    SourceFileSha256: string,
+    Created: datetime,
+    Modified: datetime,
+    Changed: datetime,
+    LastAccessed: datetime,
+    CopiedOnTimestamp: datetime,
+    DestinationFile: string,
+    UploadStoredName: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadAccessor: string,
+    Details: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxTriageUACUploads() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Triage.UAC/Uploads"
+    | extend
+        SourceFile = tostring(RawData.SourceFile),
+        FileSize = tolong(RawData.FileSize),
+        SourceFileSha256 = tostring(coalesce(RawData.SourceFileSha256, RawData.Details.Hashes.SHA256)),
+        Created = todatetime(RawData.Created),
+        Modified = todatetime(RawData.Modified),
+        Changed = todatetime(RawData.Changed),
+        LastAccessed = todatetime(RawData.LastAccessed),
+        CopiedOnTimestamp = todatetime(RawData.CopiedOnTimestamp),
+        DestinationFile = tostring(RawData.DestinationFile),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Details = RawData.Details,
+        Upload = RawData.Upload
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        SourceFile,
+        FileSize,
+        SourceFileSha256,
+        Created,
+        Modified,
+        Changed,
+        LastAccessed,
+        CopiedOnTimestamp,
+        DestinationFile,
+        UploadStoredName,
+        UploadSize,
+        UploadSha256,
+        UploadAccessor,
+        Details,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxTriageUACUploads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxTriageUACUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Linux.Users.InteractiveUsers.kql
 // ============================================
 
@@ -16359,6 +17359,53 @@
 
 .alter table LinuxUsersRootUsers policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxUsersRootUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Linux.Utils.InstallDeb.kql
+// ============================================
+
+//ARTIFACT: Linux.Utils.InstallDeb
+//NOTE: one execve row per step (Updating index / Pre-seed debconf / Installing package / Reconfiguring package); rows are emitted also on failure (ReturnCode != 0). Timestamp = collection time (no event time in output)
+.create table LinuxUtilsInstallDeb (
+    Timestamp: datetime,
+    Hostname: string,
+    Step: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxUtilsInstallDeb() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Utils.InstallDeb"
+    | extend
+        Step = tostring(RawData.Step),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        Step,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxUtilsInstallDeb policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxUtilsInstallDeb()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Linux.Volatility.Create.Profile.kql
@@ -17086,6 +18133,59 @@
 
 .alter table MacOSApplicationsSavedState policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSavedState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/MacOS.Collection.Aftermath.kql
+// ============================================
+
+//ARTIFACT: MacOS.Collection.Aftermath
+//NOTE: one row with the uploaded Aftermath archive (raw or --analyze zip); empty Upload = Aftermath failed / archive path not found in its stdout. Timestamp = collection time (no event time in output)
+.create table MacOSCollectionAftermath (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    UploadStoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSCollectionAftermath() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Collection.Aftermath"
+    | extend
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        UploadStoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        UploadStoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSCollectionAftermath policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSCollectionAftermath()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/MacOS.Detection.Autoruns.kql
@@ -18155,6 +19255,71 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkNetstat()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/MacOS.Network.PacketCapture.kql
+// ============================================
+
+//ARTIFACT: MacOS.Network.PacketCapture
+//NOTE: one row: tcpdump execve result + uploaded PCAP; Stderr holds tcpdump's packet counters. Timestamp = collection time (no event time in output)
+.create table MacOSNetworkPacketCapture (
+    Timestamp: datetime,
+    Hostname: string,
+    PCAPPath: string,
+    PCAPSize: long,
+    PCAPSha256: string,
+    PCAPMd5: string,
+    PCAPStoredName: string,
+    PCAPAccessor: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    PCAP: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSNetworkPacketCapture() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Network.PacketCapture"
+    | extend
+        PCAPPath = tostring(RawData.PCAP.Path),
+        PCAPSize = tolong(RawData.PCAP.Size),
+        PCAPSha256 = tostring(RawData.PCAP.sha256),
+        PCAPMd5 = tostring(RawData.PCAP.md5),
+        PCAPStoredName = tostring(RawData.PCAP.StoredName),
+        PCAPAccessor = tostring(RawData.PCAP.Accessor),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        PCAP = RawData.PCAP
+    | project
+        Timestamp,
+        Hostname,
+        PCAPPath,
+        PCAPSize,
+        PCAPSha256,
+        PCAPMd5,
+        PCAPStoredName,
+        PCAPAccessor,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        PCAP,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSNetworkPacketCapture policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/MacOS.Network.RecentWifiNetworks.kql
 // ============================================
 
@@ -18275,6 +19440,48 @@
 
 .alter table MacOSParallelsVMSuspendedMemoryParallelsMemoryFiles policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSParallelsVMSuspendedMemoryParallelsMemoryFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/MacOS.Remediation.Quarantine.kql
+// ============================================
+
+//ARTIFACT: MacOS.Remediation.Quarantine
+//NOTE: audit trail of the PF quarantine (apply/remove): one row per pfctl/curl step; ReturnCode != 0 = step failed (policy is then rolled back); Timestamp = Time of the step
+.create table MacOSRemediationQuarantine (
+    Timestamp: datetime,
+    Hostname: string,
+    Result: string,
+    ReturnCode: int,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSRemediationQuarantine() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Remediation.Quarantine"
+    | extend
+        Result = tostring(RawData.Result),
+        ReturnCode = toint(RawData.ReturnCode),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Result,
+        ReturnCode,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSRemediationQuarantine policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/MacOS.Search.FileFinder.kql
@@ -19970,6 +21177,114 @@
 }
 
 .alter table SystemVFSListDirectoryStats policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteSystemVFSListDirectoryStats()","IsTransactional":false}]'
+
+// ============================================
+// Source: mappings/Triage.Collection.Upload.kql
+// ============================================
+
+//ARTIFACT: Triage.Collection.Upload
+//NOTE: one row per uploaded file (helper used by triage artifacts); Modifed (sic, upstream spelling) = file Mtime = Timestamp
+.create table TriageCollectionUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Type: string,
+    Size: long,
+    Modifed: datetime,
+    ZipPath: string,
+    SHA256: string,
+    Md5: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteTriageCollectionUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Triage.Collection.Upload"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Type = tostring(RawData["Type"]),
+        Size = tolong(RawData.Size),
+        Modifed = todatetime(RawData.Modifed),
+        ZipPath = tostring(RawData.ZipPath),
+        SHA256 = tostring(RawData.SHA256),
+        Md5 = tostring(RawData.Md5)
+    | extend Timestamp = coalesce(Modifed, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Type,
+        Size,
+        Modifed,
+        ZipPath,
+        SHA256,
+        Md5,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table TriageCollectionUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteTriageCollectionUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Triage.Collection.UploadTable.kql
+// ============================================
+
+//ARTIFACT: Triage.Collection.UploadTable
+//NOTE: one row per uploaded file (helper used by triage artifacts); Modifed (sic, upstream spelling) = file Mtime = Timestamp
+.create table TriageCollectionUploadTable (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Type: string,
+    Size: long,
+    Modifed: datetime,
+    ZipPath: string,
+    SHA256: string,
+    Md5: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteTriageCollectionUploadTable() {
+    RawVelociraptorEvents
+    | where Artifact == "Triage.Collection.UploadTable"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Type = tostring(RawData["Type"]),
+        Size = tolong(RawData.Size),
+        Modifed = todatetime(RawData.Modifed),
+        ZipPath = tostring(RawData.ZipPath),
+        SHA256 = tostring(RawData.SHA256),
+        Md5 = tostring(RawData.Md5)
+    | extend Timestamp = coalesce(Modifed, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Type,
+        Size,
+        Modifed,
+        ZipPath,
+        SHA256,
+        Md5,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table TriageCollectionUploadTable policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteTriageCollectionUploadTable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Windows.ActiveDirectory.PrivilegedUsers.kql
@@ -23648,6 +24963,213 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBulkFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Windows.Carving.BRc4.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.BRc4
+//NOTE: Brute Ratel C4 config carver; process scan (Pid/ProcessName/CommandLine) or file/bytes scan (OSPath/Size/Hash); BRc4Config = decoded config split on '|' (list of {_value}); Timestamp = collection time (no event time in output)
+.create table WindowsCarvingBRc4 (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    BRc4Config: dynamic,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    OSPath: string,
+    Size: long,
+    HashSHA256: string,
+    HitOffset: long,
+    RawConfig: string,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingBRc4() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.BRc4"
+    | extend
+        Rule = tostring(RawData.Rule),
+        BRc4Config = RawData.BRc4Config,
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        HashSHA256 = tostring(RawData.Hash.SHA256),
+        HitOffset = tolong(RawData.HitOffset),
+        RawConfig = tostring(RawData._RawConfig),
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        BRc4Config,
+        Pid,
+        ProcessName,
+        CommandLine,
+        OSPath,
+        Size,
+        HashSHA256,
+        HitOffset,
+        RawConfig,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingBRc4 policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingBRc4()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Carving.BumbleBee.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.BumbleBee
+//NOTE: one row per extracted C2 IP; upstream (exchange) reads Strings.Data from proc_yara, which emits String (singular) since 0.7.x, so the current definition returns no rows until fixed; TargetFileGlob is not implemented
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsCarvingBumbleBee (
+    Timestamp: datetime,
+    Hostname: string,
+    BumbleBeeC2: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingBumbleBee() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.BumbleBee"
+    | extend
+        BumbleBeeC2 = tostring(RawData.BumbleBeeC2),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine)
+    | project
+        Timestamp,
+        Hostname,
+        BumbleBeeC2,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingBumbleBee policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingBumbleBee()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Carving.CobaltStrike.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.CobaltStrike
+//NOTE: Rule cobalt_strike_beacon -> DecodedConfig = beacon config dict; cobalt_strike_shellcode -> Server/TargetUri; cobalt_strike_sleepfunction -> DecodedConfig is a string; process scan or file/bytes scan (OSPath/Size/Hash)
+//NOTE: ProxyPassword (beacon config) is removed from the DecodedConfig column, it stays only in RawData
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsCarvingCobaltStrike (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    C2Server: string,
+    BeaconType: string,
+    Port: long,
+    UserAgent: string,
+    Pipename: string,
+    SpawnTox64: string,
+    LicenseId: long,
+    Server: string,
+    TargetUri: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    OSPath: string,
+    Size: long,
+    HashSHA256: string,
+    Xor: string,
+    DecodedConfig: dynamic,
+    DecodedDataName: string,
+    DecodedData: dynamic,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingCobaltStrike() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.CobaltStrike"
+    | extend
+        Rule = tostring(RawData.Rule),
+        C2Server = tostring(RawData.DecodedConfig.C2Server),
+        BeaconType = tostring(RawData.DecodedConfig.BeaconType),
+        Port = tolong(RawData.DecodedConfig.Port),
+        UserAgent = tostring(RawData.DecodedConfig.UserAgent),
+        Pipename = tostring(RawData.DecodedConfig.Pipename),
+        SpawnTox64 = tostring(RawData.DecodedConfig.SpawnTox64),
+        LicenseId = tolong(RawData.DecodedConfig.LicenseId),
+        Server = tostring(RawData.DecodedConfig.Server),
+        TargetUri = tostring(RawData.DecodedConfig.TargetUri),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        HashSHA256 = tostring(RawData.Hash.SHA256),
+        Xor = tostring(RawData.Xor),
+        DecodedConfig = iff(gettype(RawData.DecodedConfig) == "dictionary", bag_remove_keys(RawData.DecodedConfig, dynamic(["ProxyPassword"])), RawData.DecodedConfig),
+        DecodedDataName = tostring(RawData._DecodedDataName),
+        DecodedData = RawData.DecodedData,
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        C2Server,
+        BeaconType,
+        Port,
+        UserAgent,
+        Pipename,
+        SpawnTox64,
+        LicenseId,
+        Server,
+        TargetUri,
+        Pid,
+        ProcessName,
+        CommandLine,
+        OSPath,
+        Size,
+        HashSHA256,
+        Xor,
+        DecodedConfig,
+        DecodedDataName,
+        DecodedData,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingCobaltStrike policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingCobaltStrike()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.Carving.Evtx.kql
 // ============================================
 
@@ -23749,6 +25271,296 @@
 }
 
 .alter table WindowsCarvingEvtxUploadRecostruction policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingEvtxUploadRecostruction()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Carving.Qakbot.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.Qakbot
+//NOTE: process scan (ProcessInfo dict), file scan (OSPath/Size/Timestamps dict) or bytes scan (DataBytes = hash dict); Timestamp = file Mtime, else process CreateTime; CampaignTimestamp = campaign time from the decoded config
+.create table WindowsCarvingQakbot (
+    Timestamp: datetime,
+    Hostname: string,
+    Detection: string,
+    C2: dynamic,
+    CampaignName: string,
+    CampaignTimestamp: datetime,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Username: string,
+    ProcessCreateTime: datetime,
+    OSPath: string,
+    Size: long,
+    Mtime: datetime,
+    Key: string,
+    DecodedStrings: dynamic,
+    Campaign: dynamic,
+    ProcessInfo: dynamic,
+    Timestamps: dynamic,
+    DataBytes: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingQakbot() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.Qakbot"
+    | extend
+        Detection = tostring(RawData.Detection),
+        C2 = RawData.C2,
+        CampaignName = tostring(RawData.Campaign.Name),
+        CampaignTimestamp = todatetime(RawData.Campaign.Timestamp),
+        Pid = tolong(RawData.ProcessInfo.Pid),
+        ProcessName = tostring(RawData.ProcessInfo.ProcessName),
+        CommandLine = tostring(RawData.ProcessInfo.CommandLine),
+        Username = tostring(RawData.ProcessInfo.Username),
+        ProcessCreateTime = todatetime(RawData.ProcessInfo.ProcessCreateTime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Key = tostring(RawData.Key),
+        DecodedStrings = RawData.DecodedStrings,
+        Campaign = RawData.Campaign,
+        ProcessInfo = RawData.ProcessInfo,
+        Timestamps = RawData.Timestamps,
+        DataBytes = RawData.DataBytes
+    | extend Timestamp = coalesce(Mtime, ProcessCreateTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Detection,
+        C2,
+        CampaignName,
+        CampaignTimestamp,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Username,
+        ProcessCreateTime,
+        OSPath,
+        Size,
+        Mtime,
+        Key,
+        DecodedStrings,
+        Campaign,
+        ProcessInfo,
+        Timestamps,
+        DataBytes,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingQakbot policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingQakbot()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Carving.SquirrelWaffle.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.SquirrelWaffle
+//NOTE: file scan (TargetFileGlob -> FullPath) or process scan (Pid/ProcessName/CommandLine/Exe); DecodedConfigs = decoded C2 URL / blocklist text; upstream process mode reads Strings[0].Base from proc_yara (emits String since 0.7.x) and returns no rows until fixed
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsCarvingSquirrelWaffle (
+    Timestamp: datetime,
+    Hostname: string,
+    YaraRule: string,
+    DecodedConfigs: string,
+    FullPath: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Exe: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingSquirrelWaffle() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.SquirrelWaffle"
+    | extend
+        YaraRule = tostring(RawData.YaraRule),
+        DecodedConfigs = tostring(RawData.DecodedConfigs),
+        FullPath = tostring(RawData.FullPath),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        Exe = tostring(RawData.Exe)
+    | project
+        Timestamp,
+        Hostname,
+        YaraRule,
+        DecodedConfigs,
+        FullPath,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Exe,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingSquirrelWaffle policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingSquirrelWaffle()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Carving.SystemBC.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.SystemBC
+//NOTE: SystemBC config carver; process scan (Pid/ProcessName/CommandLine) or file/bytes scan (OSPath/Size/Hash); Timestamp = collection time (no event time in output)
+.create table WindowsCarvingSystemBC (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    HOST1: string,
+    HOST2: string,
+    PORT1: string,
+    TOR: string,
+    UserAgent: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    OSPath: string,
+    Size: long,
+    HashSHA256: string,
+    HitOffset: long,
+    SystemBC: dynamic,
+    RawConfig: string,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingSystemBC() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.SystemBC"
+    | extend
+        Rule = tostring(RawData.Rule),
+        HOST1 = tostring(RawData.SystemBC.HOST1),
+        HOST2 = tostring(RawData.SystemBC.HOST2),
+        PORT1 = tostring(RawData.SystemBC.PORT1),
+        TOR = tostring(RawData.SystemBC.TOR),
+        UserAgent = tostring(RawData.SystemBC["User-Agent"]),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        HashSHA256 = tostring(RawData.Hash.SHA256),
+        HitOffset = tolong(RawData.HitOffset),
+        SystemBC = RawData.SystemBC,
+        RawConfig = tostring(RawData._RawConfig),
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        HOST1,
+        HOST2,
+        PORT1,
+        TOR,
+        UserAgent,
+        Pid,
+        ProcessName,
+        CommandLine,
+        OSPath,
+        Size,
+        HashSHA256,
+        HitOffset,
+        SystemBC,
+        RawConfig,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingSystemBC policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingSystemBC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Carving.USN.kql
+// ============================================
+
+//ARTIFACT: Windows.Carving.USN
+//NOTE: USN records carved from unallocated space / image (carve_usn); Timestamp = USN record time (EventTimestamp)
+.create table WindowsCarvingUSN (
+    Timestamp: datetime,
+    Hostname: string,
+    EventTimestamp: datetime,
+    Filename: string,
+    OSPath: string,
+    Reason: dynamic,
+    FileAttributes: dynamic,
+    SourceInfo: dynamic,
+    Usn: long,
+    MFTId: long,
+    Sequence: int,
+    ParentMFTId: long,
+    ParentSequence: int,
+    Links: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingUSN() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.USN"
+    | extend
+        EventTimestamp = todatetime(RawData.Timestamp),
+        Filename = tostring(RawData.Filename),
+        OSPath = tostring(RawData.OSPath),
+        Reason = RawData.Reason,
+        FileAttributes = RawData.FileAttributes,
+        SourceInfo = RawData.SourceInfo,
+        Usn = tolong(RawData.Usn),
+        MFTId = tolong(RawData.MFTId),
+        Sequence = toint(RawData.Sequence),
+        ParentMFTId = tolong(RawData.ParentMFTId),
+        ParentSequence = toint(RawData.ParentSequence),
+        Links = RawData._Links
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventTimestamp,
+        Filename,
+        OSPath,
+        Reason,
+        FileAttributes,
+        SourceInfo,
+        Usn,
+        MFTId,
+        Sequence,
+        ParentMFTId,
+        ParentSequence,
+        Links,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingUSN policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingUSN()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Windows.Collectors.File.kql
@@ -39530,6 +41342,182 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsInstallWazuhAgentInstall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Windows.Kerberos.GoldenTicketTriage.kql
+// ============================================
+
+//ARTIFACT: Windows.Kerberos.GoldenTicketTriage/CacheTickets
+//NOTE: klist ticket cache; StartTime/EndTime/RenewTime are locale strings from klist ('... (local)'), kept as text; upstream (exchange) bug: parse_json() rejects the JSON array PowerShell emits for >1 ticket and the query reads an undefined 'row' symbol, so the current definition returns no or empty rows until fixed
+//NOTE: Timestamp = collection time (no parseable event time in output)
+.create table WindowsKerberosGoldenTicketTriageCacheTickets (
+    Timestamp: datetime,
+    Hostname: string,
+    Suspicious: bool,
+    Client: string,
+    Server: string,
+    TicketType: string,
+    LogonIdHex: string,
+    EncType: string,
+    StartTime: string,
+    EndTime: string,
+    RenewTime: string,
+    KdcCalled: string,
+    Lifetime: string,
+    LifetimeYears: int,
+    LifetimeDays: int,
+    LifetimeHours: long,
+    Flag_LongLifetime: bool,
+    Flag_EmptyKdcCalled: bool,
+    TicketFlags: string,
+    TicketIndex: int,
+    Source: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsKerberosGoldenTicketTriageCacheTickets() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Kerberos.GoldenTicketTriage/CacheTickets"
+    | extend
+        Suspicious = tobool(RawData.Suspicious),
+        Client = tostring(RawData.Client),
+        Server = tostring(RawData.Server),
+        TicketType = tostring(RawData.TicketType),
+        LogonIdHex = tostring(RawData.LogonIdHex),
+        EncType = tostring(RawData.EncType),
+        StartTime = tostring(RawData.StartTime),
+        EndTime = tostring(RawData.EndTime),
+        RenewTime = tostring(RawData.RenewTime),
+        KdcCalled = tostring(RawData.KdcCalled),
+        Lifetime = tostring(RawData.Lifetime),
+        LifetimeYears = toint(RawData.LifetimeYears),
+        LifetimeDays = toint(RawData.LifetimeDays),
+        LifetimeHours = tolong(RawData.LifetimeHours),
+        Flag_LongLifetime = tobool(RawData.Flag_LongLifetime),
+        Flag_EmptyKdcCalled = tobool(RawData.Flag_EmptyKdcCalled),
+        TicketFlags = tostring(RawData.TicketFlags),
+        TicketIndex = toint(RawData.TicketIndex),
+        Source = tostring(RawData.Source)
+    | project
+        Timestamp,
+        Hostname,
+        Suspicious,
+        Client,
+        Server,
+        TicketType,
+        LogonIdHex,
+        EncType,
+        StartTime,
+        EndTime,
+        RenewTime,
+        KdcCalled,
+        Lifetime,
+        LifetimeYears,
+        LifetimeDays,
+        LifetimeHours,
+        Flag_LongLifetime,
+        Flag_EmptyKdcCalled,
+        TicketFlags,
+        TicketIndex,
+        Source,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsKerberosGoldenTicketTriageCacheTickets policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsKerberosGoldenTicketTriageCacheTickets()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Kerberos.GoldenTicketTriage/SessionTickets
+//NOTE: same columns as CacheTickets (klist -li per interactive logon session)
+//NOTE: Timestamp = collection time (no parseable event time in output)
+.create table WindowsKerberosGoldenTicketTriageSessionTickets (
+    Timestamp: datetime,
+    Hostname: string,
+    Suspicious: bool,
+    Client: string,
+    Server: string,
+    TicketType: string,
+    LogonIdHex: string,
+    EncType: string,
+    StartTime: string,
+    EndTime: string,
+    RenewTime: string,
+    KdcCalled: string,
+    Lifetime: string,
+    LifetimeYears: int,
+    LifetimeDays: int,
+    LifetimeHours: long,
+    Flag_LongLifetime: bool,
+    Flag_EmptyKdcCalled: bool,
+    TicketFlags: string,
+    TicketIndex: int,
+    Source: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsKerberosGoldenTicketTriageSessionTickets() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Kerberos.GoldenTicketTriage/SessionTickets"
+    | extend
+        Suspicious = tobool(RawData.Suspicious),
+        Client = tostring(RawData.Client),
+        Server = tostring(RawData.Server),
+        TicketType = tostring(RawData.TicketType),
+        LogonIdHex = tostring(RawData.LogonIdHex),
+        EncType = tostring(RawData.EncType),
+        StartTime = tostring(RawData.StartTime),
+        EndTime = tostring(RawData.EndTime),
+        RenewTime = tostring(RawData.RenewTime),
+        KdcCalled = tostring(RawData.KdcCalled),
+        Lifetime = tostring(RawData.Lifetime),
+        LifetimeYears = toint(RawData.LifetimeYears),
+        LifetimeDays = toint(RawData.LifetimeDays),
+        LifetimeHours = tolong(RawData.LifetimeHours),
+        Flag_LongLifetime = tobool(RawData.Flag_LongLifetime),
+        Flag_EmptyKdcCalled = tobool(RawData.Flag_EmptyKdcCalled),
+        TicketFlags = tostring(RawData.TicketFlags),
+        TicketIndex = toint(RawData.TicketIndex),
+        Source = tostring(RawData.Source)
+    | project
+        Timestamp,
+        Hostname,
+        Suspicious,
+        Client,
+        Server,
+        TicketType,
+        LogonIdHex,
+        EncType,
+        StartTime,
+        EndTime,
+        RenewTime,
+        KdcCalled,
+        Lifetime,
+        LifetimeYears,
+        LifetimeDays,
+        LifetimeHours,
+        Flag_LongLifetime,
+        Flag_EmptyKdcCalled,
+        TicketFlags,
+        TicketIndex,
+        Source,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsKerberosGoldenTicketTriageSessionTickets policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsKerberosGoldenTicketTriageSessionTickets()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.LastDomainUsers.kql
 // ============================================
 
@@ -39577,6 +41565,868 @@
 
 .alter table WindowsLastDomainUsers policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsLastDomainUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.Acquisition.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.Acquisition
+//NOTE: winpmem physical memory image: ImageInfo = winpmem() stats (+ ImageSize, Image temp path), Upload = PhysicalMemory.dd
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryAcquisition (
+    Timestamp: datetime,
+    Hostname: string,
+    ImageSize: long,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    ImageInfo: dynamic,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryAcquisition() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.Acquisition"
+    | extend
+        ImageSize = tolong(RawData.ImageInfo.ImageSize),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        ImageInfo = RawData.ImageInfo,
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        ImageSize,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        ImageInfo,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryAcquisition policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryAcquisition()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.DotnetDumper.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.DotnetDumper
+//NOTE: one row per .NET process: Assemblies = uploads of the dumped (non-file-backed) assemblies, managed strings uploads, Dmp = process dump upload (UploadDmp only)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryDotnetDumper (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Type: string,
+    Assemblies: dynamic,
+    SuspiciousManagedStrings: dynamic,
+    AllManagedStrings: dynamic,
+    Dmp: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryDotnetDumper() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.DotnetDumper"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        Type = tostring(RawData["Type"]),
+        Assemblies = RawData.Assemblies,
+        SuspiciousManagedStrings = RawData.SuspiciousManagedStrings,
+        AllManagedStrings = RawData.AllManagedStrings,
+        Dmp = RawData.Dmp
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Type,
+        Assemblies,
+        SuspiciousManagedStrings,
+        AllManagedStrings,
+        Dmp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryDotnetDumper policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryDotnetDumper()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.DotnetDumper/Modules
+//NOTE: one row per managed module from DotnetDumper modules.json (tool JSON fields, column names PascalCased); isDynamicOrNoFile = in-memory only module
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryDotnetDumperModules (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    AssemblyName: string,
+    ModuleName: string,
+    IsDynamicOrNoFile: bool,
+    IsDynamic: bool,
+    IsMicrosoft: bool,
+    BaseAddress: string,
+    ModuleSize: long,
+    AppDomainId: long,
+    AppDomainName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryDotnetDumperModules() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.DotnetDumper/Modules"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        AssemblyName = tostring(RawData.assemblyName),
+        ModuleName = tostring(RawData.moduleName),
+        IsDynamicOrNoFile = tobool(RawData.isDynamicOrNoFile),
+        IsDynamic = tobool(RawData.isDynamic),
+        IsMicrosoft = tobool(RawData.isMicrosoft),
+        BaseAddress = tostring(RawData.baseAddress),
+        ModuleSize = tolong(RawData.size),
+        AppDomainId = tolong(RawData.appDomainId),
+        AppDomainName = tostring(RawData.appDomainName)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        AssemblyName,
+        ModuleName,
+        IsDynamicOrNoFile,
+        IsDynamic,
+        IsMicrosoft,
+        BaseAddress,
+        ModuleSize,
+        AppDomainId,
+        AppDomainName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryDotnetDumperModules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryDotnetDumperModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.DotnetDumper/PatchDetection
+//NOTE: one row per AMSI/ETW patch finding from DotnetDumper patch_detection.json (tool JSON fields, column names PascalCased)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryDotnetDumperPatchDetection (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    Category: string,
+    FunctionName: string,
+    PatchType: string,
+    Module: string,
+    ModulePath: string,
+    ModuleBase: string,
+    Address: string,
+    Offset: string,
+    Pattern: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryDotnetDumperPatchDetection() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.DotnetDumper/PatchDetection"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        Category = tostring(RawData.category),
+        FunctionName = tostring(RawData.functionName),
+        PatchType = tostring(RawData.patchType),
+        Module = tostring(RawData.module),
+        ModulePath = tostring(RawData.modulePath),
+        ModuleBase = tostring(RawData.moduleBase),
+        Address = tostring(RawData.address),
+        Offset = tostring(RawData.offset),
+        Pattern = tostring(RawData.pattern)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        Category,
+        FunctionName,
+        PatchType,
+        Module,
+        ModulePath,
+        ModuleBase,
+        Address,
+        Offset,
+        Pattern,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryDotnetDumperPatchDetection policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryDotnetDumperPatchDetection()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.HollowsHunter.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.HollowsHunter/Output
+//NOTE: hollows_hunter stdout, one row per line (execve sep=\n)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryHollowsHunterOutput (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryHollowsHunterOutput() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.HollowsHunter/Output"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryHollowsHunterOutput policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryHollowsHunterOutput()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.HollowsHunter/Summary
+//NOTE: one row per suspicious process from summary.json (tool JSON fields, column names PascalCased; counts of replaced/patched/implanted modules), ProcessInfo = pslist Name/CommandLine/Exe
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryHollowsHunterSummary (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Name: string,
+    ProcessExe: string,
+    ProcessCommandLine: string,
+    Replaced: int,
+    HdrModified: int,
+    Patched: int,
+    IatHooked: int,
+    ImplantedPe: int,
+    ImplantedShc: int,
+    UnreachableFile: int,
+    Other: int,
+    IsManaged: int,
+    ProcessInfo: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryHollowsHunterSummary() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.HollowsHunter/Summary"
+    | extend
+        Pid = tolong(RawData.pid),
+        Name = tostring(RawData.name),
+        ProcessExe = tostring(RawData.ProcessInfo.Exe),
+        ProcessCommandLine = tostring(RawData.ProcessInfo.CommandLine),
+        Replaced = toint(RawData.replaced),
+        HdrModified = toint(RawData.hdr_modified),
+        Patched = toint(RawData.patched),
+        IatHooked = toint(RawData.iat_hooked),
+        ImplantedPe = toint(RawData.implanted_pe),
+        ImplantedShc = toint(RawData.implanted_shc),
+        UnreachableFile = toint(RawData.unreachable_file),
+        Other = toint(RawData.other),
+        IsManaged = toint(RawData.is_managed),
+        ProcessInfo = RawData.ProcessInfo
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Name,
+        ProcessExe,
+        ProcessCommandLine,
+        Replaced,
+        HdrModified,
+        Patched,
+        IatHooked,
+        ImplantedPe,
+        ImplantedShc,
+        UnreachableFile,
+        Other,
+        IsManaged,
+        ProcessInfo,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryHollowsHunterSummary policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryHollowsHunterSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.HollowsHunter/Uploads
+//NOTE: one row per file uploaded from the hollows_hunter output dir (dumped modules, reports)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryHollowsHunterUploads (
+    Timestamp: datetime,
+    Hostname: string,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryHollowsHunterUploads() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.HollowsHunter/Uploads"
+    | extend
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryHollowsHunterUploads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryHollowsHunterUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.InjectedThreadEx.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.InjectedThreadEx
+//NOTE: Get-InjectedThreadEx findings parsed from PowerShell text output (all values are strings); ThreadStartTime/ProcessLogonSessionStartTime are locale strings, kept as text
+//NOTE: Timestamp = collection time (no parseable event time in output)
+.create table WindowsMemoryInjectedThreadEx (
+    Timestamp: datetime,
+    Hostname: string,
+    Detections: string,
+    ProcessName: string,
+    ProcessId: long,
+    ThreadId: long,
+    ProcessUserName: string,
+    Path: string,
+    CommandLine: string,
+    Win32StartAddress: string,
+    Win32StartAddressModule: string,
+    Win32StartAddressModuleSigned: string,
+    Win32StartAddressPrivate: string,
+    MemoryProtection: string,
+    AllocatedMemoryProtection: string,
+    MemoryState: string,
+    MemoryType: string,
+    Size: long,
+    ThreadStartTime: string,
+    PathMismatch: string,
+    KernelPath: string,
+    Wow64: string,
+    ProcessIntegrity: string,
+    ProcessPrivilege: string,
+    ProcessLogonId: string,
+    ProcessSecurityIdentifier: string,
+    ProcessLogonSessionStartTime: string,
+    ProcessLogonType: string,
+    ProcessAuthenticationPackage: string,
+    BasePriority: string,
+    WaitReason: string,
+    IsUniqueThreadToken: string,
+    StartBytes: string,
+    TailBytes: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryInjectedThreadEx() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.InjectedThreadEx"
+    | extend
+        Detections = tostring(RawData.Detections),
+        ProcessName = tostring(RawData.ProcessName),
+        ProcessId = tolong(RawData.ProcessId),
+        ThreadId = tolong(RawData.ThreadId),
+        ProcessUserName = tostring(RawData.ProcessUserName),
+        Path = tostring(RawData.Path),
+        CommandLine = tostring(RawData.CommandLine),
+        Win32StartAddress = tostring(RawData.Win32StartAddress),
+        Win32StartAddressModule = tostring(RawData.Win32StartAddressModule),
+        Win32StartAddressModuleSigned = tostring(RawData.Win32StartAddressModuleSigned),
+        Win32StartAddressPrivate = tostring(RawData.Win32StartAddressPrivate),
+        MemoryProtection = tostring(RawData.MemoryProtection),
+        AllocatedMemoryProtection = tostring(RawData.AllocatedMemoryProtection),
+        MemoryState = tostring(RawData.MemoryState),
+        MemoryType = tostring(RawData.MemoryType),
+        Size = tolong(RawData.Size),
+        ThreadStartTime = tostring(RawData.ThreadStartTime),
+        PathMismatch = tostring(RawData.PathMismatch),
+        KernelPath = tostring(RawData.KernelPath),
+        Wow64 = tostring(RawData.Wow64),
+        ProcessIntegrity = tostring(RawData.ProcessIntegrity),
+        ProcessPrivilege = tostring(RawData.ProcessPrivilege),
+        ProcessLogonId = tostring(RawData.ProcessLogonId),
+        ProcessSecurityIdentifier = tostring(RawData.ProcessSecurityIdentifier),
+        ProcessLogonSessionStartTime = tostring(RawData.ProcessLogonSessionStartTime),
+        ProcessLogonType = tostring(RawData.ProcessLogonType),
+        ProcessAuthenticationPackage = tostring(RawData.ProcessAuthenticationPackage),
+        BasePriority = tostring(RawData.BasePriority),
+        WaitReason = tostring(RawData.WaitReason),
+        IsUniqueThreadToken = tostring(RawData.IsUniqueThreadToken),
+        StartBytes = tostring(RawData.StartBytes),
+        TailBytes = tostring(RawData.TailBytes)
+    | project
+        Timestamp,
+        Hostname,
+        Detections,
+        ProcessName,
+        ProcessId,
+        ThreadId,
+        ProcessUserName,
+        Path,
+        CommandLine,
+        Win32StartAddress,
+        Win32StartAddressModule,
+        Win32StartAddressModuleSigned,
+        Win32StartAddressPrivate,
+        MemoryProtection,
+        AllocatedMemoryProtection,
+        MemoryState,
+        MemoryType,
+        Size,
+        ThreadStartTime,
+        PathMismatch,
+        KernelPath,
+        Wow64,
+        ProcessIntegrity,
+        ProcessPrivilege,
+        ProcessLogonId,
+        ProcessSecurityIdentifier,
+        ProcessLogonSessionStartTime,
+        ProcessLogonType,
+        ProcessAuthenticationPackage,
+        BasePriority,
+        WaitReason,
+        IsUniqueThreadToken,
+        StartBytes,
+        TailBytes,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryInjectedThreadEx policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryInjectedThreadEx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.InjectedThreadEx/RawResults
+//NOTE: raw PowerShell output blocks of Get-InjectedThreadEx (execve sep=\r\n\r\n) + ScanSettings
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryInjectedThreadExRawResults (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    ScanSettings: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryInjectedThreadExRawResults() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.InjectedThreadEx/RawResults"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        ScanSettings = RawData.ScanSettings
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        ScanSettings,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryInjectedThreadExRawResults policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryInjectedThreadExRawResults()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.Intezer.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.Intezer
+//NOTE: Intezer scanner (memory analysis, results uploaded to Intezer) console output; the ApiKey is only a command line argument, not part of the rows
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryIntezer (
+    Timestamp: datetime,
+    Hostname: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: long,
+    Complete: bool,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryIntezer() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.Intezer"
+    | extend
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete)
+    | project
+        Timestamp,
+        Hostname,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Complete,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryIntezer policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryIntezer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.Mem2Disk.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.Mem2Disk
+//NOTE: one row per module whose .text section in memory differs from disk (hooks/patches); Differences = list of RVA/Func/MemoryValue/DiskValue; UploadMem/UploadDisk only with UploadFindings; MemAddress/DiskAddress/SegmentSize are hex strings
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryMem2Disk (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    Name: string,
+    Path: string,
+    Differences: dynamic,
+    ASLR: long,
+    MemAddress: string,
+    DiskAddress: string,
+    SegmentSize: string,
+    UploadMem: dynamic,
+    UploadDisk: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryMem2Disk() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.Mem2Disk"
+    | extend
+        Pid = tolong(RawData.Pid),
+        Name = tostring(RawData.Name),
+        Path = tostring(RawData.Path),
+        Differences = RawData.Differences,
+        ASLR = tolong(RawData.ASLR),
+        MemAddress = tostring(RawData.MemAddress),
+        DiskAddress = tostring(RawData.DiskAddress),
+        SegmentSize = tostring(RawData.SegmentSize),
+        UploadMem = RawData.UploadMem,
+        UploadDisk = RawData.UploadDisk
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        Name,
+        Path,
+        Differences,
+        ASLR,
+        MemAddress,
+        DiskAddress,
+        SegmentSize,
+        UploadMem,
+        UploadDisk,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryMem2Disk policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryMem2Disk()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.PEDump.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.PEDump
+//NOTE: one row per PE image dumped from the VAD of the target Pid (Pid is a parameter, not in the rows); Upload = pe_dump() file
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryPEDump (
+    Timestamp: datetime,
+    Hostname: string,
+    MappingName: string,
+    Address: string,
+    Size: long,
+    UploadPath: string,
+    UploadSize: long,
+    UploadSha256: string,
+    UploadMd5: string,
+    State: string,
+    Type: string,
+    Protection: string,
+    ProtectionMsg: string,
+    Header: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryPEDump() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.PEDump"
+    | extend
+        MappingName = tostring(RawData.MappingName),
+        Address = tostring(RawData.Address),
+        Size = tolong(RawData.Size),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadMd5 = tostring(RawData.Upload.md5),
+        State = tostring(RawData.State),
+        Type = tostring(RawData["Type"]),
+        Protection = tostring(RawData.Protection),
+        ProtectionMsg = tostring(RawData.ProtectionMsg),
+        Header = tostring(RawData.Header),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        MappingName,
+        Address,
+        Size,
+        UploadPath,
+        UploadSize,
+        UploadSha256,
+        UploadMd5,
+        State,
+        Type,
+        Protection,
+        ProtectionMsg,
+        Header,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryPEDump policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryPEDump()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.ProcessDump.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.ProcessDump
+//NOTE: one row per dumped process: CrashDump (minidump, OSPath = temp dump file) or ProcessMemory (VelociraptorCompatible sparse upload); Dump* columns come from whichever is present
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryProcessDump (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    DumpPath: string,
+    DumpSize: long,
+    DumpSha256: string,
+    OSPath: string,
+    CrashDump: dynamic,
+    ProcessMemory: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryProcessDump() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.ProcessDump"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        DumpPath = tostring(coalesce(RawData.CrashDump, RawData.ProcessMemory).Path),
+        DumpSize = tolong(coalesce(RawData.CrashDump, RawData.ProcessMemory).Size),
+        DumpSha256 = tostring(coalesce(RawData.CrashDump, RawData.ProcessMemory).sha256),
+        OSPath = tostring(RawData.OSPath),
+        CrashDump = RawData.CrashDump,
+        ProcessMemory = RawData.ProcessMemory
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        CommandLine,
+        DumpPath,
+        DumpSize,
+        DumpSha256,
+        OSPath,
+        CrashDump,
+        ProcessMemory,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryProcessDump policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryProcessDump()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Memory.ProcessInfo.kql
+// ============================================
+
+//ARTIFACT: Windows.Memory.ProcessInfo
+//NOTE: PEB of running processes (image path, command line, cwd, environment block as read from process memory); Env may contain values that processes keep in environment variables; Timestamp = collection time (no event time in output)
+.create table WindowsMemoryProcessInfo (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Pid: long,
+    ImagePathName: string,
+    CommandLine: string,
+    CurrentDirectory: string,
+    PebBaseAddress: string,
+    Env: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryProcessInfo() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.ProcessInfo"
+    | extend
+        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        ImagePathName = tostring(RawData.ImagePathName),
+        CommandLine = tostring(RawData.CommandLine),
+        CurrentDirectory = tostring(RawData.CurrentDirectory),
+        PebBaseAddress = tostring(RawData.PebBaseAddress),
+        Env = RawData.Env
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Pid,
+        ImagePathName,
+        CommandLine,
+        CurrentDirectory,
+        PebBaseAddress,
+        Env,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryProcessInfo policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryProcessInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Windows.MobaXterm.Passwords.kql
@@ -40100,6 +42950,69 @@
 .alter table WindowsNetworkNetstat policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkNetstat()", "IsEnabled": "True", "IsTransactional": true}]'
 
 // ============================================
+// Source: mappings/Windows.Network.PacketCapture.kql
+// ============================================
+
+//ARTIFACT: Windows.Network.PacketCapture
+//NOTE: mixed rows: StartTrace=Y -> one row EtlFile (path of the running netsh trace); StartTrace=N -> execve rows of 'netsh trace stop' and etl2pcapng (ReturnCode/Stdout/Stderr) + Upload rows (.pcapng and .etl); Timestamp = collection time (no event time in output)
+.create table WindowsNetworkPacketCapture (
+    Timestamp: datetime,
+    Hostname: string,
+    EtlFile: string,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNetworkPacketCapture() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Network.PacketCapture"
+    | extend
+        EtlFile = tostring(RawData.etl_file),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        EtlFile,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNetworkPacketCapture policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.NTFS.ADSHunter.kql
 // ============================================
 
@@ -40497,6 +43410,72 @@
 .alter table WindowsNTFSMFT policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSMFT()", "IsEnabled": "True", "IsTransactional": true}]'
 
 // ============================================
+// Source: mappings/Windows.NTFS.Recover.kql
+// ============================================
+
+//ARTIFACT: Windows.NTFS.Recover/Upload
+//NOTE: one row per NTFS attribute (stream) of the requested MFT entry, uploaded via the mft accessor; Name = stream name (empty for the unnamed $DATA stream); UploadPath = original OSPath + Inode; Timestamp = collection time (no event time in output)
+.create table WindowsNTFSRecoverUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    Inode: string,
+    Type: string,
+    TypeId: int,
+    Id: long,
+    Name: string,
+    Size: long,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    IndexUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNTFSRecoverUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.NTFS.Recover/Upload"
+    | extend
+        Inode = tostring(RawData.Inode),
+        Type = tostring(RawData.Type),
+        TypeId = toint(RawData.TypeId),
+        Id = tolong(RawData.Id),
+        Name = tostring(RawData.Name),
+        Size = tolong(RawData.Size),
+        UploadPath = tostring(RawData.IndexUpload.Path),
+        UploadSize = tolong(RawData.IndexUpload.Size),
+        SHA256 = tostring(RawData.IndexUpload.sha256),
+        MD5 = tostring(RawData.IndexUpload.md5),
+        IndexUpload = RawData.IndexUpload
+    | project
+        Timestamp,
+        Hostname,
+        Inode,
+        Type,
+        TypeId,
+        Id,
+        Name,
+        Size,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        IndexUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNTFSRecoverUpload policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSRecoverUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.NTFS.Timestomp.kql
 // ============================================
 
@@ -40777,6 +43756,52 @@
 .alter table WindowsPacksPersistenceWMIEventFilters policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsPacksPersistenceWMIEventFilters()", "IsEnabled": "True", "IsTransactional": true}]'
 
 // ============================================
+// Source: mappings/Windows.Persistence.Debug.kql
+// ============================================
+
+//ARTIFACT: Windows.Persistence.Debug
+//NOTE: IFEO keys with a Debugger value; Timestamp = LastWrite time of the IFEO key
+.create table WindowsPersistenceDebug (
+    Timestamp: datetime,
+    Hostname: string,
+    Program: string,
+    Debugger: string,
+    Key: string,
+    KeyLastWriteTimestamp: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistenceDebug() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.Debug"
+    | extend
+        Program = tostring(RawData.Program),
+        Debugger = tostring(RawData.Debugger),
+        Key = tostring(RawData._Key),
+        KeyLastWriteTimestamp = todatetime(RawData.KeyLastWriteTimestamp)
+    | extend Timestamp = coalesce(KeyLastWriteTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Program,
+        Debugger,
+        Key,
+        KeyLastWriteTimestamp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistenceDebug policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceDebug()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.Persistence.PermanentWMIEvents.kql
 // ============================================
 
@@ -40842,6 +43867,70 @@
 }
 
 .alter table WindowsPersistencePermanentWMIEvents policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePermanentWMIEvents()", "IsEnabled": "True", "IsTransactional": true}]'
+
+// ============================================
+// Source: mappings/Windows.Persistence.PowershellProfile.kql
+// ============================================
+
+//ARTIFACT: Windows.Persistence.PowershellProfile
+//NOTE: PowerShell profile scripts (user + PSHome) with content; Timestamp = profile file Mtime
+.create table WindowsPersistencePowershellProfile (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
+    Content: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsPersistencePowershellProfile() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Persistence.PowershellProfile"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        Content = tostring(RawData.Content),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Atime = todatetime(RawData.Timestamps.Atime),
+        Ctime = todatetime(RawData.Timestamps.Ctime),
+        Btime = todatetime(RawData.Timestamps.Btime),
+        Hash = RawData.Hash
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
+        Content,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsPersistencePowershellProfile policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePowershellProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Windows.Persistence.PowershellRegistry.kql
@@ -41841,6 +44930,66 @@
 .alter table WindowsRegistryNTUser policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUser()", "IsEnabled": "True", "IsTransactional": true}]'
 
 // ============================================
+// Source: mappings/Windows.Registry.NTUser.Upload.kql
+// ============================================
+
+//ARTIFACT: Windows.Registry.NTUser.Upload
+//NOTE: one row per uploaded NTUSER.DAT (Upload null if the hive could not be read); ProfileUser = profile folder name from the upload path; Timestamp = collection time (no event time in output)
+.create table WindowsRegistryNTUserUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    ProfileUser: string,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    StoredSize: long,
+    StoredName: string,
+    UploadAccessor: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryNTUserUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.NTUser.Upload"
+    | extend
+        ProfileUser = tostring(RawData.Upload.Components[-2]),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        StoredSize = tolong(RawData.Upload.StoredSize),
+        StoredName = tostring(RawData.Upload.StoredName),
+        UploadAccessor = tostring(RawData.Upload.Accessor),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        ProfileUser,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        StoredSize,
+        StoredName,
+        UploadAccessor,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryNTUserUpload policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUserUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.Registry.PortProxy.kql
 // ============================================
 
@@ -42560,6 +45709,64 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryWDigest()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Windows.Remediation.Glob.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.Glob
+//NOTE: audit trail of file/folder deletion; Removed = rm() result (false on dry run, ReallyDoIt unset); Timestamp = Mtime of the target before deletion
+.create table WindowsRemediationGlob (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Removed: bool,
+    IsDir: bool,
+    IsLink: bool,
+    Size: long,
+    Mtime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationGlob() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Glob"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Removed = tobool(RawData.Removed),
+        IsDir = tobool(RawData.IsDir),
+        IsLink = tobool(RawData.IsLink),
+        Size = tolong(RawData.Size),
+        Mtime = todatetime(RawData.Mtime),
+        Ctime = todatetime(RawData.Ctime),
+        Btime = todatetime(RawData.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Removed,
+        IsDir,
+        IsLink,
+        Size,
+        Mtime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationGlob policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.Remediation.KillProcess.kql
 // ============================================
 
@@ -42613,6 +45820,296 @@
 
 .alter table WindowsRemediationKillProcess policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationKillProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Remediation.PrintSpooler.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.PrintSpooler
+//NOTE: state of the spooler registry values AFTER the optional mitigation (reg add output is not emitted); ModifiedTime is always null (upstream selects lowercase 'mtime'); Timestamp = collection time (no event time in output)
+.create table WindowsRemediationPrintSpooler (
+    Timestamp: datetime,
+    Hostname: string,
+    KeyName: string,
+    KeyValue: string,
+    KeyType: string,
+    FullPath: string,
+    Description: string,
+    PotentialValues: string,
+    ModifiedTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationPrintSpooler() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.PrintSpooler"
+    | extend
+        KeyName = tostring(RawData.KeyName),
+        KeyValue = tostring(RawData.KeyValue),
+        KeyType = tostring(RawData.KeyType),
+        FullPath = tostring(RawData.FullPath),
+        Description = tostring(RawData.Description),
+        PotentialValues = tostring(RawData["Potential Values"]),
+        ModifiedTime = todatetime(RawData.ModifiedTime)
+    | project
+        Timestamp,
+        Hostname,
+        KeyName,
+        KeyValue,
+        KeyType,
+        FullPath,
+        Description,
+        PotentialValues,
+        ModifiedTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationPrintSpooler policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationPrintSpooler()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Remediation.Process.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.Process
+//NOTE: audit trail of killed processes; Killed = pskill() return value when ReallyDoIt (usually empty on success), 'false' on dry run; Timestamp = collection time (no event time in output)
+.create table WindowsRemediationProcess (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    Exe: string,
+    CommandLine: string,
+    Killed: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationProcess() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Process"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        Killed = tostring(RawData.Killed)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        Exe,
+        CommandLine,
+        Killed,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationProcess policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Remediation.Quarantine.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.Quarantine
+//NOTE: one row per IPsec quarantine step (policy delete/create, filters, actions, rules, assign, connection test); Result = netsh output or step message; Timestamp = Time of the step
+.create table WindowsRemediationQuarantine (
+    Timestamp: datetime,
+    Hostname: string,
+    Result: string,
+    Time: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationQuarantine() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Quarantine"
+    | extend
+        Result = tostring(RawData.Result),
+        Time = todatetime(RawData.Time)
+    | extend Timestamp = coalesce(Time, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Result,
+        Time,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationQuarantine policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Remediation.Registry.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.Registry
+//NOTE: audit trail of registry key/value deletion; Deleted = reg_rm_key()/reg_rm_value() result ('false' on dry run); Timestamp = key LastWrite before deletion
+.create table WindowsRemediationRegistry (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Name: string,
+    Type: string,
+    Value: string,
+    Deleted: string,
+    Modified: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationRegistry() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Registry"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Type = tostring(RawData.Type),
+        Value = tostring(RawData.Value),
+        Deleted = tostring(RawData.Deleted),
+        Modified = todatetime(RawData.Modified)
+    | extend Timestamp = coalesce(Modified, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Name,
+        Type,
+        Value,
+        Deleted,
+        Modified,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationRegistry policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Remediation.ScheduledTasks.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.ScheduledTasks
+//NOTE: scheduled tasks matched for removal (dry run or Unregister-ScheduledTask via PowerShell; the PowerShell exit code/output is not emitted, one row per execve output row); Timestamp = collection time (no event time in output)
+.create table WindowsRemediationScheduledTasks (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Command: string,
+    Arguments: string,
+    UserId: string,
+    ComHandler: string,
+    OSPath: string,
+    XML: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationScheduledTasks() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.ScheduledTasks"
+    | extend
+        Name = tostring(RawData.Name),
+        Command = tostring(RawData.Command),
+        Arguments = tostring(RawData.Arguments),
+        UserId = tostring(RawData.UserId),
+        ComHandler = tostring(RawData.ComHandler),
+        OSPath = tostring(RawData.OSPath),
+        XML = RawData._XML
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Command,
+        Arguments,
+        UserId,
+        ComHandler,
+        OSPath,
+        XML,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationScheduledTasks policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Remediation.Sinkhole.kql
+// ============================================
+
+//ARTIFACT: Windows.Remediation.Sinkhole
+//NOTE: rows = resulting hosts file after sinkholing/restore (Windows.System.HostsFile rows); entries added by the artifact carry the CommentPrefix ('Velociraptor sinkhole: ...') in Comment; MappedHostname = the result field Hostname; Timestamp = collection time (no event time in output)
+.create table WindowsRemediationSinkhole (
+    Timestamp: datetime,
+    Hostname: string,
+    Resolution: string,
+    MappedHostname: string,
+    Comment: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRemediationSinkhole() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Remediation.Sinkhole"
+    | extend
+        Resolution = tostring(RawData.Resolution),
+        MappedHostname = iff(gettype(RawData.Hostname) == "array", strcat_array(RawData.Hostname, " "), tostring(RawData.Hostname)),
+        Comment = tostring(RawData.Comment)
+    | project
+        Timestamp,
+        Hostname,
+        Resolution,
+        MappedHostname,
+        Comment,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRemediationSinkhole policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationSinkhole()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Windows.Scanner.Yara.Parsed.kql
@@ -47967,9 +51464,543 @@
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTimelineRegistryRunMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
+// Source: mappings/Windows.Triage.HighValueMemory.kql
+// ============================================
+
+//ARTIFACT: Windows.Triage.HighValueMemory
+//NOTE: process memory dumps of archive/exfil tools and consoles; FullPath = local temp dump file, UploadPath = '<ProcessName>_<Pid>'; Timestamp = collection time (no event time in output)
+.create table WindowsTriageHighValueMemory (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    CommandLine: string,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    FullPath: string,
+    CrashDump: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageHighValueMemory() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.HighValueMemory"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        CommandLine = tostring(RawData.CommandLine),
+        UploadPath = tostring(RawData.CrashDump.Path),
+        UploadSize = tolong(RawData.CrashDump.Size),
+        SHA256 = tostring(RawData.CrashDump.sha256),
+        MD5 = tostring(RawData.CrashDump.md5),
+        FullPath = tostring(RawData.FullPath),
+        CrashDump = RawData.CrashDump
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        CommandLine,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        FullPath,
+        CrashDump,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageHighValueMemory policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageHighValueMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Triage.ScreenConnect.kql
+// ============================================
+
+//ARTIFACT: Windows.Triage.ScreenConnect/Webshells
+//NOTE: aspx/ashx files under ScreenConnect App_Extensions not containing ExcludedWebshellStrings; Timestamp = file Btime (creation = drop time), else Mtime
+.create table WindowsTriageScreenConnectWebshells (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Contents: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageScreenConnectWebshells() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.ScreenConnect/Webshells"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Contents = tostring(RawData.Contents),
+        Mtime = todatetime(RawData.Timestamps.Mtime),
+        Atime = todatetime(RawData.Timestamps.Atime),
+        Ctime = todatetime(RawData.Timestamps.Ctime),
+        Btime = todatetime(RawData.Timestamps.Btime)
+    | extend Timestamp = coalesce(Btime, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Contents,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageScreenConnectWebshells policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectWebshells()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Triage.ScreenConnect/WebshellsUsn
+//NOTE: USN journal entries of aspx/ashx files under ScreenConnect App_Extensions (shells that were cleaned up); Timestamp = USN record time
+.create table WindowsTriageScreenConnectWebshellsUsn (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Reason: dynamic,
+    EventTimestamp: datetime,
+    MFTId: long,
+    Sequence: int,
+    ParentMFTId: long,
+    ParentSequence: int,
+    Usn: long,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageScreenConnectWebshellsUsn() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.ScreenConnect/WebshellsUsn"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Reason = RawData.Reason,
+        EventTimestamp = todatetime(RawData.Timestamp),
+        MFTId = tolong(RawData.MFTId),
+        Sequence = toint(RawData.Sequence),
+        ParentMFTId = tolong(RawData.ParentMFTId),
+        ParentSequence = toint(RawData.ParentSequence),
+        Usn = tolong(RawData.Usn)
+    | extend Timestamp = coalesce(EventTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Reason,
+        EventTimestamp,
+        MFTId,
+        Sequence,
+        ParentMFTId,
+        ParentSequence,
+        Usn,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageScreenConnectWebshellsUsn policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectWebshellsUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Triage.ScreenConnect/UserXml
+//NOTE: ScreenConnect User.xml (reset by the CVE-2024-1709 setup-wizard exploit); Users = parsed Users.User element(s) with the Password hash blanked (hash stays only in RawData); Timestamp = User.xml Mtime
+.create table WindowsTriageScreenConnectUserXml (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    UserNames: dynamic,
+    Emails: dynamic,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Users: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageScreenConnectUserXml() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.ScreenConnect/UserXml"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        UserNames = extract_all(@'[{,]"Name":"([^"]*)"', tostring(RawData.UserXml)),
+        Emails = extract_all(@'[{,]"Email":"([^"]*)"', tostring(RawData.UserXml)),
+        Mtime = todatetime(RawData.FileTimestamps.Mtime),
+        Atime = todatetime(RawData.FileTimestamps.Atime),
+        Ctime = todatetime(RawData.FileTimestamps.Ctime),
+        Btime = todatetime(RawData.FileTimestamps.Btime),
+        Users = todynamic(replace_regex(tostring(RawData.UserXml), @'"Password":"[^"]*"', '"Password":"<removed>"'))
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        UserNames,
+        Emails,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        Users,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageScreenConnectUserXml policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectUserXml()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Triage.ScreenConnect/SecurityEvents
+//NOTE: security.db SecurityEvent rows stacked by UserAgent/UrlReferrer/UserName (upstream GROUP BY typo 'UserSoure'); EventType/OperationResult/NetworkAddress of the first row of each group; Timestamp = Earliest
+.create table WindowsTriageScreenConnectSecurityEvents (
+    Timestamp: datetime,
+    Hostname: string,
+    UserName: string,
+    NetworkAddress: string,
+    EventType: string,
+    OperationResult: string,
+    UserAgent: string,
+    UserSource: string,
+    UrlReferrer: string,
+    Total: long,
+    Earliest: datetime,
+    Latest: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageScreenConnectSecurityEvents() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.ScreenConnect/SecurityEvents"
+    | extend
+        UserName = tostring(RawData.UserName),
+        NetworkAddress = tostring(RawData.NetworkAddress),
+        EventType = tostring(RawData.EventType),
+        OperationResult = tostring(RawData.OperationResult),
+        UserAgent = tostring(RawData.UserAgent),
+        UserSource = tostring(RawData.UserSource),
+        UrlReferrer = tostring(RawData.UrlReferrer),
+        Total = tolong(RawData.Total),
+        Earliest = todatetime(RawData.Earliest),
+        Latest = todatetime(RawData.Latest)
+    | extend Timestamp = coalesce(Earliest, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        UserName,
+        NetworkAddress,
+        EventType,
+        OperationResult,
+        UserAgent,
+        UserSource,
+        UrlReferrer,
+        Total,
+        Earliest,
+        Latest,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageScreenConnectSecurityEvents policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectSecurityEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Triage.ScreenConnect/Files
+//NOTE: ScreenConnect files (Windows.Search.FileFinder rows, Upload only with UploadFiles); Timestamp = MTime
+.create table WindowsTriageScreenConnectFiles (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
+    MTime: datetime,
+    ATime: datetime,
+    CTime: datetime,
+    BTime: datetime,
+    Mode: string,
+    IsDir: bool,
+    Keywords: string,
+    Inode: string,
+    Hash: dynamic,
+    Upload: dynamic,
+    Data: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageScreenConnectFiles() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.ScreenConnect/Files"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        MD5 = tostring(RawData.Hash.MD5),
+        MTime = todatetime(RawData.MTime),
+        ATime = todatetime(RawData.ATime),
+        CTime = todatetime(RawData.CTime),
+        BTime = todatetime(RawData.BTime),
+        Mode = tostring(RawData.Mode),
+        IsDir = tobool(RawData.IsDir),
+        Keywords = tostring(RawData.Keywords),
+        Inode = tostring(RawData.Inode),
+        Hash = RawData.Hash,
+        Upload = RawData.Upload,
+        Data = RawData.Data
+    | extend Timestamp = coalesce(MTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
+        MTime,
+        ATime,
+        CTime,
+        BTime,
+        Mode,
+        IsDir,
+        Keywords,
+        Inode,
+        Hash,
+        Upload,
+        Data,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageScreenConnectFiles policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Triage.SDS.kql
+// ============================================
+
+//ARTIFACT: Windows.Triage.SDS
+//NOTE: upload status of the $Secure:$SDS stream (and $S* index streams) of MFT entry 9; Timestamp = collection time (no event time in output)
+.create table WindowsTriageSDS (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    Inode: string,
+    Type: string,
+    TypeId: int,
+    Id: long,
+    Size: long,
+    Resident: bool,
+    UploadPath: string,
+    UploadSize: long,
+    SHA256: string,
+    MD5: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageSDS() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.SDS"
+    | extend
+        Name = tostring(RawData.Name),
+        Inode = tostring(RawData.Inode),
+        Type = tostring(RawData.Type),
+        TypeId = toint(RawData.TypeId),
+        Id = tolong(RawData.Id),
+        Size = tolong(RawData.Size),
+        Resident = tobool(RawData.Resident),
+        UploadPath = tostring(RawData.Upload.Path),
+        UploadSize = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        Inode,
+        Type,
+        TypeId,
+        Id,
+        Size,
+        Resident,
+        UploadPath,
+        UploadSize,
+        SHA256,
+        MD5,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageSDS policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageSDS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Triage.Sysmon.kql
+// ============================================
+
+//ARTIFACT: Windows.Triage.Sysmon
+//NOTE: Sysmon events in a time box around TargetTime (Windows.EventLogs.EvtxHunter rows); Image..RuleName extracted from EventData, empty when the EventID has no such field; Timestamp = EventTime
+.create table WindowsTriageSysmon (
+    Timestamp: datetime,
+    Hostname: string,
+    EventID: int,
+    Image: string,
+    CommandLine: string,
+    ProcessId: long,
+    User: string,
+    ParentImage: string,
+    ParentCommandLine: string,
+    TargetFilename: string,
+    TargetObject: string,
+    DestinationIp: string,
+    DestinationPort: long,
+    QueryName: string,
+    Hashes: string,
+    RuleName: string,
+    Message: string,
+    EventData: dynamic,
+    UserData: dynamic,
+    Channel: string,
+    Provider: string,
+    Computer: string,
+    Username: string,
+    UserSID: string,
+    EventRecordID: long,
+    OSPath: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsTriageSysmon() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Triage.Sysmon"
+    | extend
+        EventID = toint(RawData.EventID),
+        Image = tostring(RawData.EventData.Image),
+        CommandLine = tostring(RawData.EventData.CommandLine),
+        ProcessId = tolong(RawData.EventData.ProcessId),
+        User = tostring(RawData.EventData.User),
+        ParentImage = tostring(RawData.EventData.ParentImage),
+        ParentCommandLine = tostring(RawData.EventData.ParentCommandLine),
+        TargetFilename = tostring(RawData.EventData.TargetFilename),
+        TargetObject = tostring(RawData.EventData.TargetObject),
+        DestinationIp = tostring(RawData.EventData.DestinationIp),
+        DestinationPort = tolong(RawData.EventData.DestinationPort),
+        QueryName = tostring(RawData.EventData.QueryName),
+        Hashes = tostring(RawData.EventData.Hashes),
+        RuleName = tostring(RawData.EventData.RuleName),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData.Provider),
+        Computer = tostring(RawData.Computer),
+        Username = tostring(RawData.Username),
+        UserSID = tostring(RawData.UserSID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        OSPath = tostring(RawData.OSPath),
+        EventTime = todatetime(RawData.EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        EventID,
+        Image,
+        CommandLine,
+        ProcessId,
+        User,
+        ParentImage,
+        ParentCommandLine,
+        TargetFilename,
+        TargetObject,
+        DestinationIp,
+        DestinationPort,
+        QueryName,
+        Hashes,
+        RuleName,
+        Message,
+        EventData,
+        UserData,
+        Channel,
+        Provider,
+        Computer,
+        Username,
+        UserSID,
+        EventRecordID,
+        OSPath,
+        EventTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsTriageSysmon policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageSysmon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
 // Source: mappings/Windows.Triage.Targets.kql
 // ============================================
 
+//NOTE: Windows.KapeFiles.Targets (same triage-collector templates, same sources) is routed into the same tables; the Artifact column tells them apart
 //NOTE: triage collector >= Oct 2026 (9395456) renamed the source 'All Matches Metadata' -> 'All_Matches_Metadata' - both are matched
 //ARTIFACT: Windows.Triage.Targets/SearchGlobs
 .create table WindowsTriageTargetsSearchGlobs (
@@ -47986,7 +52017,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsSearchGlobs() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/SearchGlobs"
+    | where Artifact in ("Windows.Triage.Targets/SearchGlobs", "Windows.KapeFiles.Targets/SearchGlobs")
     | extend 
         Rule = tostring(RawData.Rule),
         Glob = tostring(RawData.Glob)
@@ -48005,6 +52036,7 @@
 .alter table WindowsTriageTargetsSearchGlobs policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageTargetsSearchGlobs()", "IsEnabled": "True", "IsTransactional": true}]'
 
 //ARTIFACT: Windows.Triage.Targets/Uploads
+//NOTE: SourceFileSha256 falls back to Details.Hashes.SHA256 (the triage collector selects Details.Hash.SHA256, which GetDetails() never sets, so the original field is always empty)
 .create table WindowsTriageTargetsUploads (
     Timestamp: datetime,
     Hostname: string,
@@ -48033,7 +52065,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsUploads() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/Uploads"
+    | where Artifact in ("Windows.Triage.Targets/Uploads", "Windows.KapeFiles.Targets/Uploads")
     | extend 
         SourceFile = tostring(RawData.SourceFile),
         FileSize = tolong(RawData.FileSize),
@@ -48043,7 +52075,7 @@
         LastAccessed = todatetime(RawData.LastAccessed),
         CopiedOnTimestamp = todatetime(RawData.CopiedOnTimestamp),
         DestinationFile = tostring(RawData.DestinationFile),
-        SourceFileSha256 = tostring(RawData.SourceFileSha256),
+        SourceFileSha256 = coalesce(tostring(RawData.SourceFileSha256), tostring(RawData.Details.Hashes.SHA256)),
         StoredName = tostring(RawData.Upload.StoredName),
         UploadId = tolong(RawData.Upload.UploadId),
         UploadSize = tolong(RawData.Upload.Size),
@@ -48101,7 +52133,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAllMatchesMetadata() {
     RawVelociraptorEvents
-    | where Artifact in ("Windows.Triage.Targets/All Matches Metadata", "Windows.Triage.Targets/All_Matches_Metadata")
+    | where Artifact in ("Windows.Triage.Targets/All Matches Metadata", "Windows.Triage.Targets/All_Matches_Metadata", "Windows.KapeFiles.Targets/All Matches Metadata", "Windows.KapeFiles.Targets/All_Matches_Metadata")
     | extend 
         Type = tostring(RawData.Type),
         SourceFile = tostring(RawData.SourceFile),
@@ -48167,7 +52199,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsPrefetchBinariesExecutables() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/PrefetchBinaries_Executables"
+    | where Artifact in ("Windows.Triage.Targets/PrefetchBinaries_Executables", "Windows.KapeFiles.Targets/PrefetchBinaries_Executables")
     | extend
         Executable = tostring(RawData.Executable),
         Hash = tostring(RawData.Hash),
@@ -48259,7 +52291,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAdaptiveScheduledTasksCommands() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/AdaptiveScheduledTasks_Commands"
+    | where Artifact in ("Windows.Triage.Targets/AdaptiveScheduledTasks_Commands", "Windows.KapeFiles.Targets/AdaptiveScheduledTasks_Commands")
     | extend
         TaskName = tostring(RawData.TaskName),
         Command = tostring(RawData.Command),
@@ -48354,7 +52386,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAdaptiveServicesExecutables() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/AdaptiveServices_Executables"
+    | where Artifact in ("Windows.Triage.Targets/AdaptiveServices_Executables", "Windows.KapeFiles.Targets/AdaptiveServices_Executables")
     | extend
         Name = tostring(RawData.Name),
         DisplayName = tostring(RawData.DisplayName),
@@ -48456,7 +52488,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsLnkTargetsTargets() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/LnkTargets_Targets"
+    | where Artifact in ("Windows.Triage.Targets/LnkTargets_Targets", "Windows.KapeFiles.Targets/LnkTargets_Targets")
     | extend
         SourceFilePath = tostring(RawData.SourceFile.OSPath),
         LinkTarget = tostring(RawData.LinkTarget.LinkTarget),
@@ -48556,7 +52588,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsNetstatNetstatEnriched() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/Netstat_NetstatEnriched"
+    | where Artifact in ("Windows.Triage.Targets/Netstat_NetstatEnriched", "Windows.KapeFiles.Targets/Netstat_NetstatEnriched")
     | extend
         Pid = tolong(RawData.Pid),
         ProcessName = tostring(RawData.ProcessInfo.Name),
@@ -48643,7 +52675,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsPsListFromPslist() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/PsList_From_Pslist"
+    | where Artifact in ("Windows.Triage.Targets/PsList_From_Pslist", "Windows.KapeFiles.Targets/PsList_From_Pslist")
     | extend
         Name = tostring(RawData.Name),
         Pid = tolong(RawData.Pid),
@@ -49117,6 +53149,178 @@
 
 .alter table WindowsVeeamRestorePointsMetadataFiles policy update 
 @'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVeeamRestorePointsMetadataFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Vhdx.Sys.Users.kql
+// ============================================
+
+//ARTIFACT: Windows.Vhdx.Sys.Users
+//NOTE: Windows.Sys.Users replacement; on clients with the remap label rows come from C:/Users/*/NTUSER.DAT (Name/Uid/UUID = profile folder, no Data/ProfileLoadTime), else ProfileList (Uid = RID); Timestamp = ProfileList key / NTUSER.DAT Mtime
+.create table WindowsVhdxSysUsers (
+    Timestamp: datetime,
+    Hostname: string,
+    Name: string,
+    UUID: string,
+    Directory: string,
+    Uid: string,
+    Gid: string,
+    Description: string,
+    Mtime: datetime,
+    HomedirMtime: datetime,
+    ProfileLoadTime: datetime,
+    ProfileUnloadTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsVhdxSysUsers() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Vhdx.Sys.Users"
+    | extend
+        Name = tostring(RawData.Name),
+        UUID = tostring(RawData.UUID),
+        Directory = tostring(RawData.Directory),
+        Uid = tostring(RawData.Uid),
+        Gid = tostring(RawData.Gid),
+        Description = tostring(RawData.Description),
+        Mtime = todatetime(RawData.Mtime),
+        HomedirMtime = todatetime(RawData.HomedirMtime),
+        ProfileLoadTime = todatetime(RawData.Data.ProfileLoadTime),
+        ProfileUnloadTime = todatetime(RawData.Data.ProfileUnloadTime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Name,
+        UUID,
+        Directory,
+        Uid,
+        Gid,
+        Description,
+        Mtime,
+        HomedirMtime,
+        ProfileLoadTime,
+        ProfileUnloadTime,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsVhdxSysUsers policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Vhdx.VirtualClientRemover.kql
+// ============================================
+
+//ARTIFACT: Windows.Vhdx.VirtualClientRemover
+//NOTE: virtual (remapped VHDX) Velociraptor client processes, killed with taskkill when ReallyKillProcess (Execve = taskkill result, absent on dry run); Vhdx folder deletion is not reported; Timestamp = collection time (no event time in output)
+.create table WindowsVhdxVirtualClientRemover (
+    Timestamp: datetime,
+    Hostname: string,
+    ProcessName: string,
+    Pid: long,
+    Exe: string,
+    CommandLine: string,
+    Killed: bool,
+    ReturnCode: long,
+    Stdout: string,
+    Stderr: string,
+    Execve: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsVhdxVirtualClientRemover() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Vhdx.VirtualClientRemover"
+    | extend
+        ProcessName = tostring(RawData.ProcessName),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.Exe),
+        CommandLine = tostring(RawData.CommandLine),
+        Killed = tobool(RawData.Killed),
+        ReturnCode = tolong(RawData.Execve.ReturnCode),
+        Stdout = tostring(RawData.Execve.Stdout),
+        Stderr = tostring(RawData.Execve.Stderr),
+        Execve = RawData.Execve
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Pid,
+        Exe,
+        CommandLine,
+        Killed,
+        ReturnCode,
+        Stdout,
+        Stderr,
+        Execve,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsVhdxVirtualClientRemover policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRemover()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+// ============================================
+// Source: mappings/Windows.Vhdx.VirtualClientRunner.kql
+// ============================================
+
+//ARTIFACT: Windows.Vhdx.VirtualClientRunner
+//NOTE: start of virtual (remapped VHDX) Velociraptor clients; PowerShellRunner: one Start-Process row per remapping file; native runner: execve output lines of the child clients (no RemappingFile); Timestamp = collection time (no event time in output)
+.create table WindowsVhdxVirtualClientRunner (
+    Timestamp: datetime,
+    Hostname: string,
+    RemappingFile: string,
+    ReturnCode: long,
+    Complete: bool,
+    Stdout: string,
+    Stderr: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsVhdxVirtualClientRunner() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Vhdx.VirtualClientRunner"
+    | extend
+        RemappingFile = tostring(RawData.RemappingFile),
+        ReturnCode = tolong(RawData.ReturnCode),
+        Complete = tobool(RawData.Complete),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr)
+    | project
+        Timestamp,
+        Hostname,
+        RemappingFile,
+        ReturnCode,
+        Complete,
+        Stdout,
+        Stderr,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsVhdxVirtualClientRunner policy update 
+@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRunner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 // ============================================
 // Source: mappings/Windows.WinSCP.Passwords.kql

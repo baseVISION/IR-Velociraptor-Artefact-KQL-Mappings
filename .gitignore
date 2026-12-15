@@ -14,3 +14,6 @@ tests/known_issues.json
 
 # Python cache
 __pycache__/
+
+# Lab/dev ADX connection (see helper_scripts/lab_config.py)
+.adx-lab.json

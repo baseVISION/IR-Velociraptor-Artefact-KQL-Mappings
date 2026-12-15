@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Remediation.Quarantine.IPTables", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"Quarantine": [{"Stdout": "", "Stderr": "", "ReturnCode": 0, "Complete": true}, {"Stdout": "", "Stderr": "", "ReturnCode": 0, "Complete": true}]}}

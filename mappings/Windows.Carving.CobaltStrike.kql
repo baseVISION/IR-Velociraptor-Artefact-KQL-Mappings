@@ -1,0 +1,92 @@
+//ARTIFACT: Windows.Carving.CobaltStrike
+//NOTE: Rule cobalt_strike_beacon -> DecodedConfig = beacon config dict; cobalt_strike_shellcode -> Server/TargetUri; cobalt_strike_sleepfunction -> DecodedConfig is a string; process scan or file/bytes scan (OSPath/Size/Hash)
+//NOTE: ProxyPassword (beacon config) is removed from the DecodedConfig column, it stays only in RawData
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsCarvingCobaltStrike (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    C2Server: string,
+    BeaconType: string,
+    Port: long,
+    UserAgent: string,
+    Pipename: string,
+    SpawnTox64: string,
+    LicenseId: long,
+    Server: string,
+    TargetUri: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    OSPath: string,
+    Size: long,
+    HashSHA256: string,
+    Xor: string,
+    DecodedConfig: dynamic,
+    DecodedDataName: string,
+    DecodedData: dynamic,
+    Hash: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsCarvingCobaltStrike() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Carving.CobaltStrike"
+    | extend
+        Rule = tostring(RawData.Rule),
+        C2Server = tostring(RawData.DecodedConfig.C2Server),
+        BeaconType = tostring(RawData.DecodedConfig.BeaconType),
+        Port = tolong(RawData.DecodedConfig.Port),
+        UserAgent = tostring(RawData.DecodedConfig.UserAgent),
+        Pipename = tostring(RawData.DecodedConfig.Pipename),
+        SpawnTox64 = tostring(RawData.DecodedConfig.SpawnTox64),
+        LicenseId = tolong(RawData.DecodedConfig.LicenseId),
+        Server = tostring(RawData.DecodedConfig.Server),
+        TargetUri = tostring(RawData.DecodedConfig.TargetUri),
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        HashSHA256 = tostring(RawData.Hash.SHA256),
+        Xor = tostring(RawData.Xor),
+        DecodedConfig = iff(gettype(RawData.DecodedConfig) == "dictionary", bag_remove_keys(RawData.DecodedConfig, dynamic(["ProxyPassword"])), RawData.DecodedConfig),
+        DecodedDataName = tostring(RawData._DecodedDataName),
+        DecodedData = RawData.DecodedData,
+        Hash = RawData.Hash
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        C2Server,
+        BeaconType,
+        Port,
+        UserAgent,
+        Pipename,
+        SpawnTox64,
+        LicenseId,
+        Server,
+        TargetUri,
+        Pid,
+        ProcessName,
+        CommandLine,
+        OSPath,
+        Size,
+        HashSHA256,
+        Xor,
+        DecodedConfig,
+        DecodedDataName,
+        DecodedData,
+        Hash,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsCarvingCobaltStrike policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsCarvingCobaltStrike()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

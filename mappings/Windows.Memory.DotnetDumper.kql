@@ -1,0 +1,176 @@
+//ARTIFACT: Windows.Memory.DotnetDumper
+//NOTE: one row per .NET process: Assemblies = uploads of the dumped (non-file-backed) assemblies, managed strings uploads, Dmp = process dump upload (UploadDmp only)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryDotnetDumper (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    Type: string,
+    Assemblies: dynamic,
+    SuspiciousManagedStrings: dynamic,
+    AllManagedStrings: dynamic,
+    Dmp: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryDotnetDumper() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.DotnetDumper"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        CommandLine = tostring(RawData.CommandLine),
+        Type = tostring(RawData["Type"]),
+        Assemblies = RawData.Assemblies,
+        SuspiciousManagedStrings = RawData.SuspiciousManagedStrings,
+        AllManagedStrings = RawData.AllManagedStrings,
+        Dmp = RawData.Dmp
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        CommandLine,
+        Type,
+        Assemblies,
+        SuspiciousManagedStrings,
+        AllManagedStrings,
+        Dmp,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryDotnetDumper policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryDotnetDumper()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.DotnetDumper/Modules
+//NOTE: one row per managed module from DotnetDumper modules.json (tool JSON fields, column names PascalCased); isDynamicOrNoFile = in-memory only module
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryDotnetDumperModules (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    AssemblyName: string,
+    ModuleName: string,
+    IsDynamicOrNoFile: bool,
+    IsDynamic: bool,
+    IsMicrosoft: bool,
+    BaseAddress: string,
+    ModuleSize: long,
+    AppDomainId: long,
+    AppDomainName: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryDotnetDumperModules() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.DotnetDumper/Modules"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        AssemblyName = tostring(RawData.assemblyName),
+        ModuleName = tostring(RawData.moduleName),
+        IsDynamicOrNoFile = tobool(RawData.isDynamicOrNoFile),
+        IsDynamic = tobool(RawData.isDynamic),
+        IsMicrosoft = tobool(RawData.isMicrosoft),
+        BaseAddress = tostring(RawData.baseAddress),
+        ModuleSize = tolong(RawData.size),
+        AppDomainId = tolong(RawData.appDomainId),
+        AppDomainName = tostring(RawData.appDomainName)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        AssemblyName,
+        ModuleName,
+        IsDynamicOrNoFile,
+        IsDynamic,
+        IsMicrosoft,
+        BaseAddress,
+        ModuleSize,
+        AppDomainId,
+        AppDomainName,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryDotnetDumperModules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryDotnetDumperModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Memory.DotnetDumper/PatchDetection
+//NOTE: one row per AMSI/ETW patch finding from DotnetDumper patch_detection.json (tool JSON fields, column names PascalCased)
+//NOTE: Timestamp = collection time (no event time in output)
+.create table WindowsMemoryDotnetDumperPatchDetection (
+    Timestamp: datetime,
+    Hostname: string,
+    Pid: long,
+    ProcessName: string,
+    Category: string,
+    FunctionName: string,
+    PatchType: string,
+    Module: string,
+    ModulePath: string,
+    ModuleBase: string,
+    Address: string,
+    Offset: string,
+    Pattern: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsMemoryDotnetDumperPatchDetection() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Memory.DotnetDumper/PatchDetection"
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.ProcessName),
+        Category = tostring(RawData.category),
+        FunctionName = tostring(RawData.functionName),
+        PatchType = tostring(RawData.patchType),
+        Module = tostring(RawData.module),
+        ModulePath = tostring(RawData.modulePath),
+        ModuleBase = tostring(RawData.moduleBase),
+        Address = tostring(RawData.address),
+        Offset = tostring(RawData.offset),
+        Pattern = tostring(RawData.pattern)
+    | project
+        Timestamp,
+        Hostname,
+        Pid,
+        ProcessName,
+        Category,
+        FunctionName,
+        PatchType,
+        Module,
+        ModulePath,
+        ModuleBase,
+        Address,
+        Offset,
+        Pattern,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsMemoryDotnetDumperPatchDetection policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryDotnetDumperPatchDetection()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
