@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Mounts", "row": {"Device": "/dev/nvme0n1p3", "Mount": "/", "FSType": "btrfs", "Options": ["rw", "seclabel", "relatime", "compress=zstd:1", "ssd", "space_cache=v2", "subvolid=256", "subvol=/root"]}}

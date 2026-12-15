@@ -32,7 +32,7 @@
         KernelVersion = tostring(RawData.KernelVersion),
         BuildTime = tostring(RawData.BuildTime)
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         Version,
         ApiVersion,

@@ -1,3 +1,4 @@
+//NOTE: the MSI column is named VelociraptorWindowsMSI since 0.76.4 (0.76.1: Build(Target="VelociraptorWindowsMSI")) - both are read
 //ARTIFACT: Server.Utils.CreateMSI
 .create table ServerUtilsCreateMSI (
     Timestamp: datetime,
@@ -15,8 +16,8 @@
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.CreateMSI"
     | extend 
-        BuildResult = RawData.["Build(Target=\"VelociraptorWindowsMSI\")"],
-        Sha256 = tostring(RawData.["Build(Target=\"VelociraptorWindowsMSI\")"].sha256)
+        BuildResult = iff(isnotnull(RawData.VelociraptorWindowsMSI), RawData.VelociraptorWindowsMSI, RawData.["Build(Target=\"VelociraptorWindowsMSI\")"]),
+        Sha256 = coalesce(tostring(RawData.VelociraptorWindowsMSI.sha256), tostring(RawData.["Build(Target=\"VelociraptorWindowsMSI\")"].sha256))
     | project 
         Timestamp, 
         Hostname, 

@@ -1,3 +1,4 @@
+//NOTE: 0.77 removed the Name column (output: Upload, ClientConfig) - Name falls back to Upload.Path (= file name)
 //ARTIFACT: Server.Utils.CreateLinuxPackages
 .create table ServerUtilsCreateLinuxPackages (
     Timestamp: datetime,
@@ -16,7 +17,7 @@
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.CreateLinuxPackages"
     | extend 
-        Name = tostring(RawData.Name),
+        Name = coalesce(tostring(RawData.Name), tostring(RawData.Upload.Path)),
         Upload = RawData.Upload,
         Sha256 = tostring(RawData.Upload.sha256)
     | project 

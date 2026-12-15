@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Syslog.SSHLogin", "row": {"Time": "0000-12-14T10:01:02Z", "IP": "203.0.113.5", "Result": "Accepted", "Method": "publickey", "AttemptedUser": "root", "OSPath": "/var/log/secure"}}

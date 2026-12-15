@@ -1,0 +1,1 @@
+{"_artifact": "Linux.System.PAM", "row": {"Mtime": "2026-10-16T00:00:00Z", "OSPath": "/etc/pam.d/anaconda", "Record": "auth       sufficient  pam_permit.so"}}

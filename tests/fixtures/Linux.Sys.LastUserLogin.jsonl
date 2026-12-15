@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Sys.LastUserLogin", "row": {"OSPath": "/var/log/wtmp", "login_Type": "USER_PROCESS", "login_ID": "", "login_PID": 2236, "login_Host": "login screen", "login_User": "analyst", "login_IpAddr": "0.0.0.0", "login_Terminal": "seat0", "login_time": "2025-11-20T16:03:31Z", "logout_time": null}, "_allow_empty": ["LoginID", "LogoutTime"]}

@@ -1,5 +1,5 @@
 // Combined KQL mappings for Velociraptor Artefacts
-// Generated on: Mon 14 Dec 23:57:32 CET 2026
+// Generated on: Tue 15 Dec 01:12:28 CET 2026
 // Source directory: mappings
 
 
@@ -1970,6 +1970,7 @@
 // Source: mappings/Generic.Forensic.SQLiteHunter.kql
 // ============================================
 
+//NOTE: SQLiteHunter >= Oct 2026 (d4760db) replaces every char outside [a-zA-Z0-9_.] in source names with _ - filters match old and new names
 //ARTIFACT: Generic.Forensic.SQLiteHunter/AllFiles
 .create table GenericForensicSQLiteHunterAllFiles (
     Timestamp: datetime,
@@ -2019,7 +2020,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserBookmarks() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Bookmarks"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Bookmarks", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Bookmarks")
     | extend
         DateAdded = todatetime(RawData.DateAdded),
         DateLastUsed = todatetime(RawData.DateLastUsed),
@@ -2068,7 +2069,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserFavicons() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Favicons"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Favicons", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Favicons")
     | extend
         LastUpdated = todatetime(RawData.LastUpdated),
         PageURL = tostring(RawData.PageURL),
@@ -2126,7 +2127,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserHistoryVisits() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser History_Visits"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser History_Visits", "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Visits")
     | extend
         VisitTime = todatetime(RawData.VisitTime),
         LastVisitedTime = todatetime(RawData.LastVisitedTime),
@@ -2191,7 +2192,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserCookiesCookies() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Cookies_Cookies"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Cookies_Cookies", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Cookies_Cookies")
     | extend
         CreationUTC = todatetime(RawData.CreationUTC),
         LastAccessUTC = todatetime(RawData.LastAccessUTC),
@@ -2256,7 +2257,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserExtensions() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Extensions"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Extensions", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Extensions")
     | extend
         Name = tostring(RawData.name),
         Description = tostring(RawData.description),
@@ -2311,7 +2312,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNetworkPredictor() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Network_Predictor"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Network_Predictor", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Network_Predictor")
     | extend
         UserText = tostring(RawData.UserText),
         URL = tostring(RawData.URL),
@@ -2371,7 +2372,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserHistoryDownloads() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser History_Downloads"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser History_Downloads", "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Downloads")
     | extend
         StartTime = todatetime(RawData.StartTime),
         EndTime = todatetime(RawData.EndTime),
@@ -2448,7 +2449,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserHistoryKeywords() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser History_Keywords"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser History_Keywords", "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Keywords")
     | extend
         LastVisitedTime = todatetime(RawData.LastVisitedTime),
         KeywordSearchTerm = tostring(RawData.KeywordSearchTerm),
@@ -2494,7 +2495,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsSiteEngagements() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Site Engagements"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Site Engagements", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Site_Engagements")
     | extend
         LastEngagementTime = todatetime(RawData.LastEngagementTime),
         LastModified = todatetime(RawData.LastModified),
@@ -2534,7 +2535,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsAppBanners() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_App Banners"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_App Banners", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_App_Banners")
     | extend
         LastModified = todatetime(RawData.LastModified),
         Site = tostring(RawData.Site),
@@ -2581,7 +2582,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserShortcuts() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Shortcuts"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Shortcuts", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Shortcuts")
     | extend
         LastAccessTime = todatetime(RawData.LastAccessTime),
         URL = tostring(RawData.URL),
@@ -2635,7 +2636,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserTopSites() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Top Sites"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Top Sites", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Top_Sites")
     | extend
         Title = tostring(RawData.Title),
         URL = tostring(RawData.URL),
@@ -2680,7 +2681,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterFirefoxCookies() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Firefox Cookies"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Cookies", "Generic.Forensic.SQLiteHunter/Firefox_Cookies")
     | extend
         CreationTime = todatetime(RawData.CreationTime),
         LastAccessedTime = todatetime(RawData.LastAccessedTime),
@@ -2733,7 +2734,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterFirefoxFavicons() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Firefox Favicons"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Favicons", "Generic.Forensic.SQLiteHunter/Firefox_Favicons")
     | extend
         PageURL = tostring(RawData.PageURL),
         FaviconURL = tostring(RawData.FaviconURL),
@@ -2774,7 +2775,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterIEOrEdgeWebCacheV01Highlights() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_Highlights"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_Highlights", "Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_Highlights")
     | extend
         AccessedTime = todatetime(RawData.AccessedTime),
         ModifiedTime = todatetime(RawData.ModifiedTime),
@@ -2815,7 +2816,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterWindowsActivitiesCacheActivityPackageId() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Windows Activities Cache_ActivityPackageId"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Activities Cache_ActivityPackageId", "Generic.Forensic.SQLiteHunter/Windows_Activities_Cache_ActivityPackageId")
     | extend
         PackageName = tostring(RawData.PackageName),
         Platform = tostring(RawData.Platform),
@@ -2877,7 +2878,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterWindowsWPNDatabaseNotificationsNotifications() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Windows WPNDatabase - Notifications_Notifications"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows WPNDatabase - Notifications_Notifications", "Generic.Forensic.SQLiteHunter/Windows_WPNDatabase___Notifications_Notifications")
     | extend
         ArrivalTime = todatetime(RawData.ArrivalTime),
         HandlerCreated = todatetime(RawData.HandlerCreated),
@@ -2969,7 +2970,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterFirefoxPlacesHistory() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Firefox Places History"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Places History", "Generic.Forensic.SQLiteHunter/Firefox_Places_History")
     | extend
         VisitDate = todatetime(RawData.VisitDate),
         LastVisitDate = todatetime(RawData.LastVisitDate),
@@ -3044,7 +3045,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterIEOrEdgeWebCacheV01AllData() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_All Data"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_All Data", "Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_All_Data")
     | extend
         AccessedTime = todatetime(RawData.AccessedTime),
         ModifiedTime = todatetime(RawData.ModifiedTime),
@@ -3498,7 +3499,7 @@
         ServerVersion = tostring(RawData.ServerVersion),
         DockerRootDir = tostring(RawData.DockerRootDir)
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         ID,
         Containers,
@@ -3579,7 +3580,7 @@
         KernelVersion = tostring(RawData.KernelVersion),
         BuildTime = tostring(RawData.BuildTime)
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         Version,
         ApiVersion,
@@ -3637,7 +3638,7 @@
         Accessor = tostring(RawData.Upload.Accessor),
         Components = tostring(RawData.Upload.Components)
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         UploadPath,
         UploadSize,
@@ -3716,7 +3717,7 @@
         Category = tostring(split(Artifact, ".")[2]),
         SubArtifact = tostring(iff(array_length(split(Artifact, "/")) > 1, split(Artifact, "/")[1], ""))
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         OSPath,
         Mtime,
@@ -4619,7 +4620,7 @@
         UploadStoredName = tostring(RawData.Upload.StoredName),
         TargetType = tostring(split(Artifact, "/")[1])  // BootTargets, CertificateTargets, etc.
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         OSPath,
         UploadPath,
@@ -6081,7 +6082,7 @@
 // ============================================
 
 //ARTIFACT: Linux.Syslog.SSHLogin
-//NOTE: classic syslog lines have no year (TimeRaw 0000-...): EventTime takes the year of IngestionTime (previous year if that lies in the future).
+//NOTE: classic syslog lines have no year (Velociraptor: 0000-..., ADX stores it as 0001-...): EventTime takes the year of IngestionTime (previous year if that lies in the future).
 //      Classic syslog times are host-local time, ISO timestamps are converted to UTC.
 .create table LinuxSyslogSSHLogin (
     Timestamp: datetime,
@@ -6110,7 +6111,8 @@
         Method = tostring(RawData.Method),
         OSPath = tostring(RawData.OSPath),
         TimeRaw = tostring(RawData.Time)
-    | extend EventTime = iff(TimeRaw startswith "0000-", todatetime(strcat(tostring(getyear(IngestionTime)), substring(TimeRaw, 4))), todatetime(TimeRaw))
+    | extend EventTime = todatetime(RawData.Time)
+    | extend EventTime = iff(getyear(EventTime) < 1971, datetime_add('year', getyear(IngestionTime) - getyear(EventTime), EventTime), EventTime)
     | extend EventTime = iff(EventTime > IngestionTime + 1d, datetime_add('year', -1, EventTime), EventTime)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -6970,6 +6972,7 @@
 // Source: mappings/Server.Utils.CreateLinuxPackages.kql
 // ============================================
 
+//NOTE: 0.77 removed the Name column (output: Upload, ClientConfig) - Name falls back to Upload.Path (= file name)
 //ARTIFACT: Server.Utils.CreateLinuxPackages
 .create table ServerUtilsCreateLinuxPackages (
     Timestamp: datetime,
@@ -6988,7 +6991,7 @@
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.CreateLinuxPackages"
     | extend 
-        Name = tostring(RawData.Name),
+        Name = coalesce(tostring(RawData.Name), tostring(RawData.Upload.Path)),
         Upload = RawData.Upload,
         Sha256 = tostring(RawData.Upload.sha256)
     | project 
@@ -7010,6 +7013,7 @@
 // Source: mappings/Server.Utils.CreateMSI.kql
 // ============================================
 
+//NOTE: the MSI column is named VelociraptorWindowsMSI since 0.76.4 (0.76.1: Build(Target="VelociraptorWindowsMSI")) - both are read
 //ARTIFACT: Server.Utils.CreateMSI
 .create table ServerUtilsCreateMSI (
     Timestamp: datetime,
@@ -7027,8 +7031,8 @@
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.CreateMSI"
     | extend 
-        BuildResult = RawData.["Build(Target=\"VelociraptorWindowsMSI\")"],
-        Sha256 = tostring(RawData.["Build(Target=\"VelociraptorWindowsMSI\")"].sha256)
+        BuildResult = iff(isnotnull(RawData.VelociraptorWindowsMSI), RawData.VelociraptorWindowsMSI, RawData.["Build(Target=\"VelociraptorWindowsMSI\")"]),
+        Sha256 = coalesce(tostring(RawData.VelociraptorWindowsMSI.sha256), tostring(RawData.["Build(Target=\"VelociraptorWindowsMSI\")"].sha256))
     | project 
         Timestamp, 
         Hostname, 
@@ -10942,6 +10946,7 @@
 // Source: mappings/Windows.Registry.UserAssist.kql
 // ============================================
 
+//NOTE: 0.77 removed _KeyPath and LastExecutionTS (KeyPath/LastExecutionTS stay empty for 0.77+ data); Name is lowercased with %ENV% paths, LastExecution is "" when never set
 //ARTIFACT: Windows.Registry.UserAssist
 .create table WindowsRegistryUserAssist (
     Timestamp: datetime,
@@ -12280,6 +12285,7 @@
 // Source: mappings/Windows.Triage.Targets.kql
 // ============================================
 
+//NOTE: triage collector >= Oct 2026 (9395456) renamed the source 'All Matches Metadata' -> 'All_Matches_Metadata' - both are matched
 //ARTIFACT: Windows.Triage.Targets/SearchGlobs
 .create table WindowsTriageTargetsSearchGlobs (
     Timestamp: datetime,
@@ -12410,7 +12416,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAllMatchesMetadata() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/All Matches Metadata"
+    | where Artifact in ("Windows.Triage.Targets/All Matches Metadata", "Windows.Triage.Targets/All_Matches_Metadata")
     | extend 
         Type = tostring(RawData.Type),
         SourceFile = tostring(RawData.SourceFile),

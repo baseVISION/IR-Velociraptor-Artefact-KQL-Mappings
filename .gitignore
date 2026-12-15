@@ -9,3 +9,8 @@ analysis/generated/
 baseline_rules.csv
 .tokensave
 .claude
+# Known issues of the mapping tests (local until reviewed)
+tests/known_issues.json
+
+# Python cache
+__pycache__/

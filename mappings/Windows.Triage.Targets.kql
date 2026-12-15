@@ -1,3 +1,4 @@
+//NOTE: triage collector >= Oct 2026 (9395456) renamed the source 'All Matches Metadata' -> 'All_Matches_Metadata' - both are matched
 //ARTIFACT: Windows.Triage.Targets/SearchGlobs
 .create table WindowsTriageTargetsSearchGlobs (
     Timestamp: datetime,
@@ -128,7 +129,7 @@
 
 .create-or-alter function RouteWindowsTriageTargetsAllMatchesMetadata() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Triage.Targets/All Matches Metadata"
+    | where Artifact in ("Windows.Triage.Targets/All Matches Metadata", "Windows.Triage.Targets/All_Matches_Metadata")
     | extend 
         Type = tostring(RawData.Type),
         SourceFile = tostring(RawData.SourceFile),

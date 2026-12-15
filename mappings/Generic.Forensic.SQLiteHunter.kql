@@ -1,3 +1,4 @@
+//NOTE: SQLiteHunter >= Oct 2026 (d4760db) replaces every char outside [a-zA-Z0-9_.] in source names with _ - filters match old and new names
 //ARTIFACT: Generic.Forensic.SQLiteHunter/AllFiles
 .create table GenericForensicSQLiteHunterAllFiles (
     Timestamp: datetime,
@@ -47,7 +48,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserBookmarks() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Bookmarks"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Bookmarks", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Bookmarks")
     | extend
         DateAdded = todatetime(RawData.DateAdded),
         DateLastUsed = todatetime(RawData.DateLastUsed),
@@ -96,7 +97,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserFavicons() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Favicons"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Favicons", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Favicons")
     | extend
         LastUpdated = todatetime(RawData.LastUpdated),
         PageURL = tostring(RawData.PageURL),
@@ -154,7 +155,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserHistoryVisits() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser History_Visits"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser History_Visits", "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Visits")
     | extend
         VisitTime = todatetime(RawData.VisitTime),
         LastVisitedTime = todatetime(RawData.LastVisitedTime),
@@ -219,7 +220,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserCookiesCookies() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Cookies_Cookies"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Cookies_Cookies", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Cookies_Cookies")
     | extend
         CreationUTC = todatetime(RawData.CreationUTC),
         LastAccessUTC = todatetime(RawData.LastAccessUTC),
@@ -284,7 +285,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserExtensions() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Extensions"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Extensions", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Extensions")
     | extend
         Name = tostring(RawData.name),
         Description = tostring(RawData.description),
@@ -339,7 +340,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNetworkPredictor() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Network_Predictor"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Network_Predictor", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Network_Predictor")
     | extend
         UserText = tostring(RawData.UserText),
         URL = tostring(RawData.URL),
@@ -399,7 +400,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserHistoryDownloads() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser History_Downloads"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser History_Downloads", "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Downloads")
     | extend
         StartTime = todatetime(RawData.StartTime),
         EndTime = todatetime(RawData.EndTime),
@@ -476,7 +477,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserHistoryKeywords() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser History_Keywords"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser History_Keywords", "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Keywords")
     | extend
         LastVisitedTime = todatetime(RawData.LastVisitedTime),
         KeywordSearchTerm = tostring(RawData.KeywordSearchTerm),
@@ -522,7 +523,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsSiteEngagements() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Site Engagements"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_Site Engagements", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Site_Engagements")
     | extend
         LastEngagementTime = todatetime(RawData.LastEngagementTime),
         LastModified = todatetime(RawData.LastModified),
@@ -562,7 +563,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserNotificationsAppBanners() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_App Banners"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Notifications_App Banners", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_App_Banners")
     | extend
         LastModified = todatetime(RawData.LastModified),
         Site = tostring(RawData.Site),
@@ -609,7 +610,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserShortcuts() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Shortcuts"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Shortcuts", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Shortcuts")
     | extend
         LastAccessTime = todatetime(RawData.LastAccessTime),
         URL = tostring(RawData.URL),
@@ -663,7 +664,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterChromiumBrowserTopSites() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Chromium Browser Top Sites"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Chromium Browser Top Sites", "Generic.Forensic.SQLiteHunter/Chromium_Browser_Top_Sites")
     | extend
         Title = tostring(RawData.Title),
         URL = tostring(RawData.URL),
@@ -708,7 +709,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterFirefoxCookies() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Firefox Cookies"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Cookies", "Generic.Forensic.SQLiteHunter/Firefox_Cookies")
     | extend
         CreationTime = todatetime(RawData.CreationTime),
         LastAccessedTime = todatetime(RawData.LastAccessedTime),
@@ -761,7 +762,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterFirefoxFavicons() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Firefox Favicons"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Favicons", "Generic.Forensic.SQLiteHunter/Firefox_Favicons")
     | extend
         PageURL = tostring(RawData.PageURL),
         FaviconURL = tostring(RawData.FaviconURL),
@@ -802,7 +803,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterIEOrEdgeWebCacheV01Highlights() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_Highlights"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_Highlights", "Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_Highlights")
     | extend
         AccessedTime = todatetime(RawData.AccessedTime),
         ModifiedTime = todatetime(RawData.ModifiedTime),
@@ -843,7 +844,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterWindowsActivitiesCacheActivityPackageId() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Windows Activities Cache_ActivityPackageId"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows Activities Cache_ActivityPackageId", "Generic.Forensic.SQLiteHunter/Windows_Activities_Cache_ActivityPackageId")
     | extend
         PackageName = tostring(RawData.PackageName),
         Platform = tostring(RawData.Platform),
@@ -905,7 +906,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterWindowsWPNDatabaseNotificationsNotifications() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Windows WPNDatabase - Notifications_Notifications"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Windows WPNDatabase - Notifications_Notifications", "Generic.Forensic.SQLiteHunter/Windows_WPNDatabase___Notifications_Notifications")
     | extend
         ArrivalTime = todatetime(RawData.ArrivalTime),
         HandlerCreated = todatetime(RawData.HandlerCreated),
@@ -997,7 +998,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterFirefoxPlacesHistory() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/Firefox Places History"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/Firefox Places History", "Generic.Forensic.SQLiteHunter/Firefox_Places_History")
     | extend
         VisitDate = todatetime(RawData.VisitDate),
         LastVisitDate = todatetime(RawData.LastVisitDate),
@@ -1072,7 +1073,7 @@
 
 .create-or-alter function RouteGenericForensicSQLiteHunterIEOrEdgeWebCacheV01AllData() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_All Data"
+    | where Artifact in ("Generic.Forensic.SQLiteHunter/IE or Edge WebCacheV01_All Data", "Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_All_Data")
     | extend
         AccessedTime = todatetime(RawData.AccessedTime),
         ModifiedTime = todatetime(RawData.ModifiedTime),

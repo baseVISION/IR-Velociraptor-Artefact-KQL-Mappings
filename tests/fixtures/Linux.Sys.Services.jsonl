@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Sys.Services", "row": {"Active": "active", "Description": "ABRT coredumpctl message creator", "Load": "loaded", "Sub": "running", "Unit": "abrt-journal-core.service"}}

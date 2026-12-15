@@ -1,0 +1,118 @@
+# Artifact tests: seed harmless traces on a throw-away runner, collect the artifacts with
+# Velociraptor (offline `artifacts collect`, no server) and compare the results with the
+# schema baseline in tests/artifact_tests/schema_<os>.json.
+#
+# The runner never talks to ADX and gets no secrets: the job only uses the read-only
+# GITHUB_TOKEN. The report, the schema and fixture rows are uploaded as workflow artifacts;
+# deploying mappings / checking them in ADX stays local (helper_scripts/test_mappings.py).
+# NOTE: the fixture rows come from the runner (hostname, runner user names) - review them
+# before copying any into tests/fixtures.
+name: artifact-tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      velociraptor_version:
+        description: "Velociraptor release tag (e.g. v0.77.4) or 'latest'"
+        default: latest
+      only:
+        description: "Regex: only collect matching artifacts (empty = all)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artifact-tests
+  cancel-in-progress: false
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+            asset: linux-amd64
+          - os: windows
+            runner: windows-2022
+            asset: windows-amd64.exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VR_VERSION: ${{ inputs.velociraptor_version || 'latest' }}
+      ONLY: ${{ inputs.only || '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download Velociraptor (sha256 from the GitHub release metadata)
+        run: |
+          set -euo pipefail
+          if [ "$VR_VERSION" = "latest" ]; then
+            VR_VERSION=$(gh api repos/Velocidex/velociraptor/releases/latest -q .tag_name)
+          fi
+          name="velociraptor-${VR_VERSION}-${{ matrix.asset }}.gz"
+          digest=$(gh api "repos/Velocidex/velociraptor/releases/tags/${VR_VERSION}" \
+                     -q ".assets[] | select(.name == \"${name}\") | .digest")
+          [ -n "$digest" ] || { echo "asset $name not found"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/vr"
+          gh release download "$VR_VERSION" -R Velocidex/velociraptor -p "$name" -D "$RUNNER_TEMP/vr"
+          echo "${digest#sha256:}  $RUNNER_TEMP/vr/$name" | sha256sum -c -
+          gunzip "$RUNNER_TEMP/vr/$name"
+          bin="$RUNNER_TEMP/vr/${name%.gz}"
+          chmod +x "$bin"
+          echo "VR_BIN=$bin" >> "$GITHUB_ENV"
+          echo "VR_VERSION=$VR_VERSION" >> "$GITHUB_ENV"
+          "$bin" version
+
+      - name: Fetch artifact packs (Exchange, SQLiteHunter, Triage, RegistryHunter, Sigma, DetectRaptor)
+        run: python3 helper_scripts/artifact_test.py fetch --out "$RUNNER_TEMP/defs"
+
+      - name: Seed traces (Linux)
+        if: matrix.os == 'linux'
+        run: sudo VRTEST_THROWAWAY=1 bash tests/artifact_tests/seed_linux.sh
+
+      - name: Seed traces (Windows)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $env:VRTEST_THROWAWAY = "1"
+          ./tests/artifact_tests/seed_windows.ps1 -Velociraptor $env:VR_BIN
+
+      - name: Collect and compare
+        run: |
+          set -o pipefail
+          args=(collect --os ${{ matrix.os }} --velociraptor "$VR_BIN" --definitions "$RUNNER_TEMP/defs"
+                --out "$RUNNER_TEMP/out" --parallel 3)
+          [ -n "$ONLY" ] && args+=(--only "$ONLY")
+          if [ "${{ matrix.os }}" = "windows" ]; then
+            args+=(--seed-manifest 'C:\vrtest\seed_manifest.json')
+            python helper_scripts/artifact_test.py "${args[@]}"
+          else
+            sudo python3 helper_scripts/artifact_test.py "${args[@]}"
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "Velociraptor $VR_VERSION on ${{ matrix.runner }}" >> "$GITHUB_STEP_SUMMARY"
+          [ -f "$RUNNER_TEMP/out/report.md" ] && cat "$RUNNER_TEMP/out/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload report, schema, fixtures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact-test-${{ matrix.os }}
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/out/report.md
+            ${{ runner.temp }}/out/report.json
+            ${{ runner.temp }}/out/schema.json
+            ${{ runner.temp }}/out/fixtures/

@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Syslog.SSHLogin
-//NOTE: classic syslog lines have no year (TimeRaw 0000-...): EventTime takes the year of IngestionTime (previous year if that lies in the future).
+//NOTE: classic syslog lines have no year (Velociraptor: 0000-..., ADX stores it as 0001-...): EventTime takes the year of IngestionTime (previous year if that lies in the future).
 //      Classic syslog times are host-local time, ISO timestamps are converted to UTC.
 .create table LinuxSyslogSSHLogin (
     Timestamp: datetime,
@@ -28,7 +28,8 @@
         Method = tostring(RawData.Method),
         OSPath = tostring(RawData.OSPath),
         TimeRaw = tostring(RawData.Time)
-    | extend EventTime = iff(TimeRaw startswith "0000-", todatetime(strcat(tostring(getyear(IngestionTime)), substring(TimeRaw, 4))), todatetime(TimeRaw))
+    | extend EventTime = todatetime(RawData.Time)
+    | extend EventTime = iff(getyear(EventTime) < 1971, datetime_add('year', getyear(IngestionTime) - getyear(EventTime), EventTime), EventTime)
     | extend EventTime = iff(EventTime > IngestionTime + 1d, datetime_add('year', -1, EventTime), EventTime)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project

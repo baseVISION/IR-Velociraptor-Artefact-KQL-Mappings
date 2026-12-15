@@ -42,7 +42,7 @@
         UploadStoredName = tostring(RawData.Upload.StoredName),
         TargetType = tostring(split(Artifact, "/")[1])  // BootTargets, CertificateTargets, etc.
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         OSPath,
         UploadPath,

@@ -53,7 +53,7 @@
         Category = tostring(split(Artifact, ".")[2]),
         SubArtifact = tostring(iff(array_length(split(Artifact, "/")) > 1, split(Artifact, "/")[1], ""))
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         OSPath,
         Mtime,

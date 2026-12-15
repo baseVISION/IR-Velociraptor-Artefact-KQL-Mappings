@@ -78,7 +78,7 @@
         ServerVersion = tostring(RawData.ServerVersion),
         DockerRootDir = tostring(RawData.DockerRootDir)
     | project 
-        Timestamp = todatetime(RawData.timestamp),
+        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
         Hostname,
         ID,
         Containers,

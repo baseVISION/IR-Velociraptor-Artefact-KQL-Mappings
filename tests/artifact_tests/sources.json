@@ -1,0 +1,11 @@
+{
+  "_readme": "Artifact packs loaded by helper_scripts/artifact_test.py fetch - the same URLs Server.Import.Extras / Server.Import.ArtifactExchange use in Velociraptor 0.77.4, plus DetectRaptor.",
+  "packs": [
+    {"name": "Exchange", "url": "https://github.com/Velocidex/velociraptor-docs/raw/gh-pages/exchange/artifact_exchange_v2.zip"},
+    {"name": "SQLiteHunter", "url": "https://sqlitehunter.velocidex.com/SQLiteHunter.zip"},
+    {"name": "Triage", "url": "https://triage.velocidex.com/artifacts/Velociraptor_Triage_v0.1.zip"},
+    {"name": "RegistryHunter", "url": "https://registry-hunter.velocidex.com/Windows.Registry.Hunter.zip"},
+    {"name": "Sigma", "url": "https://sigma.velocidex.com/Velociraptor.Sigma.Artifacts.zip"},
+    {"name": "DetectRaptor", "url": "https://github.com/mgreen27/DetectRaptor/releases/download/DetectRaptor/DetectRaptorVQL.zip"}
+  ]
+}

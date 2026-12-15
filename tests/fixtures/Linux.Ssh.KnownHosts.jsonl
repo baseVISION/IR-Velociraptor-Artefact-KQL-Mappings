@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Ssh.KnownHosts", "row": {"Uid": "1000", "User": "analyst", "OSPath": "/home/analyst/.ssh/known_hosts", "Hostname": "192.0.2.50", "Type": "ssh-ed25519", "PublicKey": "AAAAC3NzaC1lZDI1NTE5AAAAIBCOph9S56YBRLyl1jfmcbdaTlFo+inv6BAG+5/V/cRu"}}
