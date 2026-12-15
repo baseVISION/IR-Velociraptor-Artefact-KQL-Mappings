@@ -139,6 +139,15 @@ def update_policies(k):
     return out
 
 
+def routes_in_body(body):
+    """Artifact values a routing function body selects (`startswith` prefixes as "prefix*")."""
+    names = re.findall(r'Artifact\s*==\s*"([^"]+)"', body)
+    for group in re.findall(r'Artifact\s+in\s*\(([^)]*)\)', body):
+        names += re.findall(r'"([^"]+)"', group)
+    names += [p + "*" for p in re.findall(r'Artifact\s+startswith\s+"([^"]+)"', body)]
+    return names
+
+
 def artifact_routes(k):
     """{artifact name: [table, ...]} from the routing function bodies."""
     rows, cols, err = k.run(".show functions | project Name, Body")
@@ -148,12 +157,7 @@ def artifact_routes(k):
     routes = {}
     for table, query in update_policies(k):
         fn = query.split("(")[0].strip()
-        body = bodies.get(fn, "")
-        names = re.findall(r'Artifact\s*==\s*"([^"]+)"', body)
-        for group in re.findall(r'Artifact\s+in\s*\(([^)]*)\)', body):
-            names += re.findall(r'"([^"]+)"', group)
-        names += [p + "*" for p in re.findall(r'Artifact\s+startswith\s+"([^"]+)"', body)]
-        for a in names:
+        for a in routes_in_body(bodies.get(fn, "")):
             routes.setdefault(a, []).append(table)
     return routes
 
@@ -185,6 +189,19 @@ def empty_columns(k, table, where=""):
     if res.pop("Rows") == 0:
         return None
     return [c for c, n in res.items() if n == 0]
+
+
+# Raw Timestamp of fixture rows; a mapped Timestamp equal to it means no event time was used.
+COLLECTION_TIME = "datetime(2000-01-01)"
+
+
+def collection_time_rows(k, table, where):
+    if "Timestamp" not in table_columns(k, table):
+        return 0
+    rows, _, err = k.run(f"{table} {where} | where Timestamp == {COLLECTION_TIME} | count", mgmt=False)
+    if err:
+        raise RuntimeError(err)
+    return rows[0][0]
 
 
 def load_known_issues():
@@ -300,13 +317,14 @@ def cmd_fixtures(k, args):
             d = json.loads(line)
             artifact = d.pop("_artifact")
             allow = d.pop("_allow_empty", [])
-            rows.append((artifact, json.dumps(d["row"]), allow, f"{os.path.basename(f)}:{n}"))
+            coll = bool(d.pop("_collection_time", False))
+            rows.append((artifact, json.dumps(d["row"]), allow, f"{os.path.basename(f)}:{n}", coll))
     routes = artifact_routes(k)
     known = load_known_issues()
-    vals = ",\n".join(f"{lit(a)}, {lit(r)}" for a, r, _, _ in rows)
+    vals = ",\n".join(f"{lit(a)}, {lit(r)}" for a, r, _, _, _ in rows)
     csl = (f".set-or-append {RAW_TABLE} <| datatable(A:string, R:string)[\n{vals}\n]\n"
            f"| project IngestionTime=now(), Artifact=A, ClientId='C.TEST', FlowId='{marker}', "
-           f"Organization='mappingtest', Hostname='mappingtest01', Timestamp=now(), RawData=parse_json(R)")
+           f"Organization='mappingtest', Hostname='mappingtest01', Timestamp={COLLECTION_TIME}, RawData=parse_json(R)")
     _, _, err = k.run(csl)
     if err:
         print(f"ingest failed: {err[:300]}")
@@ -314,7 +332,11 @@ def cmd_fixtures(k, args):
     print(f"ingested {len(rows)} fixture rows (FlowId {marker})")
     failed = 0
     try:
-        for artifact, _, allow, where in rows:
+        # rows of one artifact share the test FlowId: compare with the number of flagged rows
+        flagged = {}
+        for a, _, _, _, c in rows:
+            flagged[a] = flagged.get(a, 0) + (1 if c else 0)
+        for artifact, _, allow, where, coll in rows:
             tables = tables_for(routes, artifact)
             if not tables:
                 failed += 1
@@ -338,6 +360,10 @@ def cmd_fixtures(k, args):
                 if bad:
                     failed += 1
                     print(f"  FAIL {artifact} -> {t}: empty columns {', '.join(bad)}")
+                elif not coll and collection_time_rows(k, t, cond) > flagged[artifact]:
+                    failed += 1
+                    print(f"  FAIL {artifact} -> {t}: Timestamp is the collection time "
+                          f"(event time not parsed; set \"_collection_time\": true if there is none)")
                 else:
                     print(f"  ok   {artifact} -> {t}")
     finally:
