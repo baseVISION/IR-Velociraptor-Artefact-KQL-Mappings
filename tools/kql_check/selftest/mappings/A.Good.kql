@@ -1,0 +1,9 @@
+.create table AGood (Timestamp: datetime, Name: string)
+
+.create-or-alter function RouteAGood() {
+    RawVelociraptorEvents
+    | where Artifact == "A.Good"
+    | project Timestamp, Name = tostring(RawData.Name)
+}
+
+.alter table AGood policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteAGood()", "IsTransactional": false}]'

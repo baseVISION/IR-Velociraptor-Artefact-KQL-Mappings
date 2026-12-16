@@ -1,0 +1,1418 @@
+{
+ "DetectRaptor.Generic.Detection.YaraWebshell": {
+  "date": "2026-12-15",
+  "mapping": "b38a331cc15e",
+  "os": "linux",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Linux.Detection.WebhistoryLinux": {
+  "date": "2026-12-15",
+  "mapping": "365799db2c0d",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Linux.Detection.YaraProcessLinux": {
+  "date": "2026-12-15",
+  "mapping": "eb486e876c16",
+  "os": "linux",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.Amcache": {
+  "date": "2026-12-15",
+  "mapping": "e3197497106b",
+  "os": "windows",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.Applications": {
+  "date": "2026-12-15",
+  "mapping": "35a212af9ce3",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.BinaryRename": {
+  "date": "2026-12-15",
+  "mapping": "41c3bdf56ca7",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.Evtx": {
+  "date": "2026-12-15",
+  "mapping": "e9263e495807",
+  "os": "windows",
+  "rows": 192,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.HijackLibsMFT": {
+  "date": "2026-12-15",
+  "mapping": "ae95dad035cf",
+  "os": "windows",
+  "rows": 23,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.LolRMM": {
+  "date": "2026-12-15",
+  "mapping": "89e18dfdd03c",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.LolRMM/ResolvedDomains": {
+  "date": "2026-12-15",
+  "mapping": "1d7c256ec5d8",
+  "os": "windows",
+  "rows": 14,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.Powershell.ISEAutoSave": {
+  "date": "2026-12-15",
+  "mapping": "c4a0f2ec9a39",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.Powershell.PSReadline": {
+  "date": "2026-12-15",
+  "mapping": "189d2f9a4509",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Registry.NetworkProvider": {
+  "date": "2026-12-15",
+  "mapping": "3acfcde1fbcc",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Registry.NetworkProvider/ProviderOrder": {
+  "date": "2026-12-15",
+  "mapping": "7036cc29c3c7",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Client.DiskSpace": {
+  "date": "2026-12-15",
+  "mapping": "c7380fbc300e",
+  "os": "linux",
+  "rows": 8,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Client.Info/BasicInformation": {
+  "date": "2026-12-15",
+  "mapping": "6a9e30711140",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Client.Info/DetailedInfo": {
+  "date": "2026-12-15",
+  "mapping": "da96565f3de4",
+  "os": "windows",
+  "rows": 20,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Client.Info/LinuxInfo": {
+  "date": "2026-12-15",
+  "mapping": "9c98d952bb9f",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Client.Info/Users": {
+  "date": "2026-12-15",
+  "mapping": "320e92746216",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Client.Info/WindowsInfo": {
+  "date": "2026-12-15",
+  "mapping": "0d4265da7724",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Detection.GitConfigExecution": {
+  "date": "2026-12-15",
+  "mapping": "b2ba2c0ec99f",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Detection.HashHunter": {
+  "date": "2026-12-15",
+  "mapping": "52151a3ccd23",
+  "os": "windows",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Detection.Yara.PHP2Shell": {
+  "date": "2026-12-15",
+  "mapping": "37c0bff4e125",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/AllFiles": {
+  "date": "2026-12-15",
+  "mapping": "3602f79093f8",
+  "os": "windows",
+  "rows": 28,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/Chromium_Browser_Extensions": {
+  "date": "2026-12-15",
+  "mapping": "1fb25fda8d1e",
+  "os": "windows",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/Chromium_Browser_History_Visits": {
+  "date": "2026-12-15",
+  "mapping": "830c8dc3a769",
+  "os": "windows",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/Chromium_Browser_Notifications_Site_Engagements": {
+  "date": "2026-12-15",
+  "mapping": "69b11fdc6781",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/Chromium_Browser_Top_Sites": {
+  "date": "2026-12-15",
+  "mapping": "3be77c8367bc",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_All_Data": {
+  "date": "2026-12-15",
+  "mapping": "e64979f55b2f",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_Highlights": {
+  "date": "2026-12-15",
+  "mapping": "fb7e89f38bdc",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.Network.InterfaceAddresses": {
+  "date": "2026-12-15",
+  "mapping": "7c12463c33a8",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.System.EfiSignatures/Certificates": {
+  "date": "2026-12-15",
+  "mapping": "944a283b9e38",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.System.EfiSignatures/Hashes": {
+  "date": "2026-12-15",
+  "mapping": "5696fd612403",
+  "os": "windows",
+  "rows": 1000,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.System.ProcessSiblings": {
+  "date": "2026-12-15",
+  "mapping": "943ca1d991c1",
+  "os": "windows",
+  "rows": 133,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Generic.System.Pstree": {
+  "date": "2026-12-15",
+  "mapping": "e309850dbfeb",
+  "os": "windows",
+  "rows": 133,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Applications.Docker.Info": {
+  "date": "2026-12-15",
+  "mapping": "fe09958140f0",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Applications.Docker.Version": {
+  "date": "2026-12-15",
+  "mapping": "4322b9e444b7",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Debian.AptSources/Sources": {
+  "date": "2026-12-15",
+  "mapping": "4077bab95ab9",
+  "os": "linux",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Debian.AptSources/SourcesCacheFiles": {
+  "date": "2026-12-15",
+  "mapping": "c82b292a11ce",
+  "os": "linux",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Debian.AptSources/SourcesFlattened": {
+  "date": "2026-12-15",
+  "mapping": "4077bab95ab9",
+  "os": "linux",
+  "rows": 20,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Debian.Packages/DebPackages": {
+  "date": "2026-12-15",
+  "mapping": "5828d201a559",
+  "os": "linux",
+  "rows": 1213,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Detection.AnomalousFiles": {
+  "date": "2026-12-15",
+  "mapping": "0f632d400022",
+  "os": "linux",
+  "rows": 265,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Detection.IncorrectPermissions/Discrepancies": {
+  "date": "2026-12-15",
+  "mapping": "bace0e32f8ef",
+  "os": "linux",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.ExtractKthread/extractKthread": {
+  "date": "2026-12-15",
+  "mapping": "d9d4ba1747d8",
+  "os": "linux",
+  "rows": 172,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.EnvironmentVariables/LoginScriptsDetection": {
+  "date": "2026-12-15",
+  "mapping": "d1a67e107ff7",
+  "os": "linux",
+  "rows": 10,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.EnvironmentVariables/ModifierDetection": {
+  "date": "2026-12-15",
+  "mapping": "d1a67e107ff7",
+  "os": "linux",
+  "rows": 13,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection": {
+  "date": "2026-12-15",
+  "mapping": "d1a67e107ff7",
+  "os": "linux",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.EnvironmentVariables/ScriptingDetection": {
+  "date": "2026-12-15",
+  "mapping": "d1a67e107ff7",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Journal": {
+  "date": "2026-12-15",
+  "mapping": "81bc00eb0988",
+  "os": "linux",
+  "rows": 74,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.ProcFD/DeletedFiles": {
+  "date": "2026-12-15",
+  "mapping": "3174d2e85d58",
+  "os": "linux",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.ProcFD/DeviceFiles": {
+  "date": "2026-12-15",
+  "mapping": "3174d2e85d58",
+  "os": "linux",
+  "rows": 83,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.ProcFD/RegularFiles": {
+  "date": "2026-12-15",
+  "mapping": "3174d2e85d58",
+  "os": "linux",
+  "rows": 387,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.ProcFD/Sockets": {
+  "date": "2026-12-15",
+  "mapping": "3174d2e85d58",
+  "os": "linux",
+  "rows": 263,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.RecentlyUsed/Recent Entries": {
+  "date": "2026-12-15",
+  "mapping": "cf62b509ea05",
+  "os": "linux",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/BootTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 37,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/CertificateTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 123,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/CronTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 22,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/LogTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 23,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/NetworkTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 16,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/PackageTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 25,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/ServiceTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 638,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/SystemTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 151,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/SystemVersionTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Forensics.Targets/UserTargets": {
+  "date": "2026-12-15",
+  "mapping": "f0f3bdf9e585",
+  "os": "linux",
+  "rows": 22,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Mounts": {
+  "date": "2026-12-15",
+  "mapping": "6086e3c9a64e",
+  "os": "linux",
+  "rows": 27,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Network.NM.Connections/DeviceStatus": {
+  "date": "2026-12-15",
+  "mapping": "9acf8938ca53",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Network.Netstat/TCP4": {
+  "date": "2026-12-15",
+  "mapping": "87686cca2acc",
+  "os": "linux",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Network.Netstat/TCP6": {
+  "date": "2026-12-15",
+  "mapping": "87686cca2acc",
+  "os": "linux",
+  "rows": 7,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Network.NetstatEnriched": {
+  "date": "2026-12-15",
+  "mapping": "502d379fc674",
+  "os": "linux",
+  "rows": 88,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Proc.Arp": {
+  "date": "2026-12-15",
+  "mapping": "0a08f33ab70f",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Proc.Modules": {
+  "date": "2026-12-15",
+  "mapping": "538ac184b30a",
+  "os": "linux",
+  "rows": 66,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Ssh.AuthorizedKeys": {
+  "date": "2026-12-15",
+  "mapping": "9062a2820d2d",
+  "os": "linux",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Ssh.KnownHosts": {
+  "date": "2026-12-15",
+  "mapping": "e0fcab71be41",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Ssh.KnownHosts/HostPublicKeys": {
+  "date": "2026-12-15",
+  "mapping": "f4187e46ad6a",
+  "os": "linux",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.ACPITables": {
+  "date": "2026-12-15",
+  "mapping": "ecdf5f3ad627",
+  "os": "linux",
+  "rows": 11,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.BashHistory": {
+  "date": "2026-12-15",
+  "mapping": "d11ee1c78209",
+  "os": "linux",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.CPUTime": {
+  "date": "2026-12-15",
+  "mapping": "6014821402cf",
+  "os": "linux",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Crontab/CronScripts": {
+  "date": "2026-12-15",
+  "mapping": "06f66f309a94",
+  "os": "linux",
+  "rows": 13,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Crontab/CronTabs": {
+  "date": "2026-12-15",
+  "mapping": "ef34c18bb6df",
+  "os": "linux",
+  "rows": 13,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Crontab/Uploaded": {
+  "date": "2026-12-15",
+  "mapping": "bd975ca24cad",
+  "os": "linux",
+  "rows": 23,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Getcap": {
+  "date": "2026-12-15",
+  "mapping": "08e5ea8f44b2",
+  "os": "linux",
+  "rows": 7,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Groups": {
+  "date": "2026-12-15",
+  "mapping": "863b832aeb2d",
+  "os": "linux",
+  "rows": 72,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.JournalCtl": {
+  "date": "2026-12-15",
+  "mapping": "008ad2c013cf",
+  "os": "linux",
+  "rows": 3364,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.LastUserLogin": {
+  "date": "2026-12-15",
+  "mapping": "43432523b00d",
+  "os": "linux",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.LogHunter": {
+  "date": "2026-12-15",
+  "mapping": "f2d05fa6d513",
+  "os": "linux",
+  "rows": 37,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Modinfo": {
+  "date": "2026-12-15",
+  "mapping": "9c41f8891c79",
+  "os": "linux",
+  "rows": 66,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Pslist": {
+  "date": "2026-12-15",
+  "mapping": "450a7ee9187c",
+  "os": "linux",
+  "rows": 182,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.SUID": {
+  "date": "2026-12-15",
+  "mapping": "202a5ebcd140",
+  "os": "linux",
+  "rows": 42,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Services": {
+  "date": "2026-12-15",
+  "mapping": "d6df3b7b0804",
+  "os": "linux",
+  "rows": 67,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.SystemdTimer": {
+  "date": "2026-12-15",
+  "mapping": "3ed250874b6d",
+  "os": "linux",
+  "rows": 62,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Sys.Users": {
+  "date": "2026-12-15",
+  "mapping": "5442326b3109",
+  "os": "linux",
+  "rows": 41,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Syslog.SSHLogin": {
+  "date": "2026-12-15",
+  "mapping": "e84808d68ea4",
+  "os": "linux",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.System.BashLogout": {
+  "date": "2026-12-15",
+  "mapping": "e4a8445e6fc5",
+  "os": "linux",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.System.PAM": {
+  "date": "2026-12-15",
+  "mapping": "c3fffa3d529e",
+  "os": "linux",
+  "rows": 116,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Users.InteractiveUsers": {
+  "date": "2026-12-15",
+  "mapping": "28638cea14a1",
+  "os": "linux",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Linux.Users.RootUsers": {
+  "date": "2026-12-15",
+  "mapping": "66d71b10ac7c",
+  "os": "linux",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Network.ExternalIpAddress": {
+  "date": "2026-12-15",
+  "mapping": "12ea6e3508e4",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "System.VFS.ListDirectory/Listing": {
+  "date": "2026-12-15",
+  "mapping": "2b413e3fc12a",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "System.VFS.ListDirectory/Stats": {
+  "date": "2026-12-15",
+  "mapping": "8b688e2a8d29",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Analysis.EvidenceOfDownload": {
+  "date": "2026-12-15",
+  "mapping": "857a2717a0b8",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/AppPools": {
+  "date": "2026-12-15",
+  "mapping": "87d14bcc9483",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/Carrier": {
+  "date": "2026-12-15",
+  "mapping": "747aad4d5ce0",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/Framework": {
+  "date": "2026-12-15",
+  "mapping": "2ad0cfa047c6",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/Hotfixes": {
+  "date": "2026-12-15",
+  "mapping": "409dd4a79285",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/HttpProtocols": {
+  "date": "2026-12-15",
+  "mapping": "1e6f17b0cbb9",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/HttpSysPatch": {
+  "date": "2026-12-15",
+  "mapping": "a32975a83b36",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/IISPatch": {
+  "date": "2026-12-15",
+  "mapping": "22954db6d827",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/Sites": {
+  "date": "2026-12-15",
+  "mapping": "fcfa8e8f8558",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Applications.NemesIISExposure/Summary": {
+  "date": "2026-12-15",
+  "mapping": "42ed11c8bc7b",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Collectors.File/All Matches Metadata": {
+  "date": "2026-12-15",
+  "mapping": "b5e39426288d",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Collectors.File/Uploads": {
+  "date": "2026-12-15",
+  "mapping": "8ca0e4db0515",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.BinaryHunter": {
+  "date": "2026-12-15",
+  "mapping": "159fddd34c43",
+  "os": "windows",
+  "rows": 7,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.HttpSysListeners/QueueHandles": {
+  "date": "2026-12-15",
+  "mapping": "a781f5da7bb4",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.HttpSysListeners/RequestQueues": {
+  "date": "2026-12-15",
+  "mapping": "2a1f047f5805",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.NemesIIS/AccountsAndPersistence": {
+  "date": "2026-12-15",
+  "mapping": "6fcb7f81c8b8",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.NemesIIS/IISModules": {
+  "date": "2026-12-15",
+  "mapping": "7bb6be4d2e95",
+  "os": "windows",
+  "rows": 10,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.NemesIIS/LiveProcesses": {
+  "date": "2026-12-15",
+  "mapping": "5ebaf98e0764",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.NemesIIS/PowerShellEvents": {
+  "date": "2026-12-15",
+  "mapping": "1de184c6b93c",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.NemesIIS/ProcessEvents": {
+  "date": "2026-12-15",
+  "mapping": "6e74bad9d0f5",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.EventLogs.Evtx": {
+  "date": "2026-12-15",
+  "mapping": "eaba47791266",
+  "os": "windows",
+  "rows": 81268,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.EventLogs.Hayabusa/Results": {
+  "date": "2026-12-15",
+  "mapping": "3806be6964d4",
+  "os": "windows",
+  "rows": 2048,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.EventLogs.Hayabusa/Upload": {
+  "date": "2026-12-15",
+  "mapping": "fbf196653eac",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.EventLogs.LogonSessions": {
+  "date": "2026-12-15",
+  "mapping": "034346f06ac9",
+  "os": "windows",
+  "rows": 53,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.EventLogs.PowershellScriptblock": {
+  "date": "2026-12-15",
+  "mapping": "7ccfed7602a6",
+  "os": "windows",
+  "rows": 492,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.Amcache/InventoryApplication": {
+  "date": "2026-12-15",
+  "mapping": "37ef62f90e5b",
+  "os": "windows",
+  "rows": 679,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.Amcache/InventoryApplicationFile": {
+  "date": "2026-12-15",
+  "mapping": "4ea65a68e6ed",
+  "os": "windows",
+  "rows": 4880,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.Bam": {
+  "date": "2026-12-15",
+  "mapping": "bc1b0d6a4c3e",
+  "os": "windows",
+  "rows": 11,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.CertUtil": {
+  "date": "2026-12-15",
+  "mapping": "1788de2a4b37",
+  "os": "windows",
+  "rows": 23,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.FilenameSearch": {
+  "date": "2026-12-15",
+  "mapping": "e61778e277c4",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.JumpLists": {
+  "date": "2026-12-15",
+  "mapping": "7555a024abee",
+  "os": "windows",
+  "rows": 7,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.Lnk": {
+  "date": "2026-12-15",
+  "mapping": "405ee4cceb28",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.PartitionTable": {
+  "date": "2026-12-15",
+  "mapping": "c4494c630663",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.RecycleBin": {
+  "date": "2026-12-15",
+  "mapping": "7d18fb9249a0",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.SAM/CreateTimes": {
+  "date": "2026-12-15",
+  "mapping": "256cb37228ff",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.SAM/Parsed": {
+  "date": "2026-12-15",
+  "mapping": "b3fa21cdd02f",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.SRUM/Application Resource Usage": {
+  "date": "2026-12-15",
+  "mapping": "97bfbad6ed4c",
+  "os": "windows",
+  "rows": 1054,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.SRUM/Network Connections": {
+  "date": "2026-12-15",
+  "mapping": "2e0816bcb84c",
+  "os": "windows",
+  "rows": 20,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.SRUM/Upload": {
+  "date": "2026-12-15",
+  "mapping": "d66007259b80",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Forensics.Usn": {
+  "date": "2026-12-15",
+  "mapping": "f14d00c5baf1",
+  "os": "windows",
+  "rows": 110,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Hayabusa.Rules": {
+  "date": "2026-12-15",
+  "mapping": "ac38d16d7463",
+  "os": "windows",
+  "rows": 3245,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.NTFS.MFT": {
+  "date": "2026-12-15",
+  "mapping": "b55dfa14c52f",
+  "os": "windows",
+  "rows": 40,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.NTFS.Timestomp": {
+  "date": "2026-12-15",
+  "mapping": "1c28f39bc69e",
+  "os": "windows",
+  "rows": 40,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Network.ArpCache": {
+  "date": "2026-12-15",
+  "mapping": "bcee0ea2003a",
+  "os": "windows",
+  "rows": 50,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Network.InterfaceAddresses": {
+  "date": "2026-12-15",
+  "mapping": "7c12463c33a8",
+  "os": "windows",
+  "rows": 6,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Network.ListeningPorts": {
+  "date": "2026-12-15",
+  "mapping": "c8684239666b",
+  "os": "windows",
+  "rows": 43,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Network.Netstat": {
+  "date": "2026-12-15",
+  "mapping": "02f09a0eddc2",
+  "os": "windows",
+  "rows": 72,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Network.NetstatEnriched/Netstat": {
+  "date": "2026-12-15",
+  "mapping": "34f70aba0b29",
+  "os": "windows",
+  "rows": 76,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Packs.LateralMovement/AlternateLogon": {
+  "date": "2026-12-15",
+  "mapping": "2d9ec8431a24",
+  "os": "windows",
+  "rows": 24,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Packs.Persistence/Startup Items": {
+  "date": "2026-12-15",
+  "mapping": "97ca8caf5585",
+  "os": "windows",
+  "rows": 14,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Packs.Persistence/WMI Event Filters": {
+  "date": "2026-12-15",
+  "mapping": "c902d31225e1",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Persistence.PermanentWMIEvents": {
+  "date": "2026-12-15",
+  "mapping": "c902d31225e1",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Registry.AppCompatCache": {
+  "date": "2026-12-15",
+  "mapping": "1233a44322b4",
+  "os": "windows",
+  "rows": 667,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Registry.ScheduledTasks": {
+  "date": "2026-12-15",
+  "mapping": "747e3b2645b3",
+  "os": "windows",
+  "rows": 165,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Registry.Sysinternals.Eulacheck/RawRegistry": {
+  "date": "2026-12-15",
+  "mapping": "024409aae3c7",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Registry.Sysinternals.Eulacheck/RegistryAPI": {
+  "date": "2026-12-15",
+  "mapping": "024409aae3c7",
+  "os": "windows",
+  "rows": 1,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Registry.UserAssist": {
+  "date": "2026-12-15",
+  "mapping": "925e88a3c10f",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.AllUsers": {
+  "date": "2026-12-15",
+  "mapping": "b37e0d109e05",
+  "os": "windows",
+  "rows": 9,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.AppcompatShims": {
+  "date": "2026-12-15",
+  "mapping": "eb379240ca13",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.CertificateAuthorities": {
+  "date": "2026-12-15",
+  "mapping": "cad958eaa099",
+  "os": "windows",
+  "rows": 556,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.Drivers/RunningDrivers": {
+  "date": "2026-12-15",
+  "mapping": "f0c3770e1ded",
+  "os": "windows",
+  "rows": 380,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.Drivers/SignedDrivers": {
+  "date": "2026-12-15",
+  "mapping": "473b539dbbc4",
+  "os": "windows",
+  "rows": 61,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.FirewallRules": {
+  "date": "2026-12-15",
+  "mapping": "e7812cc74d60",
+  "os": "windows",
+  "rows": 449,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.Interfaces": {
+  "date": "2026-12-15",
+  "mapping": "85972c0b153e",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.StartupItems": {
+  "date": "2026-12-15",
+  "mapping": "97ca8caf5585",
+  "os": "windows",
+  "rows": 14,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sys.Users": {
+  "date": "2026-12-15",
+  "mapping": "fa690f64cf8f",
+  "os": "windows",
+  "rows": 5,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Sysinternals.Autoruns": {
+  "date": "2026-12-15",
+  "mapping": "47c09a15c5b3",
+  "os": "windows",
+  "rows": 1402,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.LocalAdmins": {
+  "date": "2026-12-15",
+  "mapping": "6cec4ce45c8f",
+  "os": "windows",
+  "rows": 3,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.Powershell.PSReadline": {
+  "date": "2026-12-15",
+  "mapping": "d7e1b6613ed8",
+  "os": "windows",
+  "rows": 2,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.Pslist": {
+  "date": "2026-12-15",
+  "mapping": "07ee7e80c27b",
+  "os": "windows",
+  "rows": 138,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.Services": {
+  "date": "2026-12-15",
+  "mapping": "b6146b72cdda",
+  "os": "windows",
+  "rows": 242,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.Shares": {
+  "date": "2026-12-15",
+  "mapping": "c2881c2417b7",
+  "os": "windows",
+  "rows": 4,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.TaskScheduler/Analysis": {
+  "date": "2026-12-15",
+  "mapping": "245a3ec435b9",
+  "os": "windows",
+  "rows": 167,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.System.WMIProviders": {
+  "date": "2026-12-15",
+  "mapping": "42792dfb4f49",
+  "os": "windows",
+  "rows": 49,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Timeline.MFT": {
+  "date": "2026-12-15",
+  "mapping": "1ac26044916c",
+  "os": "windows",
+  "rows": 148,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Triage.Targets/All_Matches_Metadata": {
+  "date": "2026-12-15",
+  "mapping": "c108de445c49",
+  "os": "windows",
+  "rows": 738,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Triage.Targets/SearchGlobs": {
+  "date": "2026-12-15",
+  "mapping": "aecb5f9e9fc9",
+  "os": "windows",
+  "rows": 1193,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Triage.Targets/Uploads": {
+  "date": "2026-12-15",
+  "mapping": "3b6d8d1938fa",
+  "os": "windows",
+  "rows": 650,
+  "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ }
+}

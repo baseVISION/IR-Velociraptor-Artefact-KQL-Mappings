@@ -3,6 +3,9 @@
 # Script to combine all KQL files from a directory into one file
 # Usage: ./combine_mappings.sh [-d|--dir DIRECTORY] [-o|--output FILE] [--list-artifacts] [--exclude-dir DIR]
 # Default output file: all_mappings.kql
+# Byte order for globs and sort: the same file order on every machine and in the release workflow
+export LC_ALL=C
+
 
 # Default values
 MAPPINGS_DIR="mappings"

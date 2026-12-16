@@ -1,0 +1,18 @@
+source	keys	reason
+Generic.Client.VQL	*	rows are the result of the user-supplied VQL query; the schema depends on the query
+Windows.System.WMIQuery	*	rows are the result of the user-supplied WMI query; the schema depends on the query
+Generic.Client.DiskSpace	VolumeName, VolumeSerialNumber, Description	Windows only (WMI Win32_LogicalDisk); absent on Linux and macOS
+DetectRaptor.Linux.Detection.YaraProcessLinux	ProcessDump	only with UploadHits=Y
+Generic.Detection.Yara.PHP2Shell	Upload	only when matching log lines are uploaded
+Windows.Detection.BinaryHunter	UploadFile	only with UploadFiles=Y
+Linux.Debian.AptSources/Sources	Enabled, Allow-Insecure, Allow-Weak, Allow-Downgrade-To-Insecure	per-source options, present only when set in the sources file
+Linux.Debian.AptSources/SourcesFlattened	Enabled, Allow-Insecure, Allow-Weak, Allow-Downgrade-To-Insecure	per-source options, present only when set in the sources file
+Linux.Forensics.EnvironmentVariables/LoginScriptsDetection	Line	shared table: this source emits OSPath + Upload, the other three sources emit Line
+Linux.Forensics.EnvironmentVariables/ModifierDetection	Upload	shared table: only LoginScriptsDetection uploads files
+Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection	Upload	shared table: only LoginScriptsDetection uploads files
+Linux.Forensics.EnvironmentVariables/ScriptingDetection	Upload	shared table: only LoginScriptsDetection uploads files
+Generic.Forensic.SQLiteHunter/IE_or_Edge_WebCacheV01_All_Data	FileExtension, RedirectUrl, RequestHeaders	columns of newer WebCache container tables; absent on hosts without them
+Windows.EventLogs.Hayabusa/Results	MitreTactics, MitreTags, RuleFile, EvtxFile	depend on the Hayabusa output profile (verbose / super-verbose)
+Windows.Forensics.RecycleBin	InUse, MFTId	only in Mode=MFT
+Windows.NTFS.MFT	Drive, NtfsMetadata	only with AllDrives / NtfsMetadata options
+Windows.NTFS.Timestomp	SuspiciousShimcache, SuspiciousI30, I30, PE, Shimcache, Upload	only with the Shimcache / I30 / PE / upload options

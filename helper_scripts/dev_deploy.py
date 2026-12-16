@@ -197,7 +197,7 @@ def main():
         with open(args.mappings_file, "r") as f:
             kql = f.read()
     except FileNotFoundError:
-        print(f"ERROR: {args.mappings_file} not found. Run from the repo root.", file=sys.stderr)
+        print(f"ERROR: {args.mappings_file} not found. Build it with bash helper_scripts/combine_mappings.sh (from the repo root).", file=sys.stderr)
         sys.exit(1)
 
     tables = get_table_names(kql)

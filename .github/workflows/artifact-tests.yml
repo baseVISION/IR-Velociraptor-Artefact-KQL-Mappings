@@ -7,6 +7,8 @@
 # deploying mappings / checking them in ADX stays local (helper_scripts/test_mappings.py).
 # NOTE: the fixture rows come from the runner (hostname, runner user names) - review them
 # before copying any into tests/fixtures.
+# The status job checks the real output against the mappings (helper_scripts/ci_validate.py) and,
+# for runs on main, opens a pull request that updates coverage/ARTIFACTS.md and the README summary.
 name: artifact-tests
 
 on:
@@ -55,6 +57,8 @@ jobs:
         run: |
           for f in tests/artifact_tests/*.json; do python3 -m json.tool "$f" > /dev/null || exit 1; done
           python3 -m py_compile helper_scripts/artifact_test.py
+      - name: Offline unit tests (helper scripts)
+        run: pipx run pytest -q tests/
 
   test:
     needs: lint
@@ -64,7 +68,7 @@ jobs:
       matrix:
         os: ${{ fromJSON((inputs.os == 'linux' || inputs.os == 'windows') && format('["{0}"]', inputs.os) || '["linux","windows"]') }}
     runs-on: ${{ matrix.os == 'linux' && 'ubuntu-24.04' || 'windows-2022' }}
-    timeout-minutes: 150
+    timeout-minutes: 210
     env:
       GH_TOKEN: ${{ github.token }}
       VR_VERSION: ${{ inputs.velociraptor_version || 'latest' }}
@@ -128,6 +132,10 @@ jobs:
         if: always()
         run: |
           echo "Velociraptor $VR_VERSION on ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
+          # Linux: out/ was created by the root collect step
+          sudo_=""; [ "${{ matrix.os }}" = "linux" ] && sudo_=sudo
+          $sudo_ mkdir -p "$RUNNER_TEMP/out"
+          echo "$VR_VERSION" | $sudo_ tee "$RUNNER_TEMP/out/velociraptor_version.txt" > /dev/null
           [ -f "$RUNNER_TEMP/out/report.md" ] && cat "$RUNNER_TEMP/out/report.md" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload report, schema, fixtures
@@ -140,4 +148,59 @@ jobs:
             ${{ runner.temp }}/out/report.md
             ${{ runner.temp }}/out/report.json
             ${{ runner.temp }}/out/schema.json
+            ${{ runner.temp }}/out/velociraptor_version.txt
             ${{ runner.temp }}/out/fixtures/
+
+  status:
+    # Real CI output -> validated sources (coverage/validated_ci.json), coverage/ARTIFACTS.md, README summary.
+    # Runs on main open (or update) the pull request "ci/artifact-status"; other refs only show the result.
+    needs: test
+    if: always() && needs.test.result != 'skipped' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write        # push the ci/artifact-status branch
+      pull-requests: write   # open the pull request
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: artifact-test-*
+          path: ci_run
+      - name: Validate real output against the mappings
+        run: |
+          args=()
+          for os in linux windows; do
+            d="ci_run/artifact-test-$os"
+            [ -f "$d/report.json" ] && [ -f "$d/schema.json" ] && args+=(--report-dir "$d" --os "$os")
+          done
+          if [ ${#args[@]} -eq 0 ]; then echo "no report to validate" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          vr=$(cat ci_run/artifact-test-*/velociraptor_version.txt 2>/dev/null | head -n 1)
+          python3 helper_scripts/ci_validate.py --run "$GITHUB_RUN_ID" --velociraptor "$vr" "${args[@]}" > "$RUNNER_TEMP/validate.txt"
+          python3 helper_scripts/readme_artifacts.py --write
+          { echo '```'; cat "$RUNNER_TEMP/validate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/artifact-status:begin/,/artifact-status:end/p' README.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open pull request (main only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- coverage/validated_ci.json coverage/ARTIFACTS.md README.md; then
+            echo "status unchanged, no pull request" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          branch=ci/artifact-status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add coverage/validated_ci.json coverage/ARTIFACTS.md README.md
+          git commit -q -m "Artifact status from artifact-tests run $GITHUB_RUN_ID"
+          git push -f origin "$branch"
+          { echo "Status from [artifact-tests run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo; echo "Drift = a mapped key the real output does not have (fix the mapping or list the key in coverage/optional_fields.tsv)."
+            echo; echo '```'; cat "$RUNNER_TEMP/validate.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
+          if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"
+          else
+            # needs Settings > Actions > General: "Allow GitHub Actions to create and approve pull requests"
+            gh pr create --base main --head "$branch" --title "Artifact status from artifact-tests" --body-file "$RUNNER_TEMP/body.md" ||
+              echo "::warning::could not open the pull request (repository setting 'Allow GitHub Actions to create and approve pull requests'?); branch $branch is pushed"
+          fi

@@ -21,3 +21,10 @@ __pycache__/
 
 # baseline-gen binary: build it from source (go build -trimpath -o baseline-gen .)
 cmd/baseline-gen/baseline-gen
+
+# kql_check build output
+tools/kql_check/bin/
+tools/kql_check/obj/
+
+# local build; the release workflow attaches the published one
+all_mappings.kql

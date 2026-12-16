@@ -8,6 +8,34 @@ Each case gets a new ADX database: run `Ingress_Setup_RawVelociraptorEvents.kql`
 `all_mappings.kql` of the release in it. Breaking changes matter only for saved queries, workbooks and baseline rules
 that use old table or column names.
 
+Before tagging: the `kql-check` workflow is green on the commit, and
+`helper_scripts/engagement_deploy_check.py --reset --yes --ref <commit>` passes against a lab database.
+
+## [v1.1.0] - unreleased
+
+No table or column changes: the `all_mappings.kql` of v1.0.0 and v1.1.0 create the same schema.
+
+### Added
+- **License:** MIT (`LICENSE`).
+- **Test status per artifact** in `coverage/ARTIFACTS.md`: ✅ checked against a real collection, 🧪 synthetic
+  fixture in the upstream output format only, ⚠️ not tested. The README shows a summary instead of the 975-line
+  list. The status is updated automatically: after every `artifact-tests` run the real output of the Linux and Windows
+  runners is checked against the mappings (`helper_scripts/ci_validate.py`); runs on `main` open a pull request that
+  updates the status. A mapped field that the real output no longer has is reported as drift.
+
+- **KQL check on every push and pull request** (workflow `kql-check`, also run before a release): all mapping and
+  analysis files are checked offline with Microsoft's KQL parser in the order the case setup deploys them, so a syntax
+  error, an unknown column or function, or an update policy whose query does not match its table fails the check
+  before it reaches a case database.
+- `helper_scripts/engagement_deploy_check.py` replays the case setup deploy against a lab database (fresh and redeploy).
+
+### Changed
+- **`all_mappings.kql` is no longer committed.** Take it from the release (attached to every release, as before), or
+  build it locally with `helper_scripts/combine_mappings.sh`.
+- `combine_mappings.sh` sorts mapping files in byte order (`LC_ALL=C`), so a local build of `all_mappings.kql` is
+  identical to the release asset.
+- `Windows.Registry.Hunter` is listed as deferred in `coverage/deferred_mappings.md` (output layout not stable yet).
+
 ## [v1.0.0] - 2026-12-16
 
 First tagged release. Compared with the last published state of `main` (commit e3d2f13).

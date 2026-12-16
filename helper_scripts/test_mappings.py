@@ -227,10 +227,17 @@ def split_known(artifacts, columns, known):
     return [c for c in columns if c not in kn], [c for c in columns if c in kn]
 
 
+def read_mappings_file(path=MAPPINGS_FILE):
+    """all_mappings.kql is built locally (not committed); the release workflow builds the published one."""
+    if not os.path.exists(path):
+        raise SystemExit(f"{path} not found: build it first with bash helper_scripts/combine_mappings.sh")
+    return open(path, encoding="utf-8").read()
+
+
 # ---------------------------------------------------------------- commands
 
 def cmd_deploy(k, args):
-    kql = open(MAPPINGS_FILE).read()
+    kql = read_mappings_file()
     failed = 0
     if args.drop:
         if not args.yes:

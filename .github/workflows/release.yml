@@ -27,10 +27,15 @@ jobs:
           bash helper_scripts/combine_mappings.sh -o all_mappings.kql
           test -s all_mappings.kql
 
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
       - name: Offline checks
         run: |
           python3 helper_scripts/coverage_check.py
           python3 helper_scripts/check_fixtures.py
+          dotnet run --project tools/kql_check -c Release -- .
 
       - name: Extract release notes from CHANGELOG.md
         run: |

@@ -1,0 +1,36 @@
+# Offline checks of every push and pull request. No cluster and no secrets: the KQL is checked with
+# Microsoft's KQL parser (tools/kql_check) in the order the engagement deploy runs the files
+# (case setup script: ingress table, mappings/, analysis/, one file at a time). Engagements
+# clone main, so main has to deploy cleanly at every commit.
+name: kql-check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+      - name: KQL check self-test (known errors must be found)
+        run: dotnet run --project tools/kql_check -c Release -- tools/kql_check/selftest --selftest
+      - name: KQL check (all committed .kql in deploy order)
+        run: dotnet run --project tools/kql_check -c Release -- .
+      - name: all_mappings.kql builds (published as release asset, not committed)
+        run: |
+          bash helper_scripts/combine_mappings.sh -o "$RUNNER_TEMP/all_mappings.kql"
+          test -s "$RUNNER_TEMP/all_mappings.kql"
+      - name: Coverage, fixtures, unit tests
+        run: |
+          python3 helper_scripts/coverage_check.py
+          python3 helper_scripts/check_fixtures.py
+          pipx run pytest -q tests/

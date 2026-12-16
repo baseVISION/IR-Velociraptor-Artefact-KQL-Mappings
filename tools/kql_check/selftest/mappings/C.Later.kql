@@ -1,0 +1,7 @@
+.create-or-alter function DefinedLater() { 1 }
+// open-schema parameter: columns of T are bound at the call site (no error)
+.create-or-alter function OpenSchema(T:(*)) { T | where EventType == "x" }
+// skipvalidation: only syntax is checked (no error)
+.create-or-alter function with (folder="X", skipvalidation="true") Skipped() { NoSuchTable | take 1 }
+// skipvalidation after a docstring with parentheses (no error)
+.create-or-alter function with (folder="X", docstring="unions (all) tables", skipvalidation="true") Skipped2() { NoSuchTable | take 1 }

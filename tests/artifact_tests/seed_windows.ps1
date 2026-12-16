@@ -35,6 +35,15 @@ function Flush-Registry {
     foreach ($h in [int]-2147483647, [int]-2147483646, [int]-2147483645) { [void][VrTest.Reg]::RegFlushKey([IntPtr]$h) }
 }
 function Save-Manifest { $Manifest | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 "$Root\seed_manifest.json" }
+# Long-running marker processes are created by WMI (Win32_Process.Create), not as children of this script:
+# processes started inside a CI step did not survive until the collection (all process-based checks failed).
+function Start-Detached([string]$CommandLine) {
+    $si = ([wmiclass]"Win32_ProcessStartup").CreateInstance()
+    $si.ShowWindow = 0
+    $r = ([wmiclass]"Win32_Process").Create($CommandLine, $null, $si)
+    if ($r.ReturnValue -ne 0) { throw "Win32_Process.Create failed ($($r.ReturnValue)): $CommandLine" }
+    return [int]$r.ProcessId
+}
 
 Step "auditing, command line + script block logging, prefetch on server" {
     foreach ($sub in "Logon", "Logoff", "Special Logon", "User Account Management", "Security Group Management",
@@ -63,10 +72,23 @@ Step "users: vrtest (local admin, RDP)" {
     Add-LocalGroupMember -Group "Remote Desktop Users" -Member vrtest
 }
 
+Step "user profile: scheduled task as vrtest (ProfileList entry, NTUSER.DAT, 4624 type 4)" {
+    schtasks /create /tn VRTestUserLogon /tr "cmd.exe /c echo vrtest" /sc once /st 23:59 /ru vrtest /rp $Password /f | Out-Null
+    schtasks /run /tn VRTestUserLogon | Out-Null
+    $deadline = (Get-Date).AddSeconds(90)
+    do { Start-Sleep 3
+         $prof = Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" |
+                 Where-Object { (Get-ItemProperty $_.PSPath).ProfileImagePath -like "*\vrtest*" }
+    } until ($prof -or (Get-Date) -gt $deadline)
+    if (-not $prof) { throw "no profile for vrtest after the scheduled task" }
+}
+
 Step "network logons: failed then successful (4625/4624 type 3)" {
-    1..3 | ForEach-Object { net use \\127.0.0.1\C$ /user:vrtest wrong-password 2>$null | Out-Null }
-    net use \\127.0.0.1\C$ /user:vrtest $Password | Out-Null
-    net use \\127.0.0.1\C$ /delete /y | Out-Null
+    # through cmd: native stderr of the expected failures would otherwise count as a PowerShell error
+    1..3 | ForEach-Object { cmd /c "net use \\127.0.0.1\C$ /user:vrtest wrong-password >nul 2>&1" }
+    cmd /c "net use \\127.0.0.1\C$ /user:vrtest $Password >nul 2>&1"
+    if ($LASTEXITCODE -ne 0) { throw "net use with the vrtest password failed (exit $LASTEXITCODE)" }
+    cmd /c "net use \\127.0.0.1\C$ /delete /y >nul 2>&1"
 }
 
 Step "powershell: script block with suspicious text, encoded command, PSReadline history" {
@@ -210,29 +232,50 @@ public static class VrTest {
         Mutex m = new Mutex(false, "Global\\vrtest_mutex");
         foreach (string name in new[] { "csexecsvc_vrtest", "msagent_vrtest" }) {
             string n = name;
-            new Thread(() => { while (true) { using (var s = new NamedPipeServerStream(n, PipeDirection.InOut, 1)) { s.WaitForConnection(); } } }) { IsBackground = true }.Start();
+            new Thread(() => { while (true) { using (var s = new NamedPipeServerStream(n, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous)) { s.WaitForConnectionAsync().Wait(); } } }) { IsBackground = true }.Start();
         }
         Thread.Sleep(Timeout.Infinite);
     }
 }
 '@
     Set-Content "$Root\vrtest-proc.cs.txt" $code
-    $ps = "Add-Type -TypeDefinition (Get-Content -Raw '$Root\vrtest-proc.cs.txt') -ReferencedAssemblies System.Core; [VrTest]::Run() # vrtest-proc"
-    $p = Start-Process -PassThru -WindowStyle Hidden powershell.exe -ArgumentList "-NoProfile", "-Command", $ps
-    $Manifest.values.marker_pid = $p.Id
+    $ps = "try { Add-Type -TypeDefinition (Get-Content -Raw '$Root\vrtest-proc.cs.txt') -ReferencedAssemblies System.Core; [VrTest]::Run() } catch { `$_ | Out-File '$Root\vrtest-proc.err' } # vrtest-proc"
+    $Manifest.values.marker_pid = Start-Detached "powershell.exe -NoProfile -WindowStyle Hidden -Command `"$ps`""
     Start-Sleep 10
 }
 
 Step "detection artifacts: LOLBin process, HTTP.sys listener, hijack env, ISE autosave, network provider, shim, cert, git config" {
     # LOLBins: long running powershell with -ExecutionPolicy Bypass (only sleeps)
-    Start-Process -WindowStyle Hidden powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "Start-Sleep 7200 # vrtestlolbin"
+    $Manifest.values.lolbin_pid = Start-Detached "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"Start-Sleep 14400 # vrtestlolbin`""
     # HTTP.sys URL reservation by a PowerShell process (HttpSysListeners)
-    Start-Process -WindowStyle Hidden powershell.exe -ArgumentList "-NoProfile", "-Command", "`$l = [Net.HttpListener]::new(); `$l.Prefixes.Add('http://+:8089/vrtest/'); `$l.Start(); Start-Sleep 7200"
-    # HijackLibsEnv: process whose windir points somewhere else (process only sleeps)
-    $psi = New-Object Diagnostics.ProcessStartInfo "powershell.exe", "-NoProfile -Command Start-Sleep 7200"
-    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
-    $psi.EnvironmentVariables["windir"] = "C:\ProgramData\vrtest\Windows"
-    [void][Diagnostics.Process]::Start($psi)
+    $Manifest.values.httpsys_pid = Start-Detached "powershell.exe -NoProfile -Command `"`$l = [Net.HttpListener]::new(); `$l.Prefixes.Add('http://+:8089/vrtest/'); `$l.Start(); Start-Sleep 14400`""
+    # HijackLibsEnv: process whose windir points somewhere else (process only sleeps). A launcher started by
+    # WMI (outside the step) starts it with the changed environment: Win32_ProcessStartup.EnvironmentVariables
+    # did not reach the process (CI run 49807590556).
+    Set-Content "$Root\hijackenv.ps1" @'
+# cmd.exe: runs with a minimal environment (PowerShell did not write the file without APPDATA etc.);
+# it records the windir it sees and stays alive while ping runs (4 h, longer than the job timeout)
+$psi = New-Object Diagnostics.ProcessStartInfo "cmd.exe", "/c echo %windir%>C:\vrtest\hijackenv.windir& ping -n 14400 127.0.0.1 >nul"
+$psi.UseShellExecute = $false
+$psi.CreateNoWindow = $true
+# small environment: Velociraptor reads only ~10 KB of a process environment (Windows.Memory.ProcessInfo);
+# with the runner's full environment windir would lie beyond that and never be seen
+$psi.EnvironmentVariables.Clear()
+foreach ($v in "SystemRoot", "ComSpec", "PATH", "TEMP", "TMP") {
+    $psi.EnvironmentVariables[$v] = [Environment]::GetEnvironmentVariable($v)
+}
+$psi.EnvironmentVariables["windir"] = "C:\ProgramData\vrtest\Windows"
+[Diagnostics.Process]::Start($psi).Id | Set-Content C:\vrtest\hijackenv.pid
+'@
+    Remove-Item "$Root\hijackenv.pid", "$Root\hijackenv.windir" -ErrorAction Ignore
+    [void](Start-Detached "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Root\hijackenv.ps1")
+    $deadline = (Get-Date).AddSeconds(30)
+    while (-not (Test-Path "$Root\hijackenv.windir") -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
+    if (-not (Test-Path "$Root\hijackenv.pid")) { throw "hijack env launcher wrote no pid" }
+    # the child reports the windir it sees: proves the changed environment reached the process
+    $seen = if (Test-Path "$Root\hijackenv.windir") { (Get-Content "$Root\hijackenv.windir" | Select-Object -First 1) } else { "<none>" }
+    if ($seen -ne "C:\ProgramData\vrtest\Windows") { throw "hijack env process sees windir=$seen" }
+    $Manifest.values.hijackenv_pid = [int](Get-Content "$Root\hijackenv.pid" | Select-Object -First 1)
     # ISE autosave file containing a web request (DetectRaptor ISEAutoSave)
     $ise = "$env:LOCALAPPDATA\Microsoft_Corporation\Powershell_ISE.exe_StrongName_vrtest\3.0.0.0\AutoSaveFiles"
     New-Item -ItemType Directory -Force $ise | Out-Null
@@ -262,7 +305,8 @@ Step "detection artifacts: LOLBin process, HTTP.sys listener, hijack env, ISE au
     # Git repository whose config runs a program from inside the repository (GitConfigExecution)
     $repo = "$env:USERPROFILE\vrtest-repo\.git"
     New-Item -ItemType Directory -Force "$repo\info" | Out-Null
-    Set-Content "$repo\config" "[core]`r`n`trepositoryformatversion = 0`r`n[filter `"vrtestltr`"]`r`n`tclean = .git/ltr"
+    # LF like git itself writes it (Generic.Detection.GitConfigExecution does not parse CRLF config lines)
+    [IO.File]::WriteAllText("$repo\config", "[core]`n`trepositoryformatversion = 0`n[filter `"vrtestltr`"]`n`tclean = .git/ltr`n")
     Set-Content "$repo\info\attributes" "* filter=vrtestltr"
     Set-Content "$repo\ltr" "echo vrtest"
 }
@@ -282,6 +326,19 @@ Step "manifest values for the collection (driver SHA1 from Amcache for the LolDr
     }
 }
 
+Step "marker processes still running (vrtest-proc, LOLBin, HTTP.sys listener, hijack env)" {
+    foreach ($k in "marker_pid", "lolbin_pid", "httpsys_pid", "hijackenv_pid") {
+        $id = $Manifest.values[$k]
+        if (-not $id -or -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) {
+            $err = if (Test-Path "$Root\vrtest-proc.err") { " / " + (Get-Content -Raw "$Root\vrtest-proc.err") } else { "" }
+            throw "$k ($id) is not running$err"
+        }
+    }
+}
+
 Flush-Registry
 Save-Manifest
 Write-Host "seed done: $((@($Manifest.steps | Where-Object { $_.ok })).Count)/$($Manifest.steps.Count) steps ok, manifest $Root\seed_manifest.json"
+# Failed steps are in the manifest and reported by the collect step. Without this the step would end with the
+# exit code of the last native command (a best-effort schtasks /run returns 1 when the task is already running).
+exit 0

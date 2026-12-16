@@ -1,0 +1,2 @@
+// minimal raw table
+.create table RawVelociraptorEvents (Timestamp: datetime, Artifact: string, RawData: dynamic)

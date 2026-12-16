@@ -84,6 +84,22 @@ def cmd_fetch(args):
 
 # ---------------------------------------------------------------- collect
 
+# progress messages that name a file: "error" in them is part of the path (gpg-error.exe, error.log,
+# "Windows Error Reporting"), not an error of the collection
+PROGRESS = re.compile(r"^(Collecting|Checking|Uploading|Uploaded|Scanning|Reading|Opening) file\b", re.I)
+NOISE = re.compile(r"permission denied|no such file|not found while", re.I)
+
+
+def is_error_line(log):
+    """True for a collection log entry that reports an error (level ERROR, or "error"/"panic" in the message)."""
+    msg = log.get("message", "")
+    if log.get("level") == "ERROR":
+        return True
+    if PROGRESS.search(msg.strip()) or NOISE.search(msg):
+        return False
+    return bool(re.search(r"\b(error|panic)\b", msg, re.I))
+
+
 def read_zip(path):
     """{source: [rows]}, [log messages], {upload count} of a collection zip."""
     results, logs = {}, []
@@ -156,9 +172,7 @@ def collect_one(spec, args):
         if res["status"] == "ok":
             res["status"] = "broken-zip"
         return res
-    res["errors"] += [l.get("message", "").strip() for l in logs
-                      if l.get("level") == "ERROR" or re.search(r"\b(error|panic)\b", l.get("message", ""), re.I)
-                      and not re.search(r"permission denied|no such file|not found while", l.get("message", ""), re.I)]
+    res["errors"] += [l.get("message", "").strip() for l in logs if is_error_line(l)]
     for source, rows in results.items():
         sch = schema_of(rows)
         always_empty = sorted(c for c in sch if rows and all(is_empty(r.get(c)) for r in rows))

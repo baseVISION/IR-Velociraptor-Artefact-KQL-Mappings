@@ -1,0 +1,21 @@
+// EXPECT: KS211 The name 'tostrin'
+.create table BBad (Timestamp: datetime, Name: string, Size: long)
+.create-or-alter function RouteBBad() {
+    RawVelociraptorEvents
+    | project Timestamp, Name = tostrin(RawData.Name), Size = tolong(RawData.Size)
+}
+// EXPECT: returns (Timestamp:datetime, Name:string)
+.create-or-alter function RouteBBad2() {
+    RawVelociraptorEvents
+    | project Timestamp, Name = tostring(RawData.Name)
+}
+.alter table BBad policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteBBad2()", "IsTransactional": false}]'
+// EXPECT: update policy on unknown table Missing
+// EXPECT: KS204 The name 'Missing'
+.alter table Missing policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteAGood()", "IsTransactional": false}]'
+// EXPECT: unknown or unsupported command
+.creat table Typo (A: string)
+// EXPECT: table AGood already created with another schema
+.create table AGood (Timestamp: datetime, Other: long)
+// EXPECT: KS211 The name 'DefinedLater'
+.create-or-alter function UsesLater() { print x = DefinedLater() }
