@@ -43,8 +43,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsGoodSyncSyncFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsGoodSyncSyncFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsGoodSyncSyncFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsGoodSyncSyncFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.GoodSync/good_sync_account
 //NOTE: GoodSync account seen in CheckLicenseViaGsAccount log lines; Timestamp = log line Date
@@ -91,5 +90,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsGoodSyncAccount policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsGoodSyncAccount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsGoodSyncAccount policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsGoodSyncAccount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

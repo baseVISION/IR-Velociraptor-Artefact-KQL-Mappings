@@ -1,18 +1,26 @@
 //ARTIFACT: Windows.Forensics.Shellbags
+//NOTE: Timestamp = BagMRU key LastWrite (KeyMtime; exact only for the newest slot of the key); BagPath = display chain ('My Computer -> C:\ -> Users'), not a file path; FolderModified/Accessed/Created + MFTId/MFTSeq = folder times and MFT reference stored in the shell item; User = owner of the hive
+//NOTE: LongName (ItemName) may be truncated by the upstream parser (0xbeef0004 extension), compare with ShortName; ItemIdListB64 = raw ItemIDList (base64)
 .create table WindowsForensicsShellbags (
-    Hostname: string,
     Timestamp: datetime,
-    Hive: string,
-    FullPath: string,
-    ModTime: datetime,
-    KeyPath: string,
-    Slot: string,
-    DescriptionType: string,
+    Hostname: string,
+    User: string,
+    BagPath: string,
+    ItemName: string,
+    ShortName: string,
+    ItemType: string,
+    FolderModified: datetime,
+    FolderAccessed: datetime,
+    FolderCreated: datetime,
+    MFTId: long,
+    MFTSeq: int,
     DescriptionGUID: string,
-    DescriptionLongName: string,
-    DescriptionShortName: string,
-    RawData: string,
+    KeyPath: string,
+    Slot: long,
+    HivePath: string,
+    KeyMtime: datetime,
     Description: dynamic,
+    ItemIdListB64: string,
     Parsed: dynamic,
     Artifact: string,
     Organization: string,
@@ -24,34 +32,51 @@
 .create-or-alter function RouteWindowsForensicsShellbags() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Shellbags"
-    | extend 
-        Timestamp = todatetime(RawData.ModTime),
-        Hive = tostring(RawData.Hive),
-        FullPath = tostring(RawData.FullPath),
-        ModTime = todatetime(RawData.ModTime),
-        KeyPath = tostring(RawData.KeyPath),
-        Slot = tostring(RawData.Slot),
-        DescriptionType = tostring(RawData.Description.Type),
+    | extend
+        HivePath = tostring(RawData.Hive),
+        BagPath = tostring(RawData.FullPath),
+        ShortName = tostring(RawData.Description.ShortName),
+        ItemType = iff(gettype(RawData.Description.Type) == "array", strcat_array(RawData.Description.Type, "|"), tostring(RawData.Description.Type)),
+        FolderModified_ = todatetime(RawData.Description.Modified),
+        FolderAccessed_ = todatetime(RawData.Description.LastAccessed),
+        FolderCreated_ = todatetime(RawData.Description.CreateDate),
+        MFTId = tolong(RawData.Description.MFTID),
+        MFTSeq = toint(RawData.Description.MFTSeq),
         DescriptionGUID = tostring(RawData.Description.GUID),
-        DescriptionLongName = tostring(RawData.Description.LongName),
-        DescriptionShortName = tostring(RawData.Description.ShortName),
-        RawData = tostring(RawData._RawData),
+        KeyPath = tostring(RawData.KeyPath),
+        Slot = tolong(RawData.Slot),
+        KeyMtime_ = todatetime(RawData.ModTime),
         Description = RawData.Description,
+        ItemIdListB64 = tostring(RawData._RawData),
         Parsed = RawData._Parsed
-    | project 
-        Hostname, 
+    | extend
+        User = extract(@'(?i)[\\/](?:Users|Documents and Settings)[\\/]([^\\/]+)[\\/]', 1, HivePath),
+        ItemName = coalesce(tostring(RawData.Description.LongName), ShortName),
+        FolderModified = iff(FolderModified_ < datetime(1971-01-01), datetime(null), FolderModified_),
+        FolderAccessed = iff(FolderAccessed_ < datetime(1971-01-01), datetime(null), FolderAccessed_),
+        FolderCreated = iff(FolderCreated_ < datetime(1971-01-01), datetime(null), FolderCreated_),
+        KeyMtime = iff(KeyMtime_ < datetime(1971-01-01), datetime(null), KeyMtime_)
+    | extend Timestamp = coalesce(KeyMtime, Timestamp)
+    | project
         Timestamp,
-        Hive,
-        FullPath,
-        ModTime,
+        Hostname,
+        User,
+        BagPath,
+        ItemName,
+        ShortName,
+        ItemType,
+        FolderModified,
+        FolderAccessed,
+        FolderCreated,
+        MFTId,
+        MFTSeq,
+        DescriptionGUID,
         KeyPath,
         Slot,
-        DescriptionType,
-        DescriptionGUID,
-        DescriptionLongName,
-        DescriptionShortName,
-        RawData,
+        HivePath,
+        KeyMtime,
         Description,
+        ItemIdListB64,
         Parsed,
         Artifact,
         Organization,
@@ -60,4 +85,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsShellbags policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsShellbags()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsShellbags policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsShellbags()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

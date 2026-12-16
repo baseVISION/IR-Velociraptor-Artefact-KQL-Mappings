@@ -1,12 +1,12 @@
 //ARTIFACT: Windows.Detection.Registry
-//NOTE: Registry value added (DiffSense) under RegistryPath (default HKLM Run key), polled every Period s; Timestamp = key last write time; Hash/Cert* only with Calculate_hashes / CertificateInfo
+//NOTE: Registry value added (DiffSense) under RegistryPath (default HKLM Run key), polled every Period s; Timestamp = key last write time; Hash/Cert* only with Calculate_hashes / CertificateInfo; FullPath = OSPath + raw value data concatenated (the artifact's diff key, not a file path), AbsolutePath = commandline_split() of DataValue (array, ExecutablePath = its first element)
 .create table WindowsDetectionRegistry (
     Timestamp: datetime,
     Hostname: string,
     Diff: string,
     OSPath: string,
     Name: string,
-    Datavalue: string,
+    DataValue: string,
     ExecutablePath: string,
     SHA256: string,
     CertTrusted: string,
@@ -34,7 +34,7 @@
         Diff = tostring(RawData.Diff),
         OSPath = tostring(RawData.OSPath),
         Name = tostring(RawData.Name),
-        Datavalue = tostring(RawData.Datavalue),
+        DataValue = tostring(RawData.Datavalue),
         ExecutablePath = tostring(RawData.AbsolutePath[0]),
         SHA256 = tostring(RawData.Hash.SHA256),
         CertTrusted = tostring(RawData.Certinfo.Trusted),
@@ -55,7 +55,7 @@
         Diff,
         OSPath,
         Name,
-        Datavalue,
+        DataValue,
         ExecutablePath,
         SHA256,
         CertTrusted,

@@ -1,17 +1,26 @@
 //ARTIFACT: Linux.Network.Netstat.Watcher/RemoteConnectionsDiffMonitor
-
+//NOTE: Timestamp = now_utc, the time the client saw the connection change (added/removed/changed); netstat() Timestamp is always 0001-01-01 on Linux and is ignored
+//NOTE: process columns from ProcInfo.Data (process tracker)
 .create table LinuxNetworkNetstatWatcherDiffMonitor (
     Timestamp: datetime,
     Hostname: string,
-    Diff: string,
-    FamilyString: string,
-    Laddr: dynamic,
-    Pid: long,
-    ProcInfo: dynamic,
-    Raddr: dynamic,
+    Family: string,
+    Protocol: string,
     Status: string,
-    EventTimestamp: datetime,
-    NowUtc: datetime,
+    LocalAddress: string,
+    LocalPort: int,
+    RemoteAddress: string,
+    RemotePort: int,
+    SocketPath: string,
+    Pid: long,
+    Ppid: long,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    User: string,
+    Diff: string,
+    ProcessCreateTime: datetime,
+    ProcInfo: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,31 +28,54 @@
     IngestionTime: datetime
 )
 
-.create-or-alter function RouteLinuxNetworkNetstatWatcherRemoteConnectionsDiffMonitor() {
+.create-or-alter function RouteLinuxNetworkNetstatWatcherDiffMonitor() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Network.Netstat.Watcher/RemoteConnectionsDiffMonitor"
-    | extend 
-        Diff = tostring(RawData.Diff),
-        FamilyString = tostring(RawData.FamilyString),
-        Laddr = RawData.Laddr,
-        Pid = tolong(RawData.Pid),
-        ProcInfo = RawData.ProcInfo,
-        Raddr = RawData.Raddr,
+    | extend
+        L_ = tostring(RawData.Laddr.IP),
+        R_ = tostring(RawData.Raddr.IP)
+    | extend
+        IsUnix_ = L_ startswith "/" or L_ startswith "@" or R_ startswith "/" or R_ startswith "@" or tostring(RawData.FamilyString) =~ 'unix',
+        LocalAddress = iff(L_ startswith "/" or L_ startswith "@", "", L_),
+        RemoteAddress = iff(R_ startswith "/" or R_ startswith "@", "", R_),
+        SocketPath = iff(L_ startswith "/" or L_ startswith "@", L_, iff(R_ startswith "/" or R_ startswith "@", R_, ""))
+    | extend
+        Family = iff(IsUnix_, "unix", tolower(tostring(RawData.FamilyString))),
+        Protocol = "",
         Status = tostring(RawData.Status),
-        EventTimestamp = todatetime(RawData.Timestamp),
-        NowUtc = todatetime(RawData.now_utc)
+        LocalPort = toint(RawData.Laddr.Port),
+        RemotePort = toint(RawData.Raddr.Port),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.ProcInfo.Data.Ppid),
+        ProcessName = tostring(RawData.ProcInfo.Data.Name),
+        Exe = tostring(RawData.ProcInfo.Data.Exe),
+        CommandLine = tostring(RawData.ProcInfo.Data.CommandLine),
+        User = tostring(RawData.ProcInfo.Data.Username),
+        ProcessCreateTime = todatetime(RawData.ProcInfo.Data.CreateTime),
+        Diff = tostring(RawData.Diff),
+        ProcInfo = RawData.ProcInfo,
+        NowUtc_ = todatetime(RawData.now_utc)
+    | extend Timestamp = coalesce(NowUtc_, iff(Timestamp > datetime(1971-01-01), Timestamp, IngestionTime))
     | project
         Timestamp,
         Hostname,
-        Diff,
-        FamilyString,
-        Laddr,
-        Pid,
-        ProcInfo,
-        Raddr,
+        Family,
+        Protocol,
         Status,
-        EventTimestamp,
-        NowUtc,
+        LocalAddress,
+        LocalPort,
+        RemoteAddress,
+        RemotePort,
+        SocketPath,
+        Pid,
+        Ppid,
+        ProcessName,
+        Exe,
+        CommandLine,
+        User,
+        Diff,
+        ProcessCreateTime,
+        ProcInfo,
         Artifact,
         Organization,
         ClientId,
@@ -51,21 +83,31 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNetstatWatcherDiffMonitor policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNetstatWatcherRemoteConnectionsDiffMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNetstatWatcherDiffMonitor policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNetstatWatcherDiffMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
 
 //ARTIFACT: Linux.Network.Netstat.Watcher/RemoteConnectionsSnapshot
-
+//NOTE: Timestamp = now_utc, the time the client saw the connection in the snapshot; netstat() Timestamp is always 0001-01-01 on Linux and is ignored
+//NOTE: process columns from ProcInfo.Data (process tracker)
 .create table LinuxNetworkNetstatWatcherSnapshot (
     Timestamp: datetime,
     Hostname: string,
-    FamilyString: string,
-    Laddr: dynamic,
-    Pid: long,
-    ProcInfo: dynamic,
-    Raddr: dynamic,
+    Family: string,
+    Protocol: string,
     Status: string,
-    NowUtc: datetime,
+    LocalAddress: string,
+    LocalPort: int,
+    RemoteAddress: string,
+    RemotePort: int,
+    SocketPath: string,
+    Pid: long,
+    Ppid: long,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    User: string,
+    ProcessCreateTime: datetime,
+    ProcInfo: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -73,27 +115,52 @@
     IngestionTime: datetime
 )
 
-.create-or-alter function RouteLinuxNetworkNetstatWatcherRemoteConnectionsSnapshot() {
+.create-or-alter function RouteLinuxNetworkNetstatWatcherSnapshot() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Network.Netstat.Watcher/RemoteConnectionsSnapshot"
-    | extend 
-        FamilyString = tostring(RawData.FamilyString),
-        Laddr = RawData.Laddr,
-        Pid = tolong(RawData.Pid),
-        ProcInfo = RawData.ProcInfo,
-        Raddr = RawData.Raddr,
+    | extend
+        L_ = tostring(RawData.Laddr.IP),
+        R_ = tostring(RawData.Raddr.IP)
+    | extend
+        IsUnix_ = L_ startswith "/" or L_ startswith "@" or R_ startswith "/" or R_ startswith "@" or tostring(RawData.FamilyString) =~ 'unix',
+        LocalAddress = iff(L_ startswith "/" or L_ startswith "@", "", L_),
+        RemoteAddress = iff(R_ startswith "/" or R_ startswith "@", "", R_),
+        SocketPath = iff(L_ startswith "/" or L_ startswith "@", L_, iff(R_ startswith "/" or R_ startswith "@", R_, ""))
+    | extend
+        Family = iff(IsUnix_, "unix", tolower(tostring(RawData.FamilyString))),
+        Protocol = "",
         Status = tostring(RawData.Status),
-        NowUtc = todatetime(RawData.now_utc)
+        LocalPort = toint(RawData.Laddr.Port),
+        RemotePort = toint(RawData.Raddr.Port),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.ProcInfo.Data.Ppid),
+        ProcessName = tostring(RawData.ProcInfo.Data.Name),
+        Exe = tostring(RawData.ProcInfo.Data.Exe),
+        CommandLine = tostring(RawData.ProcInfo.Data.CommandLine),
+        User = tostring(RawData.ProcInfo.Data.Username),
+        ProcessCreateTime = todatetime(RawData.ProcInfo.Data.CreateTime),
+        ProcInfo = RawData.ProcInfo,
+        NowUtc_ = todatetime(RawData.now_utc)
+    | extend Timestamp = coalesce(NowUtc_, iff(Timestamp > datetime(1971-01-01), Timestamp, IngestionTime))
     | project
         Timestamp,
         Hostname,
-        FamilyString,
-        Laddr,
-        Pid,
-        ProcInfo,
-        Raddr,
+        Family,
+        Protocol,
         Status,
-        NowUtc,
+        LocalAddress,
+        LocalPort,
+        RemoteAddress,
+        RemotePort,
+        SocketPath,
+        Pid,
+        Ppid,
+        ProcessName,
+        Exe,
+        CommandLine,
+        User,
+        ProcessCreateTime,
+        ProcInfo,
         Artifact,
         Organization,
         ClientId,
@@ -101,5 +168,4 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNetstatWatcherSnapshot policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNetstatWatcherRemoteConnectionsSnapshot()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNetstatWatcherSnapshot policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNetstatWatcherSnapshot()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

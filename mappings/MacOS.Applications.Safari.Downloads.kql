@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.Applications.Safari.Downloads/Downloads
-//NOTE: Timestamp = download start (DownloadEntryDateAddedKey); FilePath = Downloads.plist
+//NOTE: Timestamp = download start (DownloadEntryDateAddedKey); OSPath = Downloads.plist (FilePath field)
 .create table MacOSApplicationsSafariDownloadsDownloads (
     Timestamp: datetime,
     Hostname: string,
@@ -11,7 +11,7 @@
     BytesDownloaded: long,
     BytesTotal: long,
     IncognitoDownload: bool,
-    FilePath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -31,7 +31,7 @@
         BytesDownloaded = tolong(RawData.BytesDownloaded),
         BytesTotal = tolong(RawData.BytesTotal),
         IncognitoDownload = tobool(RawData.IncognitoDownload),
-        FilePath = tostring(RawData.FilePath)
+        OSPath = tostring(RawData.FilePath)
     | extend Timestamp = coalesce(StartTime, EndTime, Timestamp)
     | project
         Timestamp,
@@ -44,7 +44,7 @@
         BytesDownloaded,
         BytesTotal,
         IncognitoDownload,
-        FilePath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -52,5 +52,50 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsSafariDownloadsDownloads policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariDownloadsDownloads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsSafariDownloadsDownloads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariDownloadsDownloads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Applications.Safari.Downloads/Upload
+//NOTE: only with UploadFile=Y: one row per uploaded Downloads.plist (FileDetails = upload object); Timestamp = collection time (no event time in output)
+.create table MacOSApplicationsSafariDownloadsUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    OSPath: string,
+    SHA256: string,
+    MD5: string,
+    UploadSize: long,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsSafariDownloadsUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Safari.Downloads/Upload"
+    | extend
+        User = tostring(RawData.User),
+        OSPath = tostring(RawData.FilePath),
+        SHA256 = tostring(RawData.FileDetails.sha256),
+        MD5 = tostring(RawData.FileDetails.md5),
+        UploadSize = tolong(RawData.FileDetails.Size),
+        Upload = RawData.FileDetails
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        OSPath,
+        SHA256,
+        MD5,
+        UploadSize,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsSafariDownloadsUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariDownloadsUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

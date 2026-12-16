@@ -136,8 +136,8 @@
     Operation: string,
     Parameters: string,
     ParentProcess: string,
-    ParentPid: int,
-    Pid: int,
+    Ppid: long,
+    Pid: long,
     LogFile: string,
     Artifact: string,
     Organization: string,
@@ -156,8 +156,8 @@
         Operation = tostring(RawData.Operation),
         Parameters = tostring(RawData.Parameters),
         ParentProcess = tostring(RawData.ParentProcess),
-        ParentPid = toint(RawData.ParentPid),
-        Pid = toint(RawData.Pid),
+        Ppid = tolong(RawData.ParentPid),
+        Pid = tolong(RawData.Pid),
         LogFile = tostring(RawData.LogFile)
     | extend Timestamp = coalesce(Time, Timestamp)
     | project
@@ -169,7 +169,7 @@
         Operation,
         Parameters,
         ParentProcess,
-        ParentPid,
+        Ppid,
         Pid,
         LogFile,
         Artifact,

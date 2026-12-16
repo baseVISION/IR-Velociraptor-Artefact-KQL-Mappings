@@ -54,8 +54,7 @@
         IngestionTime
 }
 
-.alter table CustomMacOSDetectionDylibHijackingDylibLoads policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingDylibLoads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table CustomMacOSDetectionDylibHijackingDylibLoads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingDylibLoads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Custom.MacOS.Detection.DylibHijacking/library validation
 //NOTE: Keys = entitlement keys from codesign; Result names disable-library-validation / allow-dyld-environment-variables; Timestamp = collection time (no event time in output)
@@ -92,5 +91,4 @@
         IngestionTime
 }
 
-.alter table CustomMacOSDetectionDylibHijackingLibraryValidation policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingLibraryValidation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table CustomMacOSDetectionDylibHijackingLibraryValidation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteCustomMacOSDetectionDylibHijackingLibraryValidation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

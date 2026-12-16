@@ -1,9 +1,9 @@
 //ARTIFACT: Windows.Registry.EnableUnsafeClientMailRules
-//NOTE: Outlook Security key with EnableUnsafeClientMailRules = 1 (Outlook rule 'start application' abuse, T1137.005); Timestamp = Security key LastModified (query reads key.Mtime)
+//NOTE: Outlook Security key with EnableUnsafeClientMailRules = 1 (Outlook rule 'start application' abuse, T1137.005); Timestamp = collection time: upstream reads lowercase key.Mtime, so LastModified is always null (coalesce kept so a fixed artifact works)
 .create table WindowsRegistryEnableUnsafeClientMailRules (
     Timestamp: datetime,
     Hostname: string,
-    Username: string,
+    User: string,
     EnableUnsafeClientMailRules: long,
     OutlookSecureTempFolder: string,
     Key: string,
@@ -20,7 +20,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.EnableUnsafeClientMailRules"
     | extend
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         EnableUnsafeClientMailRules = tolong(RawData.EnableUnsafeClientMailRules),
         OutlookSecureTempFolder = tostring(RawData.OutlookSecureTempFolder),
         Key = tostring(RawData.Key),
@@ -30,7 +30,7 @@
     | project
         Timestamp,
         Hostname,
-        Username,
+        User,
         EnableUnsafeClientMailRules,
         OutlookSecureTempFolder,
         Key,
@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryEnableUnsafeClientMailRules policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryEnableUnsafeClientMailRules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryEnableUnsafeClientMailRules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryEnableUnsafeClientMailRules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

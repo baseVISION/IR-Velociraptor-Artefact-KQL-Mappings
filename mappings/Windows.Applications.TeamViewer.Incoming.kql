@@ -9,7 +9,7 @@
     StartTime: datetime,
     EndTime: datetime,
     ConnectionType: string,
-    ConnectionID: string,
+    ConnectionId: string,
     OSPath: string,
     Artifact: string,
     Organization: string,
@@ -28,7 +28,7 @@
         StartTime = todatetime(RawData.StartTime),
         EndTime = todatetime(RawData.EndTime),
         ConnectionType = tostring(RawData.ConnectionType),
-        ConnectionID = tostring(RawData.ConnectionID),
+        ConnectionId = tostring(RawData.ConnectionID),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(StartTime, Timestamp)
     | project
@@ -40,7 +40,7 @@
         StartTime,
         EndTime,
         ConnectionType,
-        ConnectionID,
+        ConnectionId,
         OSPath,
         Artifact,
         Organization,
@@ -49,5 +49,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsTeamViewerIncoming policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTeamViewerIncoming()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsTeamViewerIncoming policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTeamViewerIncoming()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

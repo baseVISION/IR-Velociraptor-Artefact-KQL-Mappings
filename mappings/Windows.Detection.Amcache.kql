@@ -1,17 +1,19 @@
-//ARTIFACT: Windows.Detection.Amcache
+//ARTIFACT: Windows.Detection.Amcache, Windows.Packs.LateralMovement/AmCache
+//NOTE: Timestamp = Amcache entry key last write time (KeyMtime), collection time if missing; OSPath = binary path (LowerCaseLongPath / legacy value 15), the AddinCLSID for Office add-in entries; HivePath = the Amcache.hve file
 .create table WindowsDetectionAmcache (
     Timestamp: datetime,
     Hostname: string,
-    HivePath: string,
-    EntryKey: string,
-    KeyMTime: datetime,
-    EntryType: string,
     SHA1: string,
     EntryName: string,
-    EntryPath: string,
-    Publisher: string,
+    OSPath: string,
     OriginalFileName: string,
+    Publisher: string,
+    Version: string,
     BinaryType: string,
+    EntryType: string,
+    KeyMtime: datetime,
+    EntryKey: string,
+    HivePath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,32 +23,35 @@
 
 .create-or-alter function RouteWindowsDetectionAmcache() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Detection.Amcache"
-    | extend 
-        HivePath = tostring(RawData.HivePath),
-        EntryKey = tostring(RawData.EntryKey),
-        KeyMTime = todatetime(RawData.KeyMTime),
-        EntryType = tostring(RawData.EntryType),
+    | where Artifact in ("Windows.Detection.Amcache", "Windows.Packs.LateralMovement/AmCache")
+    | extend
         SHA1 = tostring(RawData.SHA1),
         EntryName = tostring(RawData.EntryName),
-        EntryPath = tostring(RawData.EntryPath),
-        Publisher = tostring(RawData.Publisher),
+        OSPath = tostring(RawData.EntryPath),
         OriginalFileName = tostring(RawData.OriginalFileName),
-        BinaryType = tostring(RawData.BinaryType)
-    | extend Timestamp = KeyMTime
-    | project 
-        Timestamp, 
-        Hostname, 
-        HivePath,
-        EntryKey,
-        KeyMTime,
-        EntryType,
+        Publisher = tostring(RawData.Publisher),
+        Version = tostring(RawData.Version),
+        BinaryType = tostring(RawData.BinaryType),
+        EntryType = tostring(RawData.EntryType),
+        KeyMtime = todatetime(RawData.KeyMTime),
+        EntryKey = tostring(RawData.EntryKey),
+        HivePath = tostring(RawData.HivePath)
+    | extend KeyMtime = iff(KeyMtime < datetime(1971-01-01), datetime(null), KeyMtime)
+    | extend Timestamp = coalesce(KeyMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         SHA1,
         EntryName,
-        EntryPath,
-        Publisher,
+        OSPath,
         OriginalFileName,
+        Publisher,
+        Version,
         BinaryType,
+        EntryType,
+        KeyMtime,
+        EntryKey,
+        HivePath,
         Artifact,
         Organization,
         ClientId,
@@ -54,4 +59,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionAmcache policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionAmcache()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsDetectionAmcache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionAmcache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

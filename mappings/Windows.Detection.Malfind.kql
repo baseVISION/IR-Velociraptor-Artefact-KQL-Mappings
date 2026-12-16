@@ -1,24 +1,29 @@
 //ARTIFACT: Windows.Detection.Malfind
+//NOTE: Exchange artifact (velociraptor-docs content/exchange/artifacts/malfind.yaml), not built in. One row per suspicious unbacked VAD section with yara hits; Timestamp = process CreateTime (the injection happened after it), collection time if missing
+//NOTE: Rule/YaraString* = first hit, Rules = all rule names of the row (YaraHit keeps all hits); YaraStringData and SectionData are base64; Address = section start (decimal, AddressRange is hex); SectionDump only with UploadSection=Y; ProcessChain only with the process tracker
+//NOTE: the artifact drops Exe/CommandLine of the process: join WindowsSystemPslist (or similar) on Hostname, Pid, CreateTime for process context
 .create table WindowsDetectionMalfind (
-    Hostname: string,
     Timestamp: datetime,
-    Name: string,
+    Hostname: string,
+    ProcessName: string,
     Pid: long,
-    CreateTime: datetime,
-    Address: string,
+    Rule: string,
+    Rules: dynamic,
     AddressRange: string,
+    Address: long,
     Protection: string,
     SectionSize: long,
     HexHeader: string,
     DataMagic: string,
+    YaraStringName: string,
+    YaraStringOffset: long,
+    YaraStringData: string,
+    CreateTime: datetime,
+    ProcessChain: dynamic,
+    SectionDump: dynamic,
+    YaraHit: dynamic,
     SectionData: string,
     PathSpec: string,
-    YaraRule: string,
-    YaraStringName: string,
-    YaraStringData: string,
-    YaraStringOffset: long,
-    YaraHit: dynamic,
-    ProcessChain: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,45 +34,50 @@
 .create-or-alter function RouteWindowsDetectionMalfind() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.Malfind"
-    | extend 
-        Timestamp = todatetime(RawData.CreateTime),
-        Name = tostring(RawData.Name),
+    | extend CreateTime = todatetime(RawData.CreateTime)
+    | extend CreateTime = iff(CreateTime < datetime(1971-01-01), datetime(null), CreateTime)
+    | extend
+        ProcessName = tostring(RawData.Name),
         Pid = tolong(RawData.Pid),
-        CreateTime = todatetime(RawData.CreateTime),
-        Address = tostring(RawData._Address),
+        Rule = tostring(RawData.YaraHit[0].Rule),
+        Rules = set_union(dynamic([]), extract_all(@'"Rule":"([^"]+)"', tostring(RawData.YaraHit))),
         AddressRange = tostring(RawData.AddressRange),
+        Address = tolong(RawData._Address),
         Protection = tostring(RawData.Protection),
         SectionSize = tolong(RawData.SectionSize),
         HexHeader = tostring(RawData.HexHeader),
         DataMagic = tostring(RawData.DataMagic),
-        SectionData = tostring(RawData.SectionData),
-        PathSpec = tostring(RawData._PathSpec),
-        YaraRule = tostring(RawData.YaraHit[0].Rule),
         YaraStringName = tostring(RawData.YaraHit[0].String.Name),
-        YaraStringData = tostring(RawData.YaraHit[0].String.Data),
         YaraStringOffset = tolong(RawData.YaraHit[0].String.Offset),
+        YaraStringData = tostring(RawData.YaraHit[0].String.Data),
+        ProcessChain = RawData.ProcessChain,
+        SectionDump = RawData.SectionDump,
         YaraHit = RawData.YaraHit,
-        ProcessChain = RawData.ProcessChain
-    | project 
-        Hostname, 
+        SectionData = tostring(RawData.SectionData),
+        PathSpec = tostring(RawData._PathSpec)
+    | extend Timestamp = coalesce(CreateTime, Timestamp)
+    | project
         Timestamp,
-        Name,
+        Hostname,
+        ProcessName,
         Pid,
-        CreateTime,
-        Address,
+        Rule,
+        Rules,
         AddressRange,
+        Address,
         Protection,
         SectionSize,
         HexHeader,
         DataMagic,
+        YaraStringName,
+        YaraStringOffset,
+        YaraStringData,
+        CreateTime,
+        ProcessChain,
+        SectionDump,
+        YaraHit,
         SectionData,
         PathSpec,
-        YaraRule,
-        YaraStringName,
-        YaraStringData,
-        YaraStringOffset,
-        YaraHit,
-        ProcessChain,
         Artifact,
         Organization,
         ClientId,
@@ -75,4 +85,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMalfind policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMalfind()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsDetectionMalfind policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMalfind()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

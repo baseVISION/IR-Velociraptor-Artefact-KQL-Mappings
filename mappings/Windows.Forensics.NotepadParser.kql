@@ -52,8 +52,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsNotepadParserTabState policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotepadParserTabState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsNotepadParserTabState policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotepadParserTabState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.NotepadParser/WindowState
 //NOTE: Tabs = tab GUIDs (match TabState file names), ActiveTab = index; Timestamp = WindowState file Mtime
@@ -110,5 +109,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsNotepadParserWindowState policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotepadParserWindowState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsNotepadParserWindowState policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotepadParserWindowState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

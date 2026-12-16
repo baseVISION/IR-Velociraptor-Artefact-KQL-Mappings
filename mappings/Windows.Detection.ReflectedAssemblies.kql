@@ -9,7 +9,7 @@
     ModuleILPath: string,
     AppDomainName: string,
     ModuleFlags: string,
-    Username: string,
+    User: string,
     CommandLine: string,
     Exe: string,
     ProcessStartTime: datetime,
@@ -35,7 +35,7 @@
         ModuleILPath = tostring(RawData.ModuleILPath),
         AppDomainName = tostring(RawData.AppDomainName),
         ModuleFlags = tostring(RawData.ModuleFlags),
-        Username = tostring(RawData.ProcessDetails.Username),
+        User = tostring(RawData.ProcessDetails.Username),
         CommandLine = tostring(RawData.ProcessDetails.CommandLine),
         Exe = tostring(RawData.ProcessDetails.Exe),
         ProcessStartTime = todatetime(RawData.ProcessDetails.StartTime),
@@ -54,7 +54,7 @@
         ModuleILPath,
         AppDomainName,
         ModuleFlags,
-        Username,
+        User,
         CommandLine,
         Exe,
         ProcessStartTime,
@@ -70,8 +70,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionReflectedAssemblies policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionReflectedAssemblies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionReflectedAssemblies policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionReflectedAssemblies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.ReflectedAssemblies/Module Methods
 //NOTE: JIT/loaded methods of the reflected modules (ETW 143); Timestamp = collection time (no event time in output)
@@ -79,7 +78,7 @@
     Timestamp: datetime,
     Hostname: string,
     ProcessName: string,
-    ProcessID: long,
+    Pid: long,
     FullyQualifiedAssemblyName: string,
     MethodNamespace: string,
     MethodName: string,
@@ -103,7 +102,7 @@
     | where Artifact == "Windows.Detection.ReflectedAssemblies/Module Methods"
     | extend
         ProcessName = tostring(RawData.ProcessName),
-        ProcessID = tolong(RawData.ProcessID),
+        Pid = tolong(RawData.ProcessID),
         FullyQualifiedAssemblyName = tostring(RawData.AssemblyDetails.FullyQualifiedAssemblyName),
         MethodNamespace = tostring(RawData.MethodNamespace),
         MethodName = tostring(RawData.MethodName),
@@ -119,7 +118,7 @@
         Timestamp,
         Hostname,
         ProcessName,
-        ProcessID,
+        Pid,
         FullyQualifiedAssemblyName,
         MethodNamespace,
         MethodName,
@@ -138,5 +137,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionReflectedAssembliesModuleMethods policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionReflectedAssembliesModuleMethods()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionReflectedAssembliesModuleMethods policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionReflectedAssembliesModuleMethods()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

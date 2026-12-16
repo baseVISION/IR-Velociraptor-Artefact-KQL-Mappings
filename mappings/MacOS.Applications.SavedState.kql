@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.Applications.SavedState
-//NOTE: One row per file below the .savedState folder; windows.plist is an array, so WindowTitle/DockMenuName/WindowID are lists; Timestamp = file ModTime
+//NOTE: One row per file below the .savedState folder; windows.plist is an array, so WindowTitle/DockMenuName/WindowId are lists; Timestamp = file ModTime
 .create table MacOSApplicationsSavedState (
     Timestamp: datetime,
     Hostname: string,
@@ -7,7 +7,7 @@
     Name: string,
     WindowTitle: dynamic,
     DockMenuName: dynamic,
-    WindowID: dynamic,
+    WindowId: dynamic,
     ModTime: datetime,
     Btime: datetime,
     OSPath: string,
@@ -28,7 +28,7 @@
         Name = tostring(RawData.Name),
         WindowTitle = RawData.WindowTitle,
         DockMenuName = RawData.DockMenuName,
-        WindowID = RawData.WindowID,
+        WindowId = RawData.WindowID,
         ModTime = todatetime(RawData.ModTime),
         Btime = todatetime(RawData.Btime),
         OSPath = tostring(RawData.OSPath),
@@ -42,7 +42,7 @@
         Name,
         WindowTitle,
         DockMenuName,
-        WindowID,
+        WindowId,
         ModTime,
         Btime,
         OSPath,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsSavedState policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSavedState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsSavedState policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSavedState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

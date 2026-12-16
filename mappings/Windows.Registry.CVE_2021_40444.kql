@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryCVE202140444 policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCVE202140444()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryCVE202140444 policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCVE202140444()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

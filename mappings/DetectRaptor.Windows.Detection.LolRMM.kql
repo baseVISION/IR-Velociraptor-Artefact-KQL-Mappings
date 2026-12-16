@@ -1,21 +1,22 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.LolRMM
+//NOTE: Installed programs (Windows.Sys.Programs) matching the lolrmm.io catalogue; Rule = RMM tool name; Timestamp = InstallDate (registry yyyyMMdd, day precision, InstallDateRaw keeps the string), else collection time
 .create table DetectRaptorWindowsDetectionLolRMM (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    Rule: string,
+    DisplayName: string,
+    DisplayVersion: string,
+    Publisher: string,
+    InstallLocation: string,
+    UninstallString: string,
+    InstallDate: datetime,
+    InstallSource: string,
+    InstallDateRaw: string,
     Description: string,
-    EventDisplayName: string,
-    EventPublisher: string,
-    EventDisplayVersion: string,
-    EventInstallLocation: string,
-    EventInstallDate: string,
-    EventInstallSource: string,
-    EventUninstallString: string,
+    LolRMMURL: string,
+    PathRegex: string,
+    DomainRegex: string,
     Source: string,
-    HitPathRegex: string,
-    HitDomainRegex: string,
-    LolRMMLink: string,
-    HitRegex: dynamic,
     Event: dynamic,
     Artifact: string,
     Organization: string,
@@ -27,39 +28,42 @@
 .create-or-alter function RouteDetectRaptorWindowsDetectionLolRMM() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.LolRMM"
-    | extend 
-        Name = tostring(RawData.Name),
+    | extend
+        InstallDateRaw = tostring(RawData.Event.InstallDate)
+    | extend
+        Rule = tostring(RawData.Name),
+        DisplayName = tostring(RawData.Event.DisplayName),
+        DisplayVersion = tostring(RawData.Event.DisplayVersion),
+        Publisher = tostring(RawData.Event.Publisher),
+        InstallLocation = tostring(RawData.Event.InstallLocation),
+        UninstallString = tostring(RawData.Event.UninstallString),
+        InstallDate = iff(InstallDateRaw matches regex @"^\d{8}$", make_datetime(toint(substring(InstallDateRaw, 0, 4)), toint(substring(InstallDateRaw, 4, 2)), toint(substring(InstallDateRaw, 6, 2))), datetime(null)),
+        InstallSource = tostring(RawData.Event.InstallSource),
+        InstallDateRaw = tostring(RawData.Event.InstallDate),
         Description = tostring(RawData.Description),
+        LolRMMURL = tostring(RawData.LolRMMLink),
+        PathRegex = tostring(RawData.HitRegex.PathRegex),
+        DomainRegex = tostring(RawData.HitRegex.DomainRegex),
         Source = tostring(RawData.Source),
-        LolRMMLink = tostring(RawData.LolRMMLink),
-        HitPathRegex = tostring(RawData.HitRegex.PathRegex),
-        HitDomainRegex = tostring(RawData.HitRegex.DomainRegex),
-        EventDisplayName = tostring(RawData.Event.DisplayName),
-        EventDisplayVersion = tostring(RawData.Event.DisplayVersion),
-        EventPublisher = tostring(RawData.Event.Publisher),
-        EventInstallLocation = tostring(RawData.Event.InstallLocation),
-        EventInstallSource = tostring(RawData.Event.InstallSource),
-        EventInstallDate = tostring(RawData.Event.InstallDate),
-        EventUninstallString = tostring(RawData.Event.UninstallString),
-        HitRegex = RawData.HitRegex,
         Event = RawData.Event
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
+    | extend Timestamp = coalesce(InstallDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        DisplayName,
+        DisplayVersion,
+        Publisher,
+        InstallLocation,
+        UninstallString,
+        InstallDate,
+        InstallSource,
+        InstallDateRaw,
         Description,
-        EventDisplayName,
-        EventPublisher,
-        EventDisplayVersion,
-        EventInstallLocation,
-        EventInstallDate,
-        EventInstallSource,
-        EventUninstallString,
+        LolRMMURL,
+        PathRegex,
+        DomainRegex,
         Source,
-        HitPathRegex,
-        HitDomainRegex,
-        LolRMMLink,
-        HitRegex,
         Event,
         Artifact,
         Organization,
@@ -68,25 +72,27 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionLolRMM policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolRMM()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionLolRMM policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolRMM()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
 //ARTIFACT: DetectRaptor.Windows.Detection.LolRMM/Processes
+//NOTE: Running processes matching the lolrmm.io path regex; Timestamp = collection time (no event time in output: process snapshot). Upstream bug: Event.ProcessName holds the LolRMM tool name, so ProcessName is the basename of Event.Exe
 .create table DetectRaptorWindowsDetectionLolRMMProcesses (
     Timestamp: datetime,
     Hostname: string,
+    Rule: string,
     ProcessName: string,
     Pid: long,
     Exe: string,
     CommandLine: string,
-    Name: string,
-    HitPathRegex: string,
-    HitDomainRegex: string,
-    LolRMMLink: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubjectName: string,
+    OriginalFileName: string,
     Description: string,
+    LolRMMURL: string,
+    PathRegex: string,
     Source: string,
     VersionInformation: dynamic,
     Authenticode: dynamic,
-    HitRegex: dynamic,
-    Event: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -98,37 +104,37 @@
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.LolRMM/Processes"
     | extend
-        ProcessName = tostring(RawData.Event.ProcessName),
+        Rule = tostring(RawData.Name),
+        ProcessName = coalesce(extract(@"([^\\/]+)$", 1, tostring(RawData.Event.Exe)), tostring(RawData.Event.ProcessName)),
         Pid = tolong(RawData.Event.Pid),
         Exe = tostring(RawData.Event.Exe),
         CommandLine = tostring(RawData.Event.CommandLine),
-        Name = tostring(RawData.Name),
-        HitPathRegex = tostring(RawData.HitRegex.PathRegex),
-        HitDomainRegex = tostring(RawData.HitRegex.DomainRegex),
-        LolRMMLink = tostring(RawData.LolRMMLink),
+        AuthenticodeTrusted = tostring(RawData.Event.Authenticode.Trusted),
+        AuthenticodeSubjectName = tostring(RawData.Event.Authenticode.SubjectName),
+        OriginalFileName = tostring(RawData.Event.VersionInformation.OriginalFilename),
         Description = tostring(RawData.Description),
+        LolRMMURL = tostring(RawData.LolRMMLink),
+        PathRegex = tostring(RawData.HitRegex.PathRegex),
         Source = tostring(RawData.Source),
         VersionInformation = RawData.Event.VersionInformation,
-        Authenticode = RawData.Event.Authenticode,
-        HitRegex = RawData.HitRegex,
-        Event = RawData.Event
+        Authenticode = RawData.Event.Authenticode
     | project
         Timestamp,
         Hostname,
+        Rule,
         ProcessName,
         Pid,
         Exe,
         CommandLine,
-        Name,
-        HitPathRegex,
-        HitDomainRegex,
-        LolRMMLink,
+        AuthenticodeTrusted,
+        AuthenticodeSubjectName,
+        OriginalFileName,
         Description,
+        LolRMMURL,
+        PathRegex,
         Source,
         VersionInformation,
         Authenticode,
-        HitRegex,
-        Event,
         Artifact,
         Organization,
         ClientId,
@@ -136,23 +142,22 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionLolRMMProcesses policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolRMMProcesses()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionLolRMMProcesses policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolRMMProcesses()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
 //ARTIFACT: DetectRaptor.Windows.Detection.LolRMM/ResolvedDomains
+//NOTE: DNS cache entries matching the lolrmm.io domain regex; Timestamp = collection time (no event time in output: DNS cache snapshot)
 .create table DetectRaptorWindowsDetectionLolRMMResolvedDomains (
     Timestamp: datetime,
     Hostname: string,
+    Rule: string,
     DNSName: string,
     Record: string,
     RecordType: string,
     TTL: long,
-    Name: string,
-    HitPathRegex: string,
-    HitDomainRegex: string,
-    LolRMMLink: string,
     Description: string,
+    LolRMMURL: string,
+    DomainRegex: string,
     Source: string,
-    HitRegex: dynamic,
-    Event: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -164,33 +169,27 @@
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.LolRMM/ResolvedDomains"
     | extend
+        Rule = tostring(RawData.Name),
         DNSName = tostring(RawData.Event.DNSName),
         Record = tostring(RawData.Event.Record),
         RecordType = tostring(RawData.Event.RecordType),
         TTL = tolong(RawData.Event.TTL),
-        Name = tostring(RawData.Name),
-        HitPathRegex = tostring(RawData.HitRegex.PathRegex),
-        HitDomainRegex = tostring(RawData.HitRegex.DomainRegex),
-        LolRMMLink = tostring(RawData.LolRMMLink),
         Description = tostring(RawData.Description),
-        Source = tostring(RawData.Source),
-        HitRegex = RawData.HitRegex,
-        Event = RawData.Event
+        LolRMMURL = tostring(RawData.LolRMMLink),
+        DomainRegex = tostring(RawData.HitRegex.DomainRegex),
+        Source = tostring(RawData.Source)
     | project
         Timestamp,
         Hostname,
+        Rule,
         DNSName,
         Record,
         RecordType,
         TTL,
-        Name,
-        HitPathRegex,
-        HitDomainRegex,
-        LolRMMLink,
         Description,
+        LolRMMURL,
+        DomainRegex,
         Source,
-        HitRegex,
-        Event,
         Artifact,
         Organization,
         ClientId,
@@ -198,4 +197,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionLolRMMResolvedDomains policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolRMMResolvedDomains()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionLolRMMResolvedDomains policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolRMMResolvedDomains()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

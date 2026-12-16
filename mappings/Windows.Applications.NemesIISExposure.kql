@@ -54,8 +54,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureSummary policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureSummary policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/AppPools
 //NOTE: from applicationHost.config; ManagedCode = pool runs .NET CLR (in scope for NemesIIS); Timestamp = collection time (no event time in output)
@@ -65,7 +64,7 @@
     Pool: string,
     ManagedCode: bool,
     IdentityType: string,
-    UserName: string,
+    User: string,
     ManagedRuntimeVersion: string,
     PipelineMode: string,
     Enable32Bit: string,
@@ -84,7 +83,7 @@
         Pool = tostring(RawData.Pool),
         ManagedCode = tobool(RawData.ManagedCode),
         IdentityType = tostring(RawData.IdentityType),
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         ManagedRuntimeVersion = tostring(RawData.ManagedRuntimeVersion),
         PipelineMode = tostring(RawData.PipelineMode),
         Enable32Bit = tostring(RawData.Enable32Bit),
@@ -95,7 +94,7 @@
         Pool,
         ManagedCode,
         IdentityType,
-        UserName,
+        User,
         ManagedRuntimeVersion,
         PipelineMode,
         Enable32Bit,
@@ -107,8 +106,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureAppPools policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureAppPools()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureAppPools policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureAppPools()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/Sites
 //NOTE: Timestamp = collection time (no event time in output)
@@ -163,8 +161,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureSites policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSites()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureSites policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureSites()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/Framework
 //NOTE: registry rows fill Version/Release, System.Web.dll rows FileVersion/FileBuildTime/NemesIISPatchState; FileBuildTime = DLL Mtime (build, not install): Timestamp = collection time (no event time in output)
@@ -210,8 +207,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureFramework policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureFramework()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureFramework policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureFramework()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/Carrier
 .create table WindowsApplicationsNemesIISExposureCarrier (
@@ -254,8 +250,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureCarrier policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureCarrier()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureCarrier policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureCarrier()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/WebConfig
 //NOTE: application root web.config only (inherited settings not resolved); Timestamp = web.config Mtime
@@ -269,7 +264,7 @@
     LegacyPathHandling: string,
     StaticMachineKey: bool,
     FormsAuth: bool,
-    FormsLoginUrl: string,
+    FormsLoginURL: string,
     RootDenyRule: bool,
     ProtectedLocations: string,
     HttpRuntimeTargetFramework: string,
@@ -296,7 +291,7 @@
         LegacyPathHandling = tostring(RawData.LegacyPathHandling),
         StaticMachineKey = tobool(RawData.StaticMachineKey),
         FormsAuth = tobool(RawData.FormsAuth),
-        FormsLoginUrl = tostring(RawData.FormsLoginUrl),
+        FormsLoginURL = tostring(RawData.FormsLoginUrl),
         RootDenyRule = tobool(RawData.RootDenyRule),
         ProtectedLocations = tostring(RawData.ProtectedLocations),
         HttpRuntimeTargetFramework = tostring(RawData.HttpRuntimeTargetFramework),
@@ -316,7 +311,7 @@
         LegacyPathHandling,
         StaticMachineKey,
         FormsAuth,
-        FormsLoginUrl,
+        FormsLoginURL,
         RootDenyRule,
         ProtectedLocations,
         HttpRuntimeTargetFramework,
@@ -332,8 +327,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureWebConfig policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureWebConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureWebConfig policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureWebConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/Hotfixes
 //NOTE: Win32_QuickFixEngineering; Timestamp = InstalledOn (WMI M/d/yyyy, date only) parsed, else collection time
@@ -376,8 +370,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureHotfixes policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHotfixes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureHotfixes policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHotfixes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/IISPatch
 //NOTE: CVE-2026-105519 OOB patch state; LastBootTime parsed from the WMI CIM datetime (yyyyMMddHHmmss.ffffff+UUU) if it is not ISO; Timestamp = collection time (no event time in output)
@@ -436,8 +429,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureIISPatch policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureIISPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureIISPatch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureIISPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/HttpSysPatch
 //NOTE: IIS2Bleed (CVE-2026-145705) patch state from OS build / UBR; Timestamp = collection time (no event time in output)
@@ -489,8 +481,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureHttpSysPatch policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpSysPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureHttpSysPatch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpSysPatch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/HttpProtocols
 //NOTE: HTTP.sys HTTP/2 / HTTP/3 registry values (empty = not set = OS default on); Timestamp = collection time (no event time in output)
@@ -542,8 +533,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureHttpProtocols policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpProtocols()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureHttpProtocols policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureHttpProtocols()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/ShortNames
 //NOTE: IIS2Bleed web.config leak exposure per web.config; Timestamp = web.config Mtime
@@ -596,8 +586,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureShortNames policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureShortNames()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureShortNames policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureShortNames()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.NemesIISExposure/MachineKeys
 //NOTE: key values are not collected; Timestamp = web.config Mtime
@@ -647,5 +636,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsNemesIISExposureMachineKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureMachineKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsNemesIISExposureMachineKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsNemesIISExposureMachineKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -5,7 +5,7 @@
     Hostname: string,
     Created0x10: datetime,
     FileName: string,
-    FullPath: string,
+    OSPath: string,
     FileSize: long,
     Created0x30: datetime,
     LastModified0x10: datetime,
@@ -33,7 +33,7 @@
     | extend
         Created0x10 = todatetime(RawData.Created0x10),
         FileName = tostring(RawData.FileName),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         FileSize = tolong(RawData.FileSize),
         Created0x30 = todatetime(RawData.Created0x30),
         LastModified0x10 = todatetime(RawData.LastModified0x10),
@@ -54,7 +54,7 @@
         Hostname,
         Created0x10,
         FileName,
-        FullPath,
+        OSPath,
         FileSize,
         Created0x30,
         LastModified0x10,
@@ -76,5 +76,4 @@
         IngestionTime
 }
 
-.alter table WindowsNTFSMFTHiveNightmare policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSMFTHiveNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsNTFSMFTHiveNightmare policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSMFTHiveNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

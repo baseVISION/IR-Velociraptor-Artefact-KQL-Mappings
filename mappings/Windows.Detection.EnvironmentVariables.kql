@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionEnvironmentVariables policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionEnvironmentVariables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionEnvironmentVariables policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionEnvironmentVariables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

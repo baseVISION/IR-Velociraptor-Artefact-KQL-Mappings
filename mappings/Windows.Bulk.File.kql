@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table WindowsBulkFile policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBulkFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsBulkFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBulkFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

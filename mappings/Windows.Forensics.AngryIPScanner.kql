@@ -9,7 +9,7 @@
     PortScanConfiguration: string,
     LastVersionCheck: string,
     Language: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -27,7 +27,7 @@
         PortScanConfiguration = tostring(RawData.PortScanConfiguration),
         LastVersionCheck = tostring(RawData.LastVersionCheck),
         Language = tostring(RawData.language),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | extend Timestamp = coalesce(ModificationTime, Timestamp)
     | project
         Timestamp,
@@ -38,7 +38,7 @@
         PortScanConfiguration,
         LastVersionCheck,
         Language,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsAngryIPScanner policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAngryIPScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsAngryIPScanner policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAngryIPScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -17,7 +17,7 @@
     Tags: dynamic,
     Meta: dynamic,
     HitContext: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -44,7 +44,7 @@
         Tags = RawData.Tags,
         Meta = RawData.Meta,
         HitContext = RawData.HitContext,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
@@ -64,7 +64,7 @@
         Tags,
         Meta,
         HitContext,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -73,22 +73,21 @@
         IngestionTime
 }
 
-.alter table GenericDetectionWebShellsYaraHits policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsYaraHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionWebShellsYaraHits policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsYaraHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Detection.WebShells/WindowsProcessCreation
-//NOTE: Sysmon 1 / Security 4688 where a web server process spawned a shell/LOLBin; Image/ParentImage/User/ProcessId merge both event types (4688 ProcessId is hex); Hashes only Sysmon; Timestamp = TimeCreated
+//NOTE: Sysmon 1 / Security 4688 where a web server process spawned a shell/LOLBin; Exe/ParentImage/User/Pid merge both event types (4688: NewProcessId, hex, converted by tolong(); its EventData.ProcessId is the creator = parent); Hashes only Sysmon; Timestamp = TimeCreated
 .create table GenericDetectionWebShellsWindowsProcessCreation (
     Timestamp: datetime,
     Hostname: string,
     TimeCreated: datetime,
     EventID: int,
     Channel: string,
-    Image: string,
+    Exe: string,
     CommandLine: string,
     ParentImage: string,
     User: string,
-    ProcessId: string,
+    Pid: long,
     Hashes: string,
     Computer: string,
     EventRecordID: long,
@@ -110,11 +109,11 @@
         TimeCreated = todatetime(RawData.TimeCreated),
         EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
-        Image = coalesce(tostring(RawData.EventData.Image), tostring(RawData.EventData.NewProcessName)),
+        Exe = coalesce(tostring(RawData.EventData.Image), tostring(RawData.EventData.NewProcessName)),
         CommandLine = tostring(RawData.EventData.CommandLine),
         ParentImage = coalesce(tostring(RawData.EventData.ParentImage), tostring(RawData.EventData.ParentProcessName)),
         User = coalesce(tostring(RawData.EventData.User), strcat(tostring(RawData.EventData.SubjectDomainName), '\\', tostring(RawData.EventData.SubjectUserName))),
-        ProcessId = coalesce(tostring(RawData.EventData.ProcessId), tostring(RawData.EventData.NewProcessId)),
+        Pid = tolong(coalesce(tostring(RawData.EventData.NewProcessId), tostring(RawData.EventData.ProcessId))),
         Hashes = tostring(RawData.EventData.Hashes),
         Computer = tostring(RawData.System.Computer),
         EventRecordID = tolong(RawData.EventRecordID),
@@ -129,11 +128,11 @@
         TimeCreated,
         EventID,
         Channel,
-        Image,
+        Exe,
         CommandLine,
         ParentImage,
         User,
-        ProcessId,
+        Pid,
         Hashes,
         Computer,
         EventRecordID,
@@ -148,11 +147,10 @@
         IngestionTime
 }
 
-.alter table GenericDetectionWebShellsWindowsProcessCreation policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsWindowsProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionWebShellsWindowsProcessCreation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsWindowsProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Detection.WebShells/FileSystemChanges
-//NOTE: script files in the web root modified/created in the DateAfter/DateBefore window; Timestamp = Mtime
+//NOTE: script files in the web root modified/created in the DateAfter/DateBefore window; Mode = numeric file mode as emitted (decimal, e.g. 420 = 0644); Timestamp = Mtime
 .create table GenericDetectionWebShellsFileSystemChanges (
     Timestamp: datetime,
     Hostname: string,
@@ -163,7 +161,7 @@
     Btime: datetime,
     Ctime: datetime,
     Atime: datetime,
-    Mode: long,
+    Mode: string,
     IsLink: bool,
     Data: dynamic,
     Artifact: string,
@@ -184,7 +182,7 @@
         Btime = todatetime(RawData.Btime),
         Ctime = todatetime(RawData.Ctime),
         Atime = todatetime(RawData.Atime),
-        Mode = tolong(RawData.Mode),
+        Mode = tostring(RawData.Mode),
         IsLink = tobool(RawData.IsLink),
         Data = RawData.Data
     | extend Timestamp = coalesce(Mtime, Timestamp)
@@ -208,5 +206,4 @@
         IngestionTime
 }
 
-.alter table GenericDetectionWebShellsFileSystemChanges policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsFileSystemChanges()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionWebShellsFileSystemChanges policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionWebShellsFileSystemChanges()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

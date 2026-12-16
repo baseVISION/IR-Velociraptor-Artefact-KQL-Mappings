@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Carving.SystemBC
-//NOTE: SystemBC config carver; process scan (Pid/ProcessName/CommandLine) or file/bytes scan (OSPath/Size/Hash); Timestamp = collection time (no event time in output)
+//NOTE: SystemBC config carver; process scan (Pid/ProcessName/CommandLine) or file/bytes scan (OSPath/Size/Hash); Timestamp = collection time (no event time in output); _RawConfig (1000 raw bytes) stays in RawData only
 .create table WindowsCarvingSystemBC (
     Timestamp: datetime,
     Hostname: string,
@@ -14,10 +14,9 @@
     CommandLine: string,
     OSPath: string,
     Size: long,
-    HashSHA256: string,
+    SHA256: string,
     HitOffset: long,
     SystemBC: dynamic,
-    RawConfig: string,
     Hash: dynamic,
     Artifact: string,
     Organization: string,
@@ -41,10 +40,9 @@
         CommandLine = tostring(RawData.CommandLine),
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
-        HashSHA256 = tostring(RawData.Hash.SHA256),
+        SHA256 = tostring(RawData.Hash.SHA256),
         HitOffset = tolong(RawData.HitOffset),
         SystemBC = RawData.SystemBC,
-        RawConfig = tostring(RawData._RawConfig),
         Hash = RawData.Hash
     | project
         Timestamp,
@@ -60,10 +58,9 @@
         CommandLine,
         OSPath,
         Size,
-        HashSHA256,
+        SHA256,
         HitOffset,
         SystemBC,
-        RawConfig,
         Hash,
         Artifact,
         Organization,

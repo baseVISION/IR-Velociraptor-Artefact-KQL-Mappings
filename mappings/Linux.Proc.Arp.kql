@@ -1,14 +1,14 @@
 //ARTIFACT: Linux.Proc.Arp
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output); /proc/net/arp = IPv4 neighbours only; State from Flags (0x0 incomplete, ATF_PERM 0x4 = permanent/static entry - spoofing/MITM indicator, else complete); MAC lower case; columns aligned with WindowsNetworkArpCache
 .create table LinuxProcArp (
     Timestamp: datetime,
     Hostname: string,
-    Device: string,
-    IPAddress: string,
-    HWType: string,
+    RemoteAddress: string,
+    RemoteMacAddress: string,
+    State: string,
+    InterfaceAlias: string,
     Flags: string,
-    HWAddress: string,
-    Mask: string,
+    HWType: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -20,21 +20,21 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Proc.Arp"
     | extend 
-        Device = tostring(RawData.Device),
-        IPAddress = tostring(RawData.IP_address),
-        HWType = tostring(RawData.HW_type),
+        RemoteAddress = tostring(RawData.IP_address),
+        RemoteMacAddress = tolower(tostring(RawData.HW_address)),
+        InterfaceAlias = tostring(RawData.Device),
         Flags = tostring(RawData.Flags),
-        HWAddress = tostring(RawData.HW_address),
-        Mask = tostring(RawData.Mask)
+        HWType = tostring(RawData.HW_type)
+    | extend State = case(tolong(Flags) == 0, "incomplete", binary_and(tolong(Flags), 4) != 0, "permanent", "complete")
     | project
         Timestamp,
         Hostname,
-        Device,
-        IPAddress,
-        HWType,
+        RemoteAddress,
+        RemoteMacAddress,
+        State,
+        InterfaceAlias,
         Flags,
-        HWAddress,
-        Mask,
+        HWType,
         Artifact,
         Organization,
         ClientId,
@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table LinuxProcArp policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxProcArp()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxProcArp policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxProcArp()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

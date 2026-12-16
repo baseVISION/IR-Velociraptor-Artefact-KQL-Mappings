@@ -3,10 +3,10 @@
 .create table WindowsEventLogsSysmonProcessEnriched (
     Timestamp: datetime,
     Hostname: string,
-    Image: string,
+    Exe: string,
     CommandLine: string,
     User: string,
-    ParentImage: string,
+    ParentExe: string,
     ParentCommandLine: string,
     CallChain: string,
     Hashes: string,
@@ -17,9 +17,9 @@
     Company: string,
     CurrentDirectory: string,
     IntegrityLevel: string,
-    ProcessId: long,
+    Pid: long,
     ProcessGuid: string,
-    ParentProcessId: long,
+    Ppid: long,
     LogonId: string,
     Computer: string,
     EventRecordID: long,
@@ -38,10 +38,10 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.SysmonProcessEnriched.yaml"
     | extend 
-        Image = tostring(RawData.EventData.Image),
+        Exe = tostring(RawData.EventData.Image),
         CommandLine = tostring(RawData.EventData.CommandLine),
         User = tostring(RawData.EventData.User),
-        ParentImage = tostring(RawData.EventData.ParentImage),
+        ParentExe = tostring(RawData.EventData.ParentImage),
         ParentCommandLine = tostring(RawData.EventData.ParentCommandLine),
         CallChain = tostring(RawData.CallChain),
         Hashes = tostring(RawData.EventData.Hashes),
@@ -52,9 +52,9 @@
         Company = tostring(RawData.EventData.Company),
         CurrentDirectory = tostring(RawData.EventData.CurrentDirectory),
         IntegrityLevel = tostring(RawData.EventData.IntegrityLevel),
-        ProcessId = tolong(RawData.EventData.ProcessId),
+        Pid = tolong(RawData.EventData.ProcessId),
         ProcessGuid = tostring(RawData.EventData.ProcessGuid),
-        ParentProcessId = tolong(RawData.EventData.ParentProcessId),
+        Ppid = tolong(RawData.EventData.ParentProcessId),
         LogonId = tostring(RawData.EventData.LogonId),
         Computer = tostring(RawData.System.Computer),
         EventRecordID = tolong(RawData.System.EventRecordID),
@@ -66,10 +66,10 @@
     | project
         Timestamp,
         Hostname,
-        Image,
+        Exe,
         CommandLine,
         User,
-        ParentImage,
+        ParentExe,
         ParentCommandLine,
         CallChain,
         Hashes,
@@ -80,9 +80,9 @@
         Company,
         CurrentDirectory,
         IntegrityLevel,
-        ProcessId,
+        Pid,
         ProcessGuid,
-        ParentProcessId,
+        Ppid,
         LogonId,
         Computer,
         EventRecordID,
@@ -97,5 +97,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsSysmonProcessEnriched policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsSysmonProcessEnriched()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsSysmonProcessEnriched policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsSysmonProcessEnriched()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

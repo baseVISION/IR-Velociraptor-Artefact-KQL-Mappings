@@ -1,9 +1,11 @@
 //ARTIFACT: Linux.Sys.LogHunter
+//NOTE: log line matching SearchRegex (default ' POST '), same row shape as Linux.Sys.LogGrep; LogTime parsed from the line (ISO/IIS prefix = UTC, classic syslog = host local time with the IngestionTime year, Apache/nginx [dd/Mon/yyyy:HH:MM:SS +zone] -> UTC); Timestamp = LogTime, collection time if the line has no recognised time
 .create table LinuxSysLogHunter (
     Timestamp: datetime,
     Hostname: string,
-    OSPath: string,
+    LogTime: datetime,
     Line: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -14,14 +16,28 @@
 .create-or-alter function RouteLinuxSysLogHunter() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.LogHunter"
-    | extend 
-        OSPath = tostring(RawData.OSPath),
-        Line = tostring(RawData.Line)
+    | extend
+        Line = tostring(RawData.Line),
+        OSPath = tostring(RawData.OSPath)
+    | extend
+        Iso_ = extract(@"^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)", 1, Line),
+        Sys_ = extract_all(@"^(\w{3})\s+(\d{1,2})\s+(\d\d:\d\d:\d\d)", Line),
+        Clf_ = extract_all(@"\[(\d{1,2})/(\w{3})/(\d{4}):(\d\d:\d\d:\d\d) ([+-])(\d\d)(\d\d)\]", Line)
+    | extend
+        SysMon_ = indexof("JanFebMarAprMayJunJulAugSepOctNovDec", tostring(Sys_[0][0])),
+        ClfMon_ = indexof("JanFebMarAprMayJunJulAugSepOctNovDec", tostring(Clf_[0][1]))
+    | extend
+        IsoTime_ = todatetime(Iso_),
+        SysTime_ = iff(SysMon_ >= 0 and SysMon_ % 3 == 0, make_datetime(getyear(IngestionTime), SysMon_ / 3 + 1, toint(Sys_[0][1])) + totimespan(tostring(Sys_[0][2])), datetime(null)),
+        ClfTime_ = iff(ClfMon_ >= 0 and ClfMon_ % 3 == 0, make_datetime(toint(Clf_[0][2]), ClfMon_ / 3 + 1, toint(Clf_[0][0])) + totimespan(tostring(Clf_[0][3])) - iff(tostring(Clf_[0][4]) == "-", -1, 1) * (toint(Clf_[0][5]) * 1h + toint(Clf_[0][6]) * 1m), datetime(null))
+    | extend LogTime = coalesce(IsoTime_, iff(SysTime_ > IngestionTime + 1d, datetime_add("year", -1, SysTime_), SysTime_), ClfTime_)
+    | extend Timestamp = coalesce(LogTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        OSPath,
+        LogTime,
         Line,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -29,5 +45,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysLogHunter policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLogHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysLogHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLogHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

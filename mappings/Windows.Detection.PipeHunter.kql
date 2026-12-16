@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     NamedPipe: string,
-    ProcessId: long,
+    Pid: long,
     ProcessName: string,
     IdentityReference: dynamic,
     AccessControlType: dynamic,
@@ -22,12 +22,13 @@
 .create-or-alter function RouteWindowsDetectionPipeHunter() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.PipeHunter"
+    | extend j_ = parse_json(tostring(RawData.Stdout))
     | extend
-        NamedPipe = tostring(parse_json(tostring(RawData.Stdout)).NamedPipe),
-        ProcessId = tolong(parse_json(tostring(RawData.Stdout)).ProcessId),
-        ProcessName = tostring(parse_json(tostring(RawData.Stdout)).ProcessName),
-        IdentityReference = parse_json(tostring(RawData.Stdout)).IdentityReference,
-        AccessControlType = parse_json(tostring(RawData.Stdout)).AccessControlType,
+        NamedPipe = tostring(j_.NamedPipe),
+        Pid = tolong(j_.ProcessId),
+        ProcessName = tostring(j_.ProcessName),
+        IdentityReference = j_.IdentityReference,
+        AccessControlType = j_.AccessControlType,
         Stdout = tostring(RawData.Stdout),
         Stderr = tostring(RawData.Stderr),
         ReturnCode = tolong(RawData.ReturnCode),
@@ -36,7 +37,7 @@
         Timestamp,
         Hostname,
         NamedPipe,
-        ProcessId,
+        Pid,
         ProcessName,
         IdentityReference,
         AccessControlType,
@@ -51,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionPipeHunter policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPipeHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionPipeHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPipeHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

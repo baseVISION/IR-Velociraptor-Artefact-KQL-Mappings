@@ -48,5 +48,4 @@
         IngestionTime
 }
 
-.alter table MacOSNetworkApplicationLayerFirewall policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkApplicationLayerFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSNetworkApplicationLayerFirewall policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkApplicationLayerFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,5 +1,5 @@
 //ARTIFACT: Exchange.Linux.Kunai
-//NOTE: Timestamp = Kunai event time (info.utc_time); the log's own host name is KunaiHostname; Exe is a dict (path + hashes) for execve events
+//NOTE: Timestamp = Kunai event time (info.utc_time); the log's own host name is KunaiHostname; Exe = image path (string), ExeInfo = Kunai exe dict (path + hashes); TaskInfo/ParentTaskInfo = Kunai task objects
 .create table ExchangeLinuxKunai (
     Timestamp: datetime,
     Hostname: string,
@@ -7,21 +7,21 @@
     EventName: string,
     EventID: int,
     CommandLine: string,
-    ExePath: string,
-    ExeSha256: string,
+    Exe: string,
+    SHA256: string,
     Path: string,
-    TaskName: string,
-    TaskPid: long,
-    TaskUser: string,
-    ParentTaskName: string,
-    ParentTaskPid: long,
+    ProcessName: string,
+    Pid: long,
+    User: string,
+    ParentProcessName: string,
+    Ppid: long,
     KunaiHostname: string,
     Container: dynamic,
     EventUUID: string,
     EventBatch: long,
-    Exe: dynamic,
-    Task: dynamic,
-    ParentTask: dynamic,
+    ExeInfo: dynamic,
+    TaskInfo: dynamic,
+    ParentTaskInfo: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -33,25 +33,27 @@
     RawVelociraptorEvents
     | where Artifact == "Exchange.Linux.Kunai"
     | extend
-        EventTime = todatetime(RawData["Timestamp"]),
+        EventTime_ = todatetime(RawData["Timestamp"])
+    | extend
+        EventTime = iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_),
         EventName = tostring(RawData.EventName),
         EventID = toint(RawData.EventID),
         CommandLine = tostring(RawData.CommandLine),
-        ExePath = coalesce(tostring(RawData.Exe.path), tostring(RawData.Exe)),
-        ExeSha256 = tostring(RawData.Exe.sha256),
+        Exe = iff(gettype(RawData.Exe) == "dictionary", tostring(RawData.Exe.path), tostring(RawData.Exe)),
+        SHA256 = tostring(RawData.Exe.sha256),
         Path = tostring(RawData.Path),
-        TaskName = tostring(RawData.Task.name),
-        TaskPid = tolong(RawData.Task.pid),
-        TaskUser = tostring(RawData.Task.user),
-        ParentTaskName = tostring(RawData.ParentTask.name),
-        ParentTaskPid = tolong(RawData.ParentTask.pid),
+        ProcessName = tostring(RawData.Task.name),
+        Pid = tolong(RawData.Task.pid),
+        User = tostring(RawData.Task.user),
+        ParentProcessName = tostring(RawData.ParentTask.name),
+        Ppid = tolong(RawData.ParentTask.pid),
         KunaiHostname = tostring(RawData.Hostname),
         Container = RawData._Container,
         EventUUID = tostring(RawData.EventUUID),
         EventBatch = tolong(RawData._EventBatch),
-        Exe = RawData.Exe,
-        Task = RawData.Task,
-        ParentTask = RawData.ParentTask
+        ExeInfo = RawData.Exe,
+        TaskInfo = RawData.Task,
+        ParentTaskInfo = RawData.ParentTask
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
@@ -60,21 +62,21 @@
         EventName,
         EventID,
         CommandLine,
-        ExePath,
-        ExeSha256,
+        Exe,
+        SHA256,
         Path,
-        TaskName,
-        TaskPid,
-        TaskUser,
-        ParentTaskName,
-        ParentTaskPid,
+        ProcessName,
+        Pid,
+        User,
+        ParentProcessName,
+        Ppid,
         KunaiHostname,
         Container,
         EventUUID,
         EventBatch,
-        Exe,
-        Task,
-        ParentTask,
+        ExeInfo,
+        TaskInfo,
+        ParentTaskInfo,
         Artifact,
         Organization,
         ClientId,
@@ -82,5 +84,4 @@
         IngestionTime
 }
 
-.alter table ExchangeLinuxKunai policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteExchangeLinuxKunai()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table ExchangeLinuxKunai policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteExchangeLinuxKunai()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

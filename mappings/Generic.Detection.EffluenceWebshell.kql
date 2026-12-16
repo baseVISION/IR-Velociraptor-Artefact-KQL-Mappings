@@ -1,5 +1,5 @@
 //ARTIFACT: Generic.Detection.EffluenceWebshell
-//NOTE: process memory YARA hit (Linux/Windows.Detection.Yara.Process) for the Effluence Confluence webshell; ExePath only on Windows; Timestamp = collection time (no event time in output)
+//NOTE: process memory YARA hit (Linux/Windows.Detection.Yara.Process) for the Effluence Confluence webshell; Exe normally empty: the upstream OS switch compares system[0].OS with the LET query `windows` instead of the string "windows", so the Linux.Detection.Yara.Process branch (no ExePath, Tag instead of Tags) runs on every OS; Timestamp = collection time (no event time in output)
 .create table GenericDetectionEffluenceWebshell (
     Timestamp: datetime,
     Hostname: string,
@@ -7,7 +7,7 @@
     ProcessName: string,
     Pid: long,
     CommandLine: string,
-    ExePath: string,
+    Exe: string,
     YaraString: string,
     HitOffset: long,
     MetaDescription: string,
@@ -29,7 +29,7 @@
         ProcessName = tostring(RawData.ProcessName),
         Pid = tolong(RawData.Pid),
         CommandLine = tostring(RawData.CommandLine),
-        ExePath = tostring(RawData.ExePath),
+        Exe = tostring(RawData.ExePath),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
         MetaDescription = tostring(RawData.Meta.description),
@@ -43,7 +43,7 @@
         ProcessName,
         Pid,
         CommandLine,
-        ExePath,
+        Exe,
         YaraString,
         HitOffset,
         MetaDescription,
@@ -57,5 +57,4 @@
         IngestionTime
 }
 
-.alter table GenericDetectionEffluenceWebshell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionEffluenceWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionEffluenceWebshell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionEffluenceWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

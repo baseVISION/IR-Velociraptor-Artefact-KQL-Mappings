@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     OSPath: string,
     FileName: string,
     YaraString: string,
@@ -13,7 +14,7 @@
     Tags: dynamic,
     Meta: dynamic,
     HitContext: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -27,6 +28,7 @@
     | where Artifact == "Windows.Detection.Yara.NTFS"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         OSPath = tostring(RawData.OSPath),
         FileName = tostring(RawData.FileName),
         YaraString = tostring(RawData.YaraString),
@@ -36,13 +38,14 @@
         Tags = RawData.Tags,
         Meta = RawData.Meta,
         HitContext = RawData.HitContext,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(ModTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         OSPath,
         FileName,
         YaraString,
@@ -52,7 +55,7 @@
         Tags,
         Meta,
         HitContext,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -61,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionYaraNTFS policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraNTFS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionYaraNTFS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraNTFS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

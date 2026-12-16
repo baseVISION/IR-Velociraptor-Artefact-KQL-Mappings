@@ -1,13 +1,13 @@
 //ARTIFACT: Windows.Events.Trackaccount
-//NOTE: Security 4624 for users matching UserRegex/LogonType; Timestamp = EventTime
+//NOTE: Security 4624 for users matching UserRegex/LogonType; Timestamp = EventTime; SourceIP/SourcePort = EventData IpAddress/IpPort ("-" / 0 for local logons)
 .create table WindowsEventsTrackaccount (
     Timestamp: datetime,
     Hostname: string,
     TargetUserName: string,
     TargetDomainName: string,
     LogonType: int,
-    IpAddress: string,
-    IpPort: string,
+    SourceIP: string,
+    SourcePort: int,
     TargetWorkstationName: string,
     AuthenticationPackageName: string,
     LogonProcessName: string,
@@ -35,8 +35,8 @@
         TargetUserName = tostring(RawData.TargetUserName),
         TargetDomainName = tostring(RawData.EventData.TargetDomainName),
         LogonType = toint(RawData.LogonType),
-        IpAddress = tostring(RawData.IpAddress),
-        IpPort = tostring(RawData.EventData.IpPort),
+        SourceIP = tostring(RawData.IpAddress),
+        SourcePort = toint(RawData.EventData.IpPort),
         TargetWorkstationName = tostring(RawData.TargetWorkstationName),
         AuthenticationPackageName = tostring(RawData.EventData.AuthenticationPackageName),
         LogonProcessName = tostring(RawData.EventData.LogonProcessName),
@@ -57,8 +57,8 @@
         TargetUserName,
         TargetDomainName,
         LogonType,
-        IpAddress,
-        IpPort,
+        SourceIP,
+        SourcePort,
         TargetWorkstationName,
         AuthenticationPackageName,
         LogonProcessName,
@@ -79,5 +79,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsTrackaccount policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsTrackaccount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsTrackaccount policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsTrackaccount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

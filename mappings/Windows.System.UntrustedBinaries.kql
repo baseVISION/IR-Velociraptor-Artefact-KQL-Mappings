@@ -3,7 +3,7 @@
 .create table WindowsSystemUntrustedBinaries (
     Timestamp: datetime,
     Hostname: string,
-    Filename: string,
+    FileName: string,
     Trusted: string,
     Subject: string,
     Issuer: string,
@@ -18,14 +18,14 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.UntrustedBinaries"
     | extend 
-        Filename = tostring(RawData.Filename),
+        FileName = tostring(RawData.Filename),
         Trusted = tostring(RawData.Trusted),
         Subject = tostring(RawData.Subject),
         Issuer = tostring(RawData.Issuer)
     | project
         Timestamp,
         Hostname,
-        Filename,
+        FileName,
         Trusted,
         Subject,
         Issuer,
@@ -36,5 +36,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemUntrustedBinaries policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemUntrustedBinaries()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemUntrustedBinaries policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemUntrustedBinaries()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

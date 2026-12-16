@@ -1,1 +1,1 @@
-{"_artifact": "Linux.Detection.AnomalousFiles", "row": {"Host": null, "OSPath": "/tmp/.ICE-unix", "IsHidden": true, "Size": 40, "IsLarge": false, "Mode": "dtrwxrwxrwx", "HasSUID": false}, "_collection_time": true}
+{"_artifact": "Linux.Detection.AnomalousFiles", "_source": "synthetic from artifact definition 2026-12-15", "row": {"Host": null, "OSPath": "/tmp/.ICE-unix", "IsHidden": true, "Size": 40, "IsLarge": false, "Mode": "dtrwxrwxrwx", "HasSUID": false}, "_collection_time": true}

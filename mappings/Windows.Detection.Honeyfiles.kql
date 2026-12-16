@@ -1,18 +1,18 @@
 //ARTIFACT: Windows.Detection.Honeyfiles
-//NOTE: Honeyfile opened (Kernel-File ETW create); Timestamp = file access time, Hash = SHA256 of the accessing image
+//NOTE: Honeyfile opened (Kernel-File ETW create); Timestamp = file access time, SHA256 = hash of the accessing image (Exe)
 .create table WindowsDetectionHoneyfiles (
     Timestamp: datetime,
     Hostname: string,
     TargetPath: string,
-    Image: string,
-    Commandline: string,
+    Exe: string,
+    CommandLine: string,
     User: string,
     Pid: long,
     Tid: long,
     CallChain: string,
-    ThreadFilename: string,
+    ThreadFileName: string,
     ThreadRegionSize: long,
-    Hash: string,
+    SHA256: string,
     AuthenticodeTrusted: string,
     AuthenticodeSubject: string,
     ComputerName: string,
@@ -30,15 +30,15 @@
     | where Artifact == "Windows.Detection.Honeyfiles"
     | extend 
         TargetPath = tostring(RawData.TargetPath),
-        Image = tostring(RawData.Image),
-        Commandline = tostring(RawData.Commandline),
+        Exe = tostring(RawData.Image),
+        CommandLine = tostring(RawData.Commandline),
         User = tostring(RawData.User),
         Pid = tolong(RawData.Pid),
         Tid = tolong(RawData.Tid),
         CallChain = tostring(RawData.CallChain),
-        ThreadFilename = tostring(RawData.ThreadFilename),
+        ThreadFileName = tostring(RawData.ThreadFilename),
         ThreadRegionSize = tolong(RawData.ThreadRegionSize),
-        Hash = tostring(RawData.Hash),
+        SHA256 = tostring(RawData.Hash),
         AuthenticodeTrusted = tostring(RawData.Authenticode.Trusted),
         AuthenticodeSubject = tostring(RawData.Authenticode.SubjectName),
         ComputerName = tostring(RawData.ComputerName),
@@ -49,15 +49,15 @@
         Timestamp,
         Hostname,
         TargetPath,
-        Image,
-        Commandline,
+        Exe,
+        CommandLine,
         User,
         Pid,
         Tid,
         CallChain,
-        ThreadFilename,
+        ThreadFileName,
         ThreadRegionSize,
-        Hash,
+        SHA256,
         AuthenticodeTrusted,
         AuthenticodeSubject,
         ComputerName,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionHoneyfiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHoneyfiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionHoneyfiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHoneyfiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -39,5 +39,4 @@
         IngestionTime
 }
 
-.alter table WindowsVhdxVirtualClientRunner policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRunner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsVhdxVirtualClientRunner policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRunner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

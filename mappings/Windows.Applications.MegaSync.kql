@@ -30,8 +30,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsMegaSync policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMegaSync()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsMegaSync policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMegaSync()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.MegaSync/LogFiles
 //NOTE: Log files that had matching lines; Timestamp = Mtime; Upload only with UploadLogs
@@ -81,5 +80,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsMegaSyncLogFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMegaSyncLogFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsMegaSyncLogFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMegaSyncLogFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

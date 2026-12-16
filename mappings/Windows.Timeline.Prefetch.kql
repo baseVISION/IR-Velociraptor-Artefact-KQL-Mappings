@@ -1,20 +1,20 @@
 //ARTIFACT: Windows.Timeline.Prefetch
+//NOTE: One row per prefetch last-run time (EventType LastRun) plus one row per .pf creation time (EventType PrefetchCreated = .pf Btime ~ first run, not an extra execution); Timestamp = event_time, else .pf CreationTime (damaged .pf without run times), else collection time
+//NOTE: ExecutablePath is the \VOLUME{..} device path; PrefetchHash is '0X' + upper-case hex; OSPath = the .pf file
 .create table WindowsTimelinePrefetch (
     Timestamp: datetime,
     Hostname: string,
-    FileName: string,
-    Message: string,
+    ProcessName: string,
+    EventType: string,
     ExecutablePath: string,
-    PrefetchFile: string,
-    PrefetchCount: int,
+    RunCount: int,
     PrefetchHash: string,
-    PrefetchVersion: string,
+    OSPath: string,
+    CreationTime: datetime,
+    ModificationTime: datetime,
+    Version: string,
     PrefetchSize: long,
-    PrefetchCtime: datetime,
-    PrefetchMtime: datetime,
-    EventTime: datetime,
-    Source: string,
-    Parser: string,
+    Message: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -26,36 +26,36 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Timeline.Prefetch"
     | extend
-        EventTime = todatetime(RawData.event_time),
-        FileName = tostring(RawData.file_name),
-        Message = tostring(RawData.message),
+        EventTime_ = todatetime(RawData.event_time),
+        CreationTime_ = todatetime(RawData.prefetch_ctime),
+        ModificationTime_ = todatetime(RawData.prefetch_mtime)
+    | extend
+        ProcessName = tostring(RawData.file_name),
+        EventType = iff(tostring(RawData.message) startswith "Evidence of Execution (Btime)", "PrefetchCreated", "LastRun"),
         ExecutablePath = tostring(RawData.ExecutablePath),
-        Source = tostring(RawData.source),
-        Parser = tostring(RawData.parser),
-        PrefetchFile = tostring(RawData.prefetch_file),
+        RunCount = toint(RawData.prefetch_count),
         PrefetchHash = tostring(RawData.prefetch_hash),
-        PrefetchVersion = tostring(RawData.prefetch_version),
+        OSPath = tostring(RawData.source),
+        CreationTime = iff(CreationTime_ < datetime(1971-01-01), datetime(null), CreationTime_),
+        ModificationTime = iff(ModificationTime_ < datetime(1971-01-01), datetime(null), ModificationTime_),
+        Version = tostring(RawData.prefetch_version),
         PrefetchSize = tolong(RawData.prefetch_size),
-        PrefetchCount = toint(RawData.prefetch_count),
-        PrefetchCtime = todatetime(RawData.prefetch_ctime),
-        PrefetchMtime = todatetime(RawData.prefetch_mtime)
-    | extend Timestamp = EventTime
+        Message = tostring(RawData.message)
+    | extend Timestamp = coalesce(iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_), CreationTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        FileName,
-        Message,
+        ProcessName,
+        EventType,
         ExecutablePath,
-        PrefetchFile,
-        PrefetchCount,
+        RunCount,
         PrefetchHash,
-        PrefetchVersion,
+        OSPath,
+        CreationTime,
+        ModificationTime,
+        Version,
         PrefetchSize,
-        PrefetchCtime,
-        PrefetchMtime,
-        EventTime,
-        Source,
-        Parser,
+        Message,
         Artifact,
         Organization,
         ClientId,
@@ -63,4 +63,4 @@
         IngestionTime
 }
 
-.alter table WindowsTimelinePrefetch policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsTimelinePrefetch()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsTimelinePrefetch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTimelinePrefetch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

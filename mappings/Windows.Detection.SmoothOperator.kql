@@ -67,8 +67,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionSmoothOperator policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperator()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionSmoothOperator policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperator()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.SmoothOperator/VAD - 3CX process
 //NOTE: Windows.System.VAD yara hits in 3cxdesktopapp.exe memory; Timestamp = ProcessCreateTime
@@ -77,7 +76,7 @@
     Hostname: string,
     Name: string,
     Pid: long,
-    YaraRule: string,
+    Rule: string,
     MappingName: string,
     AddressRange: string,
     Protection: string,
@@ -103,7 +102,7 @@
     | extend
         Name = tostring(RawData.Name),
         Pid = tolong(RawData.Pid),
-        YaraRule = tostring(RawData.YaraHit.Rule),
+        Rule = tostring(RawData.YaraHit.Rule),
         MappingName = tostring(RawData.MappingName),
         AddressRange = tostring(RawData.AddressRange),
         Protection = tostring(RawData.Protection),
@@ -122,7 +121,7 @@
         Hostname,
         Name,
         Pid,
-        YaraRule,
+        Rule,
         MappingName,
         AddressRange,
         Protection,
@@ -142,18 +141,17 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionSmoothOperatorVAD policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperatorVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionSmoothOperatorVAD policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperatorVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.SmoothOperator/AMCache
-//NOTE: Amcache InventoryApplicationFile entries for vulnerable 3cxdesktopapp.exe versions; Timestamp = key LastModified
+//NOTE: Amcache InventoryApplicationFile entries for vulnerable 3cxdesktopapp.exe versions; Timestamp = key LastModified; SHA1 = Amcache FileId without the leading 0000
 .create table WindowsDetectionSmoothOperatorAMCache (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
     Version: string,
     Binary: string,
-    FileId: string,
+    SHA1: string,
     Publisher: string,
     ProductName: string,
     BinFileVersion: string,
@@ -175,7 +173,7 @@
         Name = tostring(RawData.Name),
         Version = tostring(RawData.Version),
         Binary = tostring(RawData.Binary),
-        FileId = tostring(RawData.FileId),
+        SHA1 = substring(tostring(RawData.FileId), 4),
         Publisher = tostring(RawData.Publisher),
         ProductName = tostring(RawData.ProductName),
         BinFileVersion = tostring(RawData.BinFileVersion),
@@ -190,7 +188,7 @@
         Name,
         Version,
         Binary,
-        FileId,
+        SHA1,
         Publisher,
         ProductName,
         BinFileVersion,
@@ -205,5 +203,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionSmoothOperatorAMCache policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperatorAMCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionSmoothOperatorAMCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionSmoothOperatorAMCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

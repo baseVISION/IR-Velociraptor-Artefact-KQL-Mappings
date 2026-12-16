@@ -1,16 +1,16 @@
 //ARTIFACT: Windows.Events.Kerberoasting/Kerberoasting
-//NOTE: Security 4769 with RC4 (0x17) TGS, status 0, non-machine accounts; Timestamp = EventTime
+//NOTE: Security 4769 with RC4 (0x17) TGS, status 0, non-machine accounts; Timestamp = EventTime; SourceIP/SourcePort = EventData IpAddress/IpPort (requesting client, may be ::ffff:-mapped IPv4); TicketOptions = number (0x40810000 = 1082195968)
 .create table WindowsEventsKerberoastingKerberoasting (
     Timestamp: datetime,
     Hostname: string,
     ServiceName: string,
     TargetUserName: string,
     TargetDomainName: string,
-    IpAddress: string,
-    IpPort: int,
+    SourceIP: string,
+    SourcePort: int,
     ServiceSid: string,
-    TicketEncryptionType: int,
-    TicketOptions: string,
+    TicketEncryptionType: long,
+    TicketOptions: long,
     Status: int,
     TransmittedServices: string,
     Computer: string,
@@ -30,11 +30,11 @@
         ServiceName = tostring(RawData.ServiceName),
         TargetUserName = tostring(RawData.TargetUserName),
         TargetDomainName = tostring(RawData.TargetDomainName),
-        IpAddress = tostring(RawData.IpAddress),
-        IpPort = toint(RawData.IpPort),
+        SourceIP = tostring(RawData.IpAddress),
+        SourcePort = toint(RawData.IpPort),
         ServiceSid = tostring(RawData.ServiceSid),
-        TicketEncryptionType = toint(RawData.TicketEncryptionType),
-        TicketOptions = tostring(RawData.TicketOptions),
+        TicketEncryptionType = tolong(RawData.TicketEncryptionType),
+        TicketOptions = tolong(RawData.TicketOptions),
         Status = toint(RawData.Status),
         TransmittedServices = tostring(RawData.TransmittedServices),
         Computer = tostring(RawData.Computer),
@@ -47,8 +47,8 @@
         ServiceName,
         TargetUserName,
         TargetDomainName,
-        IpAddress,
-        IpPort,
+        SourceIP,
+        SourcePort,
         ServiceSid,
         TicketEncryptionType,
         TicketOptions,
@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsKerberoastingKerberoasting policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsKerberoastingKerberoasting()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsKerberoastingKerberoasting policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsKerberoastingKerberoasting()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

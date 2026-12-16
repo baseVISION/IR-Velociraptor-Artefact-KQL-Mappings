@@ -1,18 +1,19 @@
 //ARTIFACT: Linux.Sys.CPUTime
+//NOTE: Timestamp = collection time (no event time in output); values are USER_HZ (usually 1/100 s) ticks since boot from /proc/stat
 .create table LinuxSysCPUTime (
     Timestamp: datetime,
     Hostname: string,
     Core: string,
-    User: long,
-    Nice: long,
-    System: long,
-    Idle: long,
-    IOWait: long,
-    IRQ: long,
-    SoftIRQ: long,
-    Steal: long,
-    Guest: long,
-    GuestNice: long,
+    UserTicks: long,
+    NiceTicks: long,
+    SystemTicks: long,
+    IdleTicks: long,
+    IOWaitTicks: long,
+    IRQTicks: long,
+    SoftIRQTicks: long,
+    StealTicks: long,
+    GuestTicks: long,
+    GuestNiceTicks: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -25,30 +26,30 @@
     | where Artifact == "Linux.Sys.CPUTime"
     | extend 
         Core = tostring(RawData.Core),
-        User = tolong(RawData.User),
-        Nice = tolong(RawData.Nice),
-        System = tolong(RawData.System),
-        Idle = tolong(RawData.Idle),
-        IOWait = tolong(RawData.IOWait),
-        IRQ = tolong(RawData.IRQ),
-        SoftIRQ = tolong(RawData.SoftIRQ),
-        Steal = tolong(RawData.Steal),
-        Guest = tolong(RawData.Guest),
-        GuestNice = tolong(RawData.GuestNice)
+        UserTicks = tolong(RawData.User),
+        NiceTicks = tolong(RawData.Nice),
+        SystemTicks = tolong(RawData.System),
+        IdleTicks = tolong(RawData.Idle),
+        IOWaitTicks = tolong(RawData.IOWait),
+        IRQTicks = tolong(RawData.IRQ),
+        SoftIRQTicks = tolong(RawData.SoftIRQ),
+        StealTicks = tolong(RawData.Steal),
+        GuestTicks = tolong(RawData.Guest),
+        GuestNiceTicks = tolong(RawData.GuestNice)
     | project
         Timestamp,
         Hostname,
         Core,
-        User,
-        Nice,
-        System,
-        Idle,
-        IOWait,
-        IRQ,
-        SoftIRQ,
-        Steal,
-        Guest,
-        GuestNice,
+        UserTicks,
+        NiceTicks,
+        SystemTicks,
+        IdleTicks,
+        IOWaitTicks,
+        IRQTicks,
+        SoftIRQTicks,
+        StealTicks,
+        GuestTicks,
+        GuestNiceTicks,
         Artifact,
         Organization,
         ClientId,
@@ -56,5 +57,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysCPUTime policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCPUTime()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysCPUTime policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCPUTime()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemRecallAllWindowEvents policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRecallAllWindowEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemRecallAllWindowEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRecallAllWindowEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

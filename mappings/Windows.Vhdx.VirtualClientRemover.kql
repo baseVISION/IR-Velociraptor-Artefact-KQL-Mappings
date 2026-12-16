@@ -51,5 +51,4 @@
         IngestionTime
 }
 
-.alter table WindowsVhdxVirtualClientRemover policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRemover()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsVhdxVirtualClientRemover policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxVirtualClientRemover()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

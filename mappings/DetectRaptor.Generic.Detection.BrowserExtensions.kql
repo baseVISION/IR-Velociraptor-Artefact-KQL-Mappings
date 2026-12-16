@@ -1,28 +1,29 @@
 //ARTIFACT: DetectRaptor.Generic.Detection.BrowserExtensions
-// NOTE: Built directly from the upstream VQL source (no sample data available yet):
-// https://github.com/mgreen27/DetectRaptor/blob/master/vql/BrowserExtensions.yaml
-// Real artifact name is "DetectRaptor.Generic.Detection.BrowserExtensions" (single/default
-// source - confirmed no named source in the upstream yaml). Matches installed browser
-// extension IDs (Chrome/Edge/Brave/Opera/Vivaldi/Firefox, cross-platform) against the
-// ExtSentry threat intelligence feed to flag known-malicious/suspicious extensions.
-// Field types/names inferred from the VQL's SELECT projections (extension_id, extension_name,
-// category, threat_type, reference_url, description, crx_sha256, chrome_webstore_url, OSPath,
-// Mtime, version, Metadata). SHOULD BE REVALIDATED once real sample data is available - field
-// names/casing/nesting could not be verified against actual captured output.
+//NOTE: Installed browser extension IDs (Chromium family + Firefox) matched against the ExtSentry feed.
+//NOTE: Chromium rows: OSPath/Mtime = Extensions/<id>/<version>/manifest.json, Metadata = parsed manifest.json.
+//NOTE: Firefox rows: OSPath/Mtime = the profile-wide extensions.json, Metadata = the addon entry (dict, or a list when several addons match).
+//NOTE: Timestamp = Firefox addon installDate (epoch ms) if present, else Mtime of the manifest/extensions.json.
+//NOTE: User and Browser are derived from OSPath (the artifact does not emit them).
 .create table DetectRaptorGenericDetectionBrowserExtensions (
     Timestamp: datetime,
     Hostname: string,
-    Mtime: datetime,
-    ExtensionId: string,
+    User: string,
+    Browser: string,
+    ExtensionID: string,
     ExtensionName: string,
     Category: string,
     ThreatType: string,
-    Description: string,
-    CrxSHA256: string,
-    ReferenceUrl: string,
-    ChromeWebstoreUrl: string,
     Version: string,
     OSPath: string,
+    Permissions: dynamic,
+    HostPermissions: dynamic,
+    UpdateURL: string,
+    Description: string,
+    ReferenceURL: string,
+    ChromeWebstoreURL: string,
+    CrxSHA256: string,
+    InstallTime: datetime,
+    Mtime: datetime,
     Metadata: dynamic,
     Artifact: string,
     Organization: string,
@@ -35,33 +36,57 @@
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Generic.Detection.BrowserExtensions"
     | extend
-        Mtime = todatetime(RawData.Mtime),
-        ExtensionId = tostring(RawData.extension_id),
+        OSPath = tostring(RawData.OSPath),
+        Mtime_ = todatetime(RawData.Mtime),
+        FFInstall_ = unixtime_milliseconds_todatetime(tolong(coalesce(RawData.Metadata.installDate, RawData.Metadata[0].installDate)))
+    | extend
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        InstallTime = iff(FFInstall_ < datetime(1971-01-01), datetime(null), FFInstall_)
+    | extend
+        User = iff(OSPath startswith "/root/", "root",
+                   extract(@"(?i)(?:^[A-Z]:\\Users\\|^/Users/|^/home/)([^\\/]+)", 1, OSPath)),
+        Browser = case(OSPath endswith "extensions.json", "Firefox",
+                       OSPath contains @"Google\Chrome" or OSPath contains "Google/Chrome" or OSPath contains "google-chrome", "Chrome",
+                       OSPath contains @"Microsoft\Edge" or OSPath contains "Microsoft Edge" or OSPath contains "microsoft-edge", "Edge",
+                       OSPath contains "Brave", "Brave",
+                       OSPath contains "opera", "Opera",
+                       OSPath contains "vivaldi", "Vivaldi",
+                       OSPath contains "chromium", "Chromium",
+                       ""),
+        ExtensionID = tostring(RawData.extension_id),
         ExtensionName = tostring(RawData.extension_name),
         Category = tostring(RawData.category),
         ThreatType = tostring(RawData.threat_type),
-        Description = tostring(RawData.description),
-        CrxSHA256 = tostring(RawData.crx_sha256),
-        ReferenceUrl = tostring(RawData.reference_url),
-        ChromeWebstoreUrl = tostring(RawData.chrome_webstore_url),
         Version = tostring(RawData.version),
-        OSPath = tostring(RawData.OSPath),
+        Permissions = coalesce(RawData.Metadata.permissions, RawData.Metadata.userPermissions.permissions, RawData.Metadata[0].userPermissions.permissions),
+        HostPermissions = coalesce(RawData.Metadata.host_permissions, RawData.Metadata.userPermissions.origins, RawData.Metadata[0].userPermissions.origins),
+        UpdateURL = tostring(coalesce(RawData.Metadata.update_url, RawData.Metadata.updateURL, RawData.Metadata[0].updateURL)),
+        Description = tostring(RawData.description),
+        ReferenceURL = tostring(RawData.reference_url),
+        ChromeWebstoreURL = tostring(RawData.chrome_webstore_url),
+        CrxSHA256 = tostring(RawData.crx_sha256),
         Metadata = RawData.Metadata
-    | extend Timestamp = Mtime
+    | extend Timestamp = coalesce(InstallTime, Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Mtime,
-        ExtensionId,
+        User,
+        Browser,
+        ExtensionID,
         ExtensionName,
         Category,
         ThreatType,
-        Description,
-        CrxSHA256,
-        ReferenceUrl,
-        ChromeWebstoreUrl,
         Version,
         OSPath,
+        Permissions,
+        HostPermissions,
+        UpdateURL,
+        Description,
+        ReferenceURL,
+        ChromeWebstoreURL,
+        CrxSHA256,
+        InstallTime,
+        Mtime,
         Metadata,
         Artifact,
         Organization,
@@ -70,4 +95,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorGenericDetectionBrowserExtensions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionBrowserExtensions()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorGenericDetectionBrowserExtensions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionBrowserExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

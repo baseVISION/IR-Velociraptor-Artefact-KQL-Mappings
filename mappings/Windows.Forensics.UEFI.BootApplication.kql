@@ -43,8 +43,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsUEFIBootApplication policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUEFIBootApplication()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsUEFIBootApplication policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUEFIBootApplication()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.UEFI.BootApplication/AllParsed
 //NOTE: only with AllParsedTCGLog=Y: full TCGLogTools parse per log; Timestamp = log creation time
@@ -54,7 +53,7 @@
     LogBtime: datetime,
     LogPath: string,
     FileInfo: dynamic,
-    Header: dynamic,
+    TcgLogHeader: dynamic,
     Events: dynamic,
     Artifact: string,
     Organization: string,
@@ -70,7 +69,7 @@
         LogBtime = todatetime(RawData.FileInfo.Btime),
         LogPath = tostring(RawData.FileInfo.OSPath),
         FileInfo = RawData.FileInfo,
-        Header = RawData.Header,
+        TcgLogHeader = RawData.Header,
         Events = RawData.Events
     | extend Timestamp = coalesce(LogBtime, Timestamp)
     | project
@@ -79,7 +78,7 @@
         LogBtime,
         LogPath,
         FileInfo,
-        Header,
+        TcgLogHeader,
         Events,
         Artifact,
         Organization,
@@ -88,5 +87,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsUEFIBootApplicationAllParsed policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUEFIBootApplicationAllParsed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsUEFIBootApplicationAllParsed policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUEFIBootApplicationAllParsed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

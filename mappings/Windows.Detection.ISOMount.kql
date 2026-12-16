@@ -1,12 +1,12 @@
 //ARTIFACT: Windows.Detection.ISOMount
-//NOTE: VHDMP-Operational mount events (1,2,12,22,23) of user iso/vhd/img files; Timestamp = EventTime; the artifact's FullPath column is always empty (EvtxHunter returns OSPath) and is not mapped
+//NOTE: VHDMP-Operational mount events (1,2,12,22,23) of user iso/vhd/img files; Timestamp = EventTime; OSPath = mounted image path (artifact Filename = VhdFileName without \\?\ prefix); the artifact's FullPath column is always empty (EvtxHunter returns OSPath) and is not mapped
 .create table WindowsDetectionISOMount (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    Filename: string,
-    Username: string,
-    EventID: long,
+    OSPath: string,
+    User: string,
+    EventID: int,
     Computer: string,
     Channel: string,
     EventRecordID: long,
@@ -24,9 +24,9 @@
     | where Artifact == "Windows.Detection.ISOMount"
     | extend
         EventTime = todatetime(RawData.EventTime),
-        Filename = tostring(RawData.Filename),
-        Username = tostring(RawData.Username),
-        EventID = tolong(RawData.EventID),
+        OSPath = tostring(RawData.Filename),
+        User = tostring(RawData.Username),
+        EventID = toint(RawData.EventID),
         Computer = tostring(RawData.Computer),
         Channel = tostring(RawData.Channel),
         EventRecordID = tolong(RawData.EventRecordID),
@@ -37,8 +37,8 @@
         Timestamp,
         Hostname,
         EventTime,
-        Filename,
-        Username,
+        OSPath,
+        User,
         EventID,
         Computer,
         Channel,
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionISOMount policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionISOMount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionISOMount policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionISOMount()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

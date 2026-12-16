@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.System.TimeMachine
-//NOTE: Timestamp = collection time (no event time in output); snapshot dates are inside Destinations
+//NOTE: Timestamp = collection time (state listing); LastSnapshot = newest of all Destinations[].SnapshotDates (last Time Machine backup - compare across hosts for stopped backups)
 .create table MacOSSystemTimeMachine (
     Timestamp: datetime,
     Hostname: string,
@@ -7,6 +7,7 @@
     AutoBackup: bool,
     LastDestination: string,
     HostUUID: string,
+    LastSnapshot: datetime,
     Destinations: dynamic,
     Artifact: string,
     Organization: string,
@@ -24,6 +25,10 @@
         LastDestination = tostring(RawData.LastDestination),
         HostUUID = tostring(RawData.HostUUID),
         Destinations = RawData.Destinations
+    | mv-apply Dest_ = iff(gettype(RawData.Destinations) == "array", RawData.Destinations, dynamic([])) on (
+        mv-expand Snap_ = Dest_.SnapshotDates
+        | summarize LastSnapshot = max(todatetime(Snap_))
+    )
     | project
         Timestamp,
         Hostname,
@@ -31,6 +36,7 @@
         AutoBackup,
         LastDestination,
         HostUUID,
+        LastSnapshot,
         Destinations,
         Artifact,
         Organization,
@@ -39,5 +45,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemTimeMachine policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemTimeMachine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemTimeMachine policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemTimeMachine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

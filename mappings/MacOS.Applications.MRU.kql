@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsMRU policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsMRU policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

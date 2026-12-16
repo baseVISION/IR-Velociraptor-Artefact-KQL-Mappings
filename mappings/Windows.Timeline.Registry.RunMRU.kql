@@ -1,19 +1,19 @@
 //ARTIFACT: Windows.Timeline.Registry.RunMRU
-//NOTE: Timestamp = event_time = RunMRU key last write (only exact for the newest entry, mru_order 0); hostname renamed to Fqdn; with groupResults only event_time/message/source/user are filled
+//NOTE: Timestamp = event_time = RunMRU key last write (only exact for the newest entry, mru_order 0); hostname renamed to Fqdn; with groupResults only event_time/Message/Source/User are filled
 .create table WindowsTimelineRegistryRunMRU (
     Timestamp: datetime,
     Hostname: string,
-    user: string,
+    User: string,
     reg_value: string,
-    message: string,
+    Message: string,
     event_time: datetime,
     reg_name: string,
     reg_key: string,
     reg_type: string,
     reg_mtime: datetime,
-    source: string,
+    Source: string,
     Fqdn: string,
-    parser: string,
+    Parser: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -25,32 +25,32 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Timeline.Registry.RunMRU"
     | extend 
-        user = tostring(RawData.user),
+        User = tostring(RawData.user),
         reg_value = tostring(RawData.reg_value),
-        message = tostring(RawData.message),
+        Message = tostring(RawData.message),
         event_time = todatetime(RawData.event_time),
         reg_name = tostring(RawData.reg_name),
         reg_key = tostring(RawData.reg_key),
         reg_type = tostring(RawData.reg_type),
         reg_mtime = todatetime(RawData.reg_mtime),
-        source = tostring(RawData.source),
+        Source = tostring(RawData.source),
         Fqdn = tostring(RawData.hostname),
-        parser = tostring(RawData.parser)
+        Parser = tostring(RawData.parser)
     | extend Timestamp = coalesce(event_time, Timestamp)
     | project
         Timestamp,
         Hostname,
-        user,
+        User,
         reg_value,
-        message,
+        Message,
         event_time,
         reg_name,
         reg_key,
         reg_type,
         reg_mtime,
-        source,
+        Source,
         Fqdn,
-        parser,
+        Parser,
         Artifact,
         Organization,
         ClientId,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsTimelineRegistryRunMRU policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTimelineRegistryRunMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTimelineRegistryRunMRU policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTimelineRegistryRunMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

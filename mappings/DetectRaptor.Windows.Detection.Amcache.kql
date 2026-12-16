@@ -1,18 +1,29 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.Amcache
+//NOTE: Timestamp = Amcache entry key last write (KeyMtime, first execution/inventory time); Disposition = Retained/Suppressed (Suppressed rows only when SuppressWhitelisted=false); FileName/OSPath = EntryName/EntryPath
 .create table DetectRaptorWindowsDetectionAmcache (
     Timestamp: datetime,
     Hostname: string,
-    DetectionName: string,
-    DetectionCriticality: string,
-    DetectionReference: string,
-    EntryName: string,
-    EntryPath: string,
+    Rule: string,
+    RuleID: string,
+    Level: string,
+    Category: string,
+    Technique: string,
+    Confidence: string,
+    FileName: string,
+    OSPath: string,
+    SHA1: string,
     Publisher: string,
     OriginalFileName: string,
-    KeyMTime: datetime,
-    SHA1: string,
-    DetectionKeywordRegex: string,
+    LocationContext: string,
+    RMMDisposition: string,
+    Disposition: string,
+    KeyMtime: datetime,
+    Reference: string,
+    KeywordRegex: string,
+    Source: string,
+    SourceID: string,
     Detection: dynamic,
+    WhitelistCandidate: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,33 +34,55 @@
 .create-or-alter function RouteDetectRaptorWindowsDetectionAmcache() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.Amcache"
-    | extend 
-        DetectionName = tostring(RawData.Detection.Name),
-        DetectionCriticality = tostring(RawData.Detection.Criticality),
-        DetectionKeywordRegex = tostring(RawData.Detection.KeywordRegex),
-        DetectionReference = tostring(RawData.Detection.Reference),
-        KeyMTime = todatetime(RawData.KeyMTime),
+    | extend
+        KeyMTime_ = todatetime(RawData.KeyMTime)
+    | extend
+        Rule = coalesce(tostring(RawData.DetectionName), tostring(RawData.Detection.Name)),
+        RuleID = coalesce(tostring(RawData.RuleID), tostring(RawData.Detection.RuleID)),
+        Level = coalesce(tostring(RawData.Criticality), tostring(RawData.Detection.Criticality)),
+        Category = tostring(RawData.Category),
+        Technique = tostring(RawData.Technique),
+        Confidence = tostring(RawData.Confidence),
+        FileName = coalesce(tostring(RawData.FileName), tostring(RawData.EntryName)),
+        OSPath = coalesce(tostring(RawData.OSPath), tostring(RawData.EntryPath)),
         SHA1 = tostring(RawData.SHA1),
         Publisher = tostring(RawData.Publisher),
-        EntryName = tostring(RawData.EntryName),
-        EntryPath = tostring(RawData.EntryPath),
         OriginalFileName = tostring(RawData.OriginalFileName),
-        Detection = RawData.Detection
-    | extend Timestamp = KeyMTime
-    | project 
-        Timestamp, 
-        Hostname, 
-        DetectionName,
-        DetectionCriticality,
-        DetectionReference,
-        EntryName,
-        EntryPath,
+        LocationContext = tostring(RawData.LocationContext),
+        RMMDisposition = tostring(RawData.RMMDisposition),
+        Disposition = tostring(RawData.Disposition),
+        KeyMtime = iff(KeyMTime_ < datetime(1971-01-01), datetime(null), KeyMTime_),
+        Reference = tostring(RawData.Detection.Reference),
+        KeywordRegex = tostring(RawData.Detection.KeywordRegex),
+        Source = tostring(RawData.Source),
+        SourceID = tostring(RawData.SourceID),
+        Detection = RawData.Detection,
+        WhitelistCandidate = RawData.WhitelistCandidate
+    | extend Timestamp = coalesce(KeyMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        RuleID,
+        Level,
+        Category,
+        Technique,
+        Confidence,
+        FileName,
+        OSPath,
+        SHA1,
         Publisher,
         OriginalFileName,
-        KeyMTime,
-        SHA1,
-        DetectionKeywordRegex,
+        LocationContext,
+        RMMDisposition,
+        Disposition,
+        KeyMtime,
+        Reference,
+        KeywordRegex,
+        Source,
+        SourceID,
         Detection,
+        WhitelistCandidate,
         Artifact,
         Organization,
         ClientId,
@@ -57,4 +90,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionAmcache policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionAmcache()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionAmcache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionAmcache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

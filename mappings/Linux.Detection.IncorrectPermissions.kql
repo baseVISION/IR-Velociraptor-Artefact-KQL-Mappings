@@ -1,22 +1,23 @@
 //ARTIFACT: Linux.Detection.IncorrectPermissions/Discrepancies
 //DESCRIPTION: Detects files with incorrect permissions compared to expected values
 //TABLE: LinuxDetectionIncorrectPermissions
+//NOTE: Timestamp = Ctime (inode change time: chmod/chown change ctime, not mtime), fallback Mtime. Expected* = values the artifact expects (EUser/EGroup/EMode). Mode is the octal st_mode incl. file type ('100644'), ExpectedMode only the permission bits ('640').
 
 .create-merge table LinuxDetectionIncorrectPermissions (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Mtime: datetime,
-    Mode: string,
-    User: string,
-    IsDir: bool,
-    UID: long,
-    EUser: string,
-    GID: long,
-    Group: string,
-    EGroup: string,
-    EMode: string,
     Mismatch: string,
+    User: string,
+    ExpectedUser: string,
+    Group: string,
+    ExpectedGroup: string,
+    Mode: string,
+    ExpectedMode: string,
+    Uid: string,
+    Gid: string,
+    IsDir: bool,
+    Mtime: datetime,
     Atime: datetime,
     Ctime: datetime,
     Artifact: string,
@@ -31,35 +32,39 @@
     | where Artifact == "Linux.Detection.IncorrectPermissions/Discrepancies"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        Mtime = todatetime(RawData.Mtime),
-        Mode = tostring(RawData.Mode),
-        User = tostring(RawData.User),
-        IsDir = tobool(RawData.IsDir),
-        UID = tolong(RawData.UID),
-        EUser = tostring(RawData.EUser),
-        GID = tolong(RawData.GID),
-        Group = tostring(RawData.Group),
-        EGroup = tostring(RawData.EGroup),
-        EMode = tostring(RawData.EMode),
         Mismatch = tostring(RawData.Mismatch),
-        Atime = todatetime(RawData.Atime),
-        Ctime = todatetime(RawData.Ctime)
-    | extend Timestamp = Mtime
+        User = tostring(RawData.User),
+        ExpectedUser = tostring(RawData.EUser),
+        Group = tostring(RawData.Group),
+        ExpectedGroup = tostring(RawData.EGroup),
+        Mode = tostring(RawData.Mode),
+        ExpectedMode = tostring(RawData.EMode),
+        Uid = tostring(RawData.UID),
+        Gid = tostring(RawData.GID),
+        IsDir = tobool(RawData.IsDir),
+        Mtime_ = todatetime(RawData.Mtime),
+        Atime_ = todatetime(RawData.Atime),
+        Ctime_ = todatetime(RawData.Ctime)
+    | extend
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_)
+    | extend Timestamp = coalesce(Ctime, Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
-        Mtime,
-        Mode,
-        User,
-        IsDir,
-        UID,
-        EUser,
-        GID,
-        Group,
-        EGroup,
-        EMode,
         Mismatch,
+        User,
+        ExpectedUser,
+        Group,
+        ExpectedGroup,
+        Mode,
+        ExpectedMode,
+        Uid,
+        Gid,
+        IsDir,
+        Mtime,
         Atime,
         Ctime,
         Artifact,
@@ -69,5 +74,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionIncorrectPermissions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionIncorrectPermissionsDiscrepancies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionIncorrectPermissions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionIncorrectPermissionsDiscrepancies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

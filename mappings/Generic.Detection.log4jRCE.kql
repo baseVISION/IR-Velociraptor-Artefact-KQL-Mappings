@@ -1,11 +1,11 @@
 //ARTIFACT: Generic.Detection.log4jRCE
-//NOTE: first YARA hit per log file (CVE-2021-44228 exploit strings); the log line time is not in the output (HitContext = matched string only): Timestamp = Mtime of the log file (last write, the hit is at or before it); Upload only with UploadHits
+//NOTE: first YARA hit per log file (CVE-2021-44228 exploit strings); the log line time is not in the output (HitString = matched data only): Timestamp = Mtime of the log file (last write, the hit is at or before it); Upload only with UploadHits
 .create table GenericDetectionlog4jRCE (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
-    FullPath: string,
-    HitContext: string,
+    OSPath: string,
+    HitString: string,
     HitOffset: long,
     MetaDescription: string,
     Size: long,
@@ -15,7 +15,7 @@
     Btime: datetime,
     Tags: dynamic,
     Meta: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -29,8 +29,8 @@
     | where Artifact == "Generic.Detection.log4jRCE"
     | extend
         Rule = tostring(RawData.Rule),
-        FullPath = tostring(RawData.FullPath),
-        HitContext = tostring(RawData.HitContext),
+        OSPath = tostring(RawData.FullPath),
+        HitString = tostring(RawData.HitContext),
         HitOffset = tolong(RawData.HitOffset),
         MetaDescription = tostring(RawData.Meta.description),
         Size = tolong(RawData.Size),
@@ -40,15 +40,15 @@
         Btime = todatetime(RawData.Btime),
         Tags = RawData.Tags,
         Meta = RawData.Meta,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         Rule,
-        FullPath,
-        HitContext,
+        OSPath,
+        HitString,
         HitOffset,
         MetaDescription,
         Size,
@@ -58,7 +58,7 @@
         Btime,
         Tags,
         Meta,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table GenericDetectionlog4jRCE policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionlog4jRCE()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionlog4jRCE policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionlog4jRCE()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,41 @@
+# Artifact values whose mapping was checked against rows of a real Velociraptor collection
+# (lab ADX database, `test_mappings.py check`: routed, no column always empty).
+# One Artifact value per line ("Name" covers all its sources). Used by helper_scripts/readme_artifacts.py.
+# Fixture rows from a real run (`_source` not starting with "synthetic") count as validated too.
+Admin.Client.Uninstall/Windows
+Generic.Client.Info
+Linux.Debian.Packages/DebPackages
+Linux.Detection.AnomalousFiles
+Linux.Forensics.Journal
+Linux.Forensics.RecentlyUsed/Recent Entries
+Linux.Mounts
+Linux.Network.NetstatEnriched
+Linux.Proc.Arp
+Linux.Ssh.AuthorizedKeys
+Linux.Ssh.KnownHosts
+Linux.Ssh.KnownHosts/HostPublicKeys
+Linux.Sys.APTHistory
+Linux.Sys.BashHistory
+Linux.Sys.Crontab/CronScripts
+Linux.Sys.Crontab/CronTabs
+Linux.Sys.Crontab/Uploaded
+Linux.Sys.Groups
+Linux.Sys.LastUserLogin
+Linux.Sys.Pslist
+Linux.Sys.SUID
+Linux.Sys.Services
+Linux.Sys.SystemdTimer
+Linux.Sys.Users
+Linux.System.BashLogout
+Linux.System.PAM
+Server.Utils.CreateMSI
+Server.Utils.DeleteClient
+Server.Utils.DeleteEvents
+Server.Utils.DeleteFlow
+Windows.EventLogs.Evtx
+Windows.Memory.Acquisition
+Windows.Registry.ScheduledTasks
+Windows.Sys.AllUsers
+Windows.Sysinternals.Autoruns
+Windows.System.TaskScheduler/Analysis
+Windows.Triage.Targets

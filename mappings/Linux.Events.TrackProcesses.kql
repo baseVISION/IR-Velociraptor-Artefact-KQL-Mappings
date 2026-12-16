@@ -1,15 +1,15 @@
 //ARTIFACT: Linux.Events.TrackProcesses
-//NOTE: Rows only with AlsoForwardUpdates=Y: UpdateType start (Data = Pid, Ppid, Name, Username = numeric UID, Exe, CommandLine), exit, and sync (Id empty, Data = the whole process tree keyed by Pid-StartEpoch, every 60s - large). The upstream default filter update_type = "stats" never matches (field is UpdateType). Timestamp = StartTime (EndTime for exit); 0001-01-01 times are nulled
+//NOTE: Rows only with AlsoForwardUpdates=Y: UpdateType start (Data = Pid, Ppid, Name, Username = numeric UID, mapped to Uid, Exe, CommandLine), exit, and sync (ID empty, Data = the whole process tree keyed by Pid-StartEpoch, every 60s - large). The upstream default filter update_type = "stats" never matches (field is UpdateType). Timestamp = StartTime (EndTime for exit); 0001-01-01 times are nulled
 .create table LinuxEventsTrackProcesses (
     Timestamp: datetime,
     Hostname: string,
     UpdateType: string,
-    Id: string,
-    ParentId: string,
+    ID: string,
+    ParentID: string,
     ProcessName: string,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    Uid: string,
     StartTime: datetime,
     EndTime: datetime,
     Data: dynamic,
@@ -25,12 +25,12 @@
     | where Artifact == "Linux.Events.TrackProcesses"
     | extend
         UpdateType = tostring(RawData.UpdateType),
-        Id = tostring(RawData.Id),
-        ParentId = tostring(RawData.ParentId),
+        ID = tostring(RawData.Id),
+        ParentID = tostring(RawData.ParentId),
         ProcessName = tostring(RawData.Data.Name),
         Exe = tostring(RawData.Data.Exe),
         CommandLine = tostring(RawData.Data.CommandLine),
-        Username = tostring(RawData.Data.Username),
+        Uid = tostring(RawData.Data.Username),
         StartTime = iff(todatetime(RawData.StartTime) < datetime(1970-01-02), datetime(null), todatetime(RawData.StartTime)),
         EndTime = iff(todatetime(RawData.EndTime) < datetime(1970-01-02), datetime(null), todatetime(RawData.EndTime)),
         Data = RawData.Data
@@ -39,12 +39,12 @@
         Timestamp,
         Hostname,
         UpdateType,
-        Id,
-        ParentId,
+        ID,
+        ParentID,
         ProcessName,
         Exe,
         CommandLine,
-        Username,
+        Uid,
         StartTime,
         EndTime,
         Data,

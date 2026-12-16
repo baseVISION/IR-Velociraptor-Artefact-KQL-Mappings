@@ -1,17 +1,24 @@
 //ARTIFACT: Linux.Sys.Maps
+//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: upstream regex needs a path, so anonymous mappings (incl. injected anon RWX regions) come as all-null rows: they are dropped here - use Linux.Detection.Yara.Process for anon RWX. Upstream "Size"/"SizeHex" is the file OFFSET column (-> Offset/OffsetHex); RegionSize = End - Start
 .create table LinuxSysMaps (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Size: long,
     Pid: long,
-    Username: string,
+    ProcessName: string,
+    User: string,
+    OSPath: string,
+    Perm: string,
+    Executable: bool,
+    Writable: bool,
     Deleted: bool,
+    RegionSize: long,
+    Start: long,
+    End: long,
+    Offset: long,
     StartHex: string,
     EndHex: string,
-    Perm: string,
-    SizeHex: string,
-    Filename: string,
+    OffsetHex: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,30 +29,42 @@
 .create-or-alter function RouteLinuxSysMaps() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.Maps"
+    | where isnotempty(tostring(RawData.StartHex))
     | extend 
-        Name = tostring(RawData.Name),
-        Size = tolong(RawData.Size),
         Pid = tolong(RawData.Pid),
-        Username = tostring(RawData.Username),
+        ProcessName = tostring(RawData.Name),
+        User = tostring(RawData.Username),
+        OSPath = tostring(RawData.Filename),
+        Perm = tostring(RawData.Perm),
         Deleted = tobool(RawData.Deleted),
         StartHex = tostring(RawData.StartHex),
         EndHex = tostring(RawData.EndHex),
-        Perm = tostring(RawData.Perm),
-        SizeHex = tostring(RawData.SizeHex),
-        Filename = tostring(RawData.Filename)
+        OffsetHex = tostring(RawData.SizeHex),
+        Offset = tolong(RawData.Size)
+    | extend
+        Executable = Perm contains "x",
+        Writable = Perm contains "w",
+        Start = tolong(StartHex),
+        End = tolong(EndHex)
+    | extend RegionSize = End - Start
     | project
         Timestamp,
         Hostname,
-        Name,
-        Size,
         Pid,
-        Username,
+        ProcessName,
+        User,
+        OSPath,
+        Perm,
+        Executable,
+        Writable,
         Deleted,
+        RegionSize,
+        Start,
+        End,
+        Offset,
         StartHex,
         EndHex,
-        Perm,
-        SizeHex,
-        Filename,
+        OffsetHex,
         Artifact,
         Organization,
         ClientId,
@@ -53,5 +72,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysMaps policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysMaps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysMaps policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysMaps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

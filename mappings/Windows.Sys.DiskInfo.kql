@@ -57,5 +57,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysDiskInfo policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysDiskInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysDiskInfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysDiskInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

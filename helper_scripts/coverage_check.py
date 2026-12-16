@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Coverage check: every artifact in coverage/artifact_inventory.tsv is mapped, deferred or out of
-scope, and every routed artifact of mappings/*.kql is in the inventory.
+scope, every routed artifact of mappings/*.kql is in the inventory, and every source of a mapped
+multi-source artifact (column source_names, "|"-separated) is routed, unless the column
+unrouted_sources lists it ("Source=reason;Source2=reason").
 
 Usage:
   python3 helper_scripts/coverage_check.py            print problems (exit 1 if any)
@@ -50,6 +52,14 @@ def _covers(route, name):
     return False
 
 
+def _covers_source(route, name, src):
+    """True if a routed Artifact value covers source src of artifact name."""
+    full = f"{name}/{src}"
+    if route in (full, name):
+        return True
+    return route.endswith("*") and full.startswith(route[:-1])
+
+
 def check(mapping_dir, inventory_path):
     errors = []
     rs = routes(mapping_dir)
@@ -60,6 +70,11 @@ def check(mapping_dir, inventory_path):
             errors.append(f"todo: {r['artifact']} ({r['origin']}) is neither mapped, deferred nor out of scope")
         elif r["status"] == "mapped" and not any(_covers(x, r["artifact"]) for x in rs):
             errors.append(f"{r['artifact']}: status mapped but no route in mappings/")
+        elif r["status"] == "mapped":
+            skip = {kv.split("=", 1)[0].strip() for kv in (r.get("unrouted_sources") or "").split(";") if kv.strip()}
+            for src in filter(None, (r.get("source_names") or "").split("|")):
+                if src not in skip and not any(_covers_source(x, r["artifact"], src) for x in rs):
+                    errors.append(f"{r['artifact']}/{src}: source not routed (map it or list it in unrouted_sources)")
     for x in sorted(rs):
         if not any(_covers(x, n) for n in names):
             errors.append(f"{x}: routed in mappings/ but not in the inventory")

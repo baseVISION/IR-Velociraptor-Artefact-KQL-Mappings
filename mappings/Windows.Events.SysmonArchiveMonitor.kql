@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsSysmonArchiveMonitor policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsSysmonArchiveMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsSysmonArchiveMonitor policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsSysmonArchiveMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -27,5 +27,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemVBScript policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemVBScript()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemVBScript policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemVBScript()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

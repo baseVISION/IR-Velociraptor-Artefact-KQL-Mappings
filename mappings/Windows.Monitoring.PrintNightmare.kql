@@ -13,7 +13,7 @@
     Platform: string,
     Version: string,
     Action: string,
-    EventId: int,
+    EventID: int,
     Provider: string,
     DataFileMD5: string,
     EventTime: datetime,
@@ -42,7 +42,7 @@
         Platform = tostring(RawData.Platform),
         Version = tostring(RawData.Version),
         Action = tostring(RawData.Action),
-        EventId = toint(RawData.EventId),
+        EventID = toint(RawData.EventId),
         Provider = tostring(RawData.Provider),
         DataFileMD5 = tostring(RawData.DataFileHash.MD5),
         EventTime = todatetime(RawData.EventTime),
@@ -64,7 +64,7 @@
         Platform,
         Version,
         Action,
-        EventId,
+        EventID,
         Provider,
         DataFileMD5,
         EventTime,
@@ -79,5 +79,4 @@
         IngestionTime
 }
 
-.alter table WindowsMonitoringPrintNightmare policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMonitoringPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsMonitoringPrintNightmare policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMonitoringPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

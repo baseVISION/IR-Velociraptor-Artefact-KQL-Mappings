@@ -1,12 +1,13 @@
 //ARTIFACT: Linux.Sys.ACPITables
+//NOTE: Timestamp = collection time (no event time in output); hashes are empty when the client does not run as root
 .create table LinuxSysACPITables (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
     Size: long,
-    HashMD5: string,
-    HashSHA1: string,
-    HashSHA256: string,
+    MD5: string,
+    SHA1: string,
+    SHA256: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -20,17 +21,17 @@
     | extend 
         Name = tostring(RawData.Name),
         Size = tolong(RawData.Size),
-        HashMD5 = tostring(RawData.["Hash.MD5"]),
-        HashSHA1 = tostring(RawData.["Hash.SHA1"]),
-        HashSHA256 = tostring(RawData.["Hash.SHA256"])
+        MD5 = tostring(RawData.["Hash.MD5"]),
+        SHA1 = tostring(RawData.["Hash.SHA1"]),
+        SHA256 = tostring(RawData.["Hash.SHA256"])
     | project
         Timestamp,
         Hostname,
         Name,
         Size,
-        HashMD5,
-        HashSHA1,
-        HashSHA256,
+        MD5,
+        SHA1,
+        SHA256,
         Artifact,
         Organization,
         ClientId,
@@ -38,5 +39,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysACPITables policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysACPITables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysACPITables policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysACPITables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

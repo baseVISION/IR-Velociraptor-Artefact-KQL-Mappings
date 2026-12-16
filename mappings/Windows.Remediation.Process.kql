@@ -39,5 +39,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationProcess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

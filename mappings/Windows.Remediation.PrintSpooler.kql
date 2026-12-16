@@ -6,7 +6,7 @@
     KeyName: string,
     KeyValue: string,
     KeyType: string,
-    FullPath: string,
+    OSPath: string,
     Description: string,
     PotentialValues: string,
     ModifiedTime: datetime,
@@ -24,7 +24,7 @@
         KeyName = tostring(RawData.KeyName),
         KeyValue = tostring(RawData.KeyValue),
         KeyType = tostring(RawData.KeyType),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Description = tostring(RawData.Description),
         PotentialValues = tostring(RawData["Potential Values"]),
         ModifiedTime = todatetime(RawData.ModifiedTime)
@@ -34,7 +34,7 @@
         KeyName,
         KeyValue,
         KeyType,
-        FullPath,
+        OSPath,
         Description,
         PotentialValues,
         ModifiedTime,
@@ -45,5 +45,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationPrintSpooler policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationPrintSpooler()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationPrintSpooler policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationPrintSpooler()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

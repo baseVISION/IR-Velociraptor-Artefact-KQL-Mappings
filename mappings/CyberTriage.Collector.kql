@@ -46,7 +46,7 @@
     SourceFile: string,
     DestinationFile: string,
     FileSize: long,
-    SourceFileSha256: string,
+    SourceFileSHA256: string,
     CopiedOnTimestamp: datetime,
     Artifact: string,
     Organization: string,
@@ -62,7 +62,7 @@
         SourceFile = tostring(RawData.SourceFile),
         DestinationFile = tostring(RawData.DestinationFile),
         FileSize = tolong(RawData.FileSize),
-        SourceFileSha256 = tostring(RawData.SourceFileSha256),
+        SourceFileSHA256 = tostring(RawData.SourceFileSha256),
         CopiedOnTimestamp = unixtime_seconds_todatetime(tolong(RawData.CopiedOnTimestamp))
     | project
         Timestamp,
@@ -70,7 +70,7 @@
         SourceFile,
         DestinationFile,
         FileSize,
-        SourceFileSha256,
+        SourceFileSHA256,
         CopiedOnTimestamp,
         Artifact,
         Organization,

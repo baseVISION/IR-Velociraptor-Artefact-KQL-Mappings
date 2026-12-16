@@ -1,17 +1,18 @@
 //ARTIFACT: Windows.Sigma.EventLogs
 //NOTE: sigma() output = matching parse_evtx row (System, EventData/UserData) + _Rule + _Match; Timestamp = System.TimeCreated; EventData = EventData or UserData
+//NOTE: Rule = _Rule.Title, Level = _Rule.Level (canonical names; Rule* columns = other rule metadata)
 .create table WindowsSigmaEventLogs (
     Timestamp: datetime,
     Hostname: string,
-    RuleTitle: string,
-    RuleLevel: string,
+    Rule: string,
+    Level: string,
     Computer: string,
     Channel: string,
     EventID: int,
     Provider: string,
     EventRecordID: long,
     TimeCreated: datetime,
-    RuleId: string,
+    RuleID: string,
     RuleDescription: string,
     RuleTags: dynamic,
     EventData: dynamic,
@@ -28,15 +29,15 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Sigma.EventLogs"
     | extend 
-        RuleTitle = tostring(RawData._Rule["Title"]),
-        RuleLevel = tostring(RawData._Rule.Level),
+        Rule = tostring(RawData._Rule["Title"]),
+        Level = tostring(RawData._Rule.Level),
         Computer = tostring(RawData.System.Computer),
         Channel = tostring(RawData.System.Channel),
         EventID = toint(RawData.System.EventID.Value),
         Provider = tostring(RawData.System.Provider.Name),
         EventRecordID = tolong(RawData.System.EventRecordID),
         TimeCreated = unixtime_seconds_todatetime(todouble(RawData.System.TimeCreated.SystemTime)),
-        RuleId = tostring(RawData._Rule.Id),
+        RuleID = tostring(RawData._Rule.Id),
         RuleDescription = tostring(RawData._Rule.Description),
         RuleTags = RawData._Rule.Tags,
         EventData = iff(isnotempty(RawData.EventData), RawData.EventData, RawData.UserData),
@@ -46,15 +47,15 @@
     | project
         Timestamp,
         Hostname,
-        RuleTitle,
-        RuleLevel,
+        Rule,
+        Level,
         Computer,
         Channel,
         EventID,
         Provider,
         EventRecordID,
         TimeCreated,
-        RuleId,
+        RuleID,
         RuleDescription,
         RuleTags,
         EventData,
@@ -67,5 +68,4 @@
         IngestionTime
 }
 
-.alter table WindowsSigmaEventLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSigmaEventLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSigmaEventLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSigmaEventLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

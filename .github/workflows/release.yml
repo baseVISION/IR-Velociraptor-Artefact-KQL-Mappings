@@ -1,0 +1,53 @@
+name: Release KQL Mappings
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Extract version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+
+      # Build the deployment file from the tagged commit, so the release asset
+      # contains exactly the committed mappings and analysis functions.
+      - name: Combine mappings
+        run: |
+          bash helper_scripts/combine_mappings.sh -o all_mappings.kql
+          test -s all_mappings.kql
+
+      - name: Offline checks
+        run: |
+          python3 helper_scripts/coverage_check.py
+          python3 helper_scripts/check_fixtures.py
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          # section "## [<tag>] ..." up to the next "## " heading (next version or "Before v1.0.0")
+          awk -v tag="${{ steps.version.outputs.VERSION }}" '
+            /^## / { if (found) exit; if (index($0, "## [" tag "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > release_notes.md
+          if [ -s release_notes.md ]; then echo "NOTES=--notes-file release_notes.md" >> "$GITHUB_ENV"
+          else echo "NOTES=--generate-notes" >> "$GITHUB_ENV"; fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.version.outputs.VERSION }}" \
+            --title "Release ${{ steps.version.outputs.VERSION }}" \
+            $NOTES \
+            Ingress_Setup_RawVelociraptorEvents.kql \
+            all_mappings.kql

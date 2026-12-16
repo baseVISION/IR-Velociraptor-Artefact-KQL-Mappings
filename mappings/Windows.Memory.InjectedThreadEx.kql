@@ -1,14 +1,14 @@
 //ARTIFACT: Windows.Memory.InjectedThreadEx
-//NOTE: Get-InjectedThreadEx findings parsed from PowerShell text output (all values are strings); ThreadStartTime/ProcessLogonSessionStartTime are locale strings, kept as text
-//NOTE: Timestamp = collection time (no parseable event time in output)
+//NOTE: Get-InjectedThreadEx findings parsed from PowerShell text output (all values are strings); ThreadStartTime/ProcessLogonSessionStartTime are kept as text (the artifact regex only matches the en-US 'M/d/yyyy h:mm:ss AM' layout)
+//NOTE: Timestamp = ThreadStartTimeLocal = ThreadStartTime parsed as M/d/yyyy h:mm:ss AM/PM in the HOST LOCAL time zone (no offset in the output, stored as if UTC), else collection time
 .create table WindowsMemoryInjectedThreadEx (
     Timestamp: datetime,
     Hostname: string,
     Detections: string,
     ProcessName: string,
-    ProcessId: long,
-    ThreadId: long,
-    ProcessUserName: string,
+    Pid: long,
+    ThreadID: long,
+    ProcessUser: string,
     Path: string,
     CommandLine: string,
     Win32StartAddress: string,
@@ -21,6 +21,7 @@
     MemoryType: string,
     Size: long,
     ThreadStartTime: string,
+    ThreadStartTimeLocal: datetime,
     PathMismatch: string,
     KernelPath: string,
     Wow64: string,
@@ -49,9 +50,9 @@
     | extend
         Detections = tostring(RawData.Detections),
         ProcessName = tostring(RawData.ProcessName),
-        ProcessId = tolong(RawData.ProcessId),
-        ThreadId = tolong(RawData.ThreadId),
-        ProcessUserName = tostring(RawData.ProcessUserName),
+        Pid = tolong(RawData.ProcessId),
+        ThreadID = tolong(RawData.ThreadId),
+        ProcessUser = tostring(RawData.ProcessUserName),
         Path = tostring(RawData.Path),
         CommandLine = tostring(RawData.CommandLine),
         Win32StartAddress = tostring(RawData.Win32StartAddress),
@@ -64,6 +65,7 @@
         MemoryType = tostring(RawData.MemoryType),
         Size = tolong(RawData.Size),
         ThreadStartTime = tostring(RawData.ThreadStartTime),
+        TST_ = extract_all(@"^(\d{1,2})/(\d{1,2})/(\d{4}) (\d{1,2}):(\d{2}):(\d{2}) ([AP]M)$", tostring(RawData.ThreadStartTime))[0],
         PathMismatch = tostring(RawData.PathMismatch),
         KernelPath = tostring(RawData.KernelPath),
         Wow64 = tostring(RawData.Wow64),
@@ -79,14 +81,17 @@
         IsUniqueThreadToken = tostring(RawData.IsUniqueThreadToken),
         StartBytes = tostring(RawData.StartBytes),
         TailBytes = tostring(RawData.TailBytes)
+    | extend ThreadStartTimeLocal = make_datetime(toint(TST_[2]), toint(TST_[0]), toint(TST_[1]), toint(TST_[3]) % 12 + iff(tostring(TST_[6]) == "PM", 12, 0), toint(TST_[4]), toint(TST_[5]))
+    | extend ThreadStartTimeLocal = iff(ThreadStartTimeLocal < datetime(1971-01-01), datetime(null), ThreadStartTimeLocal)
+    | extend Timestamp = coalesce(ThreadStartTimeLocal, Timestamp)
     | project
         Timestamp,
         Hostname,
         Detections,
         ProcessName,
-        ProcessId,
-        ThreadId,
-        ProcessUserName,
+        Pid,
+        ThreadID,
+        ProcessUser,
         Path,
         CommandLine,
         Win32StartAddress,
@@ -99,6 +104,7 @@
         MemoryType,
         Size,
         ThreadStartTime,
+        ThreadStartTimeLocal,
         PathMismatch,
         KernelPath,
         Wow64,

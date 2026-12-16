@@ -3,7 +3,7 @@
 .create table WindowsInstallWazuhAgentInstall (
     Timestamp: datetime,
     Hostname: string,
-    ReturnCode: int,
+    ReturnCode: long,
     Complete: bool,
     ServiceStatus: string,
     ManagerIP: string,
@@ -25,7 +25,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Install.Wazuh.Agent/Install"
     | extend
-        ReturnCode = toint(RawData.ReturnCode),
+        ReturnCode = tolong(RawData.ReturnCode),
         Complete = tobool(RawData.Complete),
         ServiceStatus = tostring(RawData.RequestedSettings.ServiceStatus),
         ManagerIP = tostring(RawData.RequestedSettings.ManagerIP),
@@ -57,5 +57,4 @@
         IngestionTime
 }
 
-.alter table WindowsInstallWazuhAgentInstall policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsInstallWazuhAgentInstall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsInstallWazuhAgentInstall policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsInstallWazuhAgentInstall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

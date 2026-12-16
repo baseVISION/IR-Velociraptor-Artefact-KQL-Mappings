@@ -8,7 +8,7 @@
     ProcessName: string,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     LocalAddress: string,
     LocalPort: int,
     RemoteAddress: string,
@@ -35,7 +35,7 @@
         ProcessName = tostring(RawData.ProcInfo.Data.Name),
         Exe = tostring(RawData.ProcInfo.Data.Exe),
         CommandLine = tostring(RawData.ProcInfo.Data.CommandLine),
-        Username = tostring(RawData.ProcInfo.Data.Username),
+        User = tostring(RawData.ProcInfo.Data.Username),
         LocalAddress = tostring(RawData.Laddr.IP),
         LocalPort = toint(RawData.Laddr.Port),
         RemoteAddress = tostring(RawData.Raddr.IP),
@@ -55,7 +55,7 @@
         ProcessName,
         Exe,
         CommandLine,
-        Username,
+        User,
         LocalAddress,
         LocalPort,
         RemoteAddress,
@@ -73,5 +73,4 @@
         IngestionTime
 }
 
-.alter table GenericEventsTrackNetworkConnections policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericEventsTrackNetworkConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericEventsTrackNetworkConnections policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericEventsTrackNetworkConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

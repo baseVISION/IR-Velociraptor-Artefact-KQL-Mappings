@@ -1,23 +1,23 @@
 //ARTIFACT: Windows.Attack.UnexpectedImagePath
-//NOTE: process (from the process tracker) whose name is a known Windows binary but runs from an unexpected path; Timestamp = process StartTime; EndTime empty while running; ParentEndTime upstream uses the child's EndTime
+//NOTE: process (from the process tracker) whose name is a known Windows binary but runs from an unexpected path; Timestamp = process StartTime; EndTime empty while running; ParentEndTime upstream uses the child's EndTime; CallChainProcesses = tracker call chain as a list of process dicts; Pid/Ppid arrive as strings
 .create table WindowsAttackUnexpectedImagePath (
     Timestamp: datetime,
     Hostname: string,
     ProcessName: string,
     ImagePath: string,
     CommandLine: string,
-    Username: string,
-    PID: long,
+    User: string,
+    Pid: long,
     ParentProcessName: string,
     ParentImagePath: string,
     ParentCommandLine: string,
-    ParentUsername: string,
-    PPID: long,
+    ParentUser: string,
+    Ppid: long,
     StartTime: datetime,
     EndTime: datetime,
     ParentStartTime: datetime,
     ParentEndTime: datetime,
-    CallChain: dynamic,
+    CallChainProcesses: dynamic,
     SubProcesses: dynamic,
     Artifact: string,
     Organization: string,
@@ -33,19 +33,24 @@
         ProcessName = tostring(RawData.ProcessName),
         ImagePath = tostring(RawData.ImagePath),
         CommandLine = tostring(RawData.CommandLine),
-        Username = tostring(RawData.Username),
-        PID = tolong(RawData.PID),
+        User = tostring(RawData.Username),
+        Pid = tolong(RawData.PID),
         ParentProcessName = tostring(RawData.ParentProcessName),
         ParentImagePath = tostring(RawData.ParentImagePath),
         ParentCommandLine = tostring(RawData.ParentCommandLine),
-        ParentUsername = tostring(RawData.ParentUsername),
-        PPID = tolong(RawData.PPID),
+        ParentUser = tostring(RawData.ParentUsername),
+        Ppid = tolong(RawData.PPID),
         StartTime = todatetime(RawData.StartTime),
         EndTime = todatetime(RawData.EndTime),
         ParentStartTime = todatetime(RawData.ParentStartTime),
         ParentEndTime = todatetime(RawData.ParentEndTime),
-        CallChain = RawData._CallChain,
+        CallChainProcesses = RawData._CallChain,
         SubProcesses = RawData.SubProcesses
+    | extend
+        StartTime = iff(StartTime < datetime(1971-01-01), datetime(null), StartTime),
+        EndTime = iff(EndTime < datetime(1971-01-01), datetime(null), EndTime),
+        ParentStartTime = iff(ParentStartTime < datetime(1971-01-01), datetime(null), ParentStartTime),
+        ParentEndTime = iff(ParentEndTime < datetime(1971-01-01), datetime(null), ParentEndTime)
     | extend Timestamp = coalesce(StartTime, Timestamp)
     | project
         Timestamp,
@@ -53,18 +58,18 @@
         ProcessName,
         ImagePath,
         CommandLine,
-        Username,
-        PID,
+        User,
+        Pid,
         ParentProcessName,
         ParentImagePath,
         ParentCommandLine,
-        ParentUsername,
-        PPID,
+        ParentUser,
+        Ppid,
         StartTime,
         EndTime,
         ParentStartTime,
         ParentEndTime,
-        CallChain,
+        CallChainProcesses,
         SubProcesses,
         Artifact,
         Organization,
@@ -73,5 +78,4 @@
         IngestionTime
 }
 
-.alter table WindowsAttackUnexpectedImagePath policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAttackUnexpectedImagePath()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsAttackUnexpectedImagePath policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAttackUnexpectedImagePath()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

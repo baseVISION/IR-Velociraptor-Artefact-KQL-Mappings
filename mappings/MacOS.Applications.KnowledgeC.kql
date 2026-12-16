@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsKnowledgeCApplicationActivities policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsKnowledgeCApplicationActivities()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsKnowledgeCApplicationActivities policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsKnowledgeCApplicationActivities()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

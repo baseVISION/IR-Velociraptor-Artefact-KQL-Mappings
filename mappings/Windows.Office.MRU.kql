@@ -1,10 +1,10 @@
 //ARTIFACT: Windows.Office.MRU
-//NOTE: Office File MRU (Word/Excel/PowerPoint = FileType); MRUTimestamp = the artifact's Timestamp field (last open of the document)
+//NOTE: Office File MRU; MRUTimestamp = the artifact's Timestamp field (last open of the document). Upstream bug (0.77.4): registry paths have no leading backslash, so SamAccountName (split index 2 = 'Software') is empty and FileType (index 7) is always 'User MRU' - use Path
 .create table WindowsOfficeMRU (
     Timestamp: datetime,
     Hostname: string,
     MRUTimestamp: datetime,
-    SAMaccountname: string,
+    SamAccountName: string,
     FileType: string,
     Path: string,
     Artifact: string,
@@ -19,7 +19,7 @@
     | where Artifact == "Windows.Office.MRU"
     | extend
         MRUTimestamp = todatetime(RawData.Timestamp),
-        SAMaccountname = tostring(RawData.SAMaccountname),
+        SamAccountName = tostring(RawData.SAMaccountname),
         FileType = tostring(RawData.FileType),
         Path = tostring(RawData["Path"])
     | extend Timestamp = coalesce(MRUTimestamp, Timestamp)
@@ -27,7 +27,7 @@
         Timestamp,
         Hostname,
         MRUTimestamp,
-        SAMaccountname,
+        SamAccountName,
         FileType,
         Path,
         Artifact,
@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsOfficeMRU policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsOfficeMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsOfficeMRU policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsOfficeMRU()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

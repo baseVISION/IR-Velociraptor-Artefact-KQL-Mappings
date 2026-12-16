@@ -7,7 +7,7 @@
     Pid: long,
     Ppid: long,
     ParentName: string,
-    Username: string,
+    User: string,
     Exe: string,
     CommandLine: string,
     SHA1: string,
@@ -27,7 +27,7 @@
         Pid = tolong(RawData.Pid),
         Ppid = tolong(RawData.Ppid),
         ParentName = tostring(RawData.ParentName),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         Exe = tostring(RawData.Exe),
         CommandLine = tostring(RawData.CommandLine),
         SHA1 = tostring(RawData.SHA1),
@@ -39,7 +39,7 @@
         Pid,
         Ppid,
         ParentName,
-        Username,
+        User,
         Exe,
         CommandLine,
         SHA1,
@@ -51,5 +51,4 @@
         IngestionTime
 }
 
-.alter table PSListVTLookup policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RoutePSListVTLookup()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table PSListVTLookup policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RoutePSListVTLookup()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

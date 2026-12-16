@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Detection.TeamViewerLanguage
-//NOTE: TeamViewer log 'Changing keyboard layout to' lines; Timestamp = EventTime parsed from the log line
+//NOTE: TeamViewer log 'Changing keyboard layout to' lines; Timestamp = log line time as written by TeamViewer (no zone in the log, likely host local time, parsed as UTC)
 .create table WindowsDetectionTeamViewerLanguage (
     Timestamp: datetime,
     Hostname: string,
@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionTeamViewerLanguage policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTeamViewerLanguage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionTeamViewerLanguage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTeamViewerLanguage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

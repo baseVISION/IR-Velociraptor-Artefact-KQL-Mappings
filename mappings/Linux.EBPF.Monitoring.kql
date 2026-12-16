@@ -1,17 +1,17 @@
 //ARTIFACT: Linux.EBPF.Monitoring
-//NOTE: sigma() match on live eBPF events (watch_ebpf); Timestamp = eBPF System.Timestamp; EventName = the artifact's EID column (eBPF event name, e.g. sched_process_exec)
+//NOTE: Rule = sigma rule title; sigma() match on live eBPF events (watch_ebpf); Timestamp = eBPF System.Timestamp; EventName = the artifact's EID column (eBPF event name, e.g. sched_process_exec)
 //NOTE: event monitor wrapper: SELECT * FROM Artifact.Linux.Sigma.EBPFBase() with a bundled rule set; Source = inner artifact name
-//NOTE: Exe/CommandLine/User = process tracker info (EventData.ProcInfo, falls back to the event: argv, pathname, numeric UserID); ExtraFields only filled with Debug=Y
+//NOTE: Exe/CommandLine/User = process tracker info (EventData.ProcInfo, falls back to the event: argv, pathname, numeric UserID); ExtraFields normally empty (inner Debug parameter not exposed by this wrapper)
 .create table LinuxEBPFMonitoring (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
     EventName: string,
     Channel: string,
     Computer: string,
     ProcessName: string,
-    ProcessId: long,
+    Pid: long,
     Exe: string,
     CommandLine: string,
     User: string,
@@ -32,13 +32,13 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.EBPF.Monitoring"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
         EventName = tostring(RawData.EID),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
         ProcessName = tostring(RawData._Event.System.ProcessName),
-        ProcessId = tolong(RawData._Event.System.ProcessID),
+        Pid = tolong(RawData._Event.System.ProcessID),
         Exe = tostring(RawData._Event.EventData.ProcInfo.Exe),
         CommandLine = tostring(RawData._Event.EventData.ProcInfo.CommandLine),
         User = tostring(RawData._Event.EventData.ProcInfo.Username),
@@ -52,13 +52,13 @@
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
         EventName,
         Channel,
         Computer,
         ProcessName,
-        ProcessId,
+        Pid,
         Exe,
         CommandLine,
         User,

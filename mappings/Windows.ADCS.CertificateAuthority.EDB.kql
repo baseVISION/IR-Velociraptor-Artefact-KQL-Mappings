@@ -76,5 +76,4 @@
         IngestionTime
 }
 
-.alter table WindowsADCSCertificateAuthorityEDB policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsADCSCertificateAuthorityEDB()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsADCSCertificateAuthorityEDB policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsADCSCertificateAuthorityEDB()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Binary.Exports
-//NOTE: two row shapes: default (FileDetails + Exports) or AllBinaryInfo=Y (FileDetails, SI times, BinaryInfo, Authenticode, Hash); Timestamp = Mtime (AllBinaryInfo=Y rows); default rows: Timestamp = collection time (no event time in output)
+//NOTE: two row shapes: default (FileDetails + Exports) or AllBinaryInfo=Y (FileDetails, SI times, BinaryInfo, Authenticode, Hash); Exports = Exports (default) or BinaryInfo.Exports (AllBinaryInfo=Y); Timestamp = Mtime (AllBinaryInfo=Y rows); default rows: Timestamp = collection time (no event time in output)
 .create table WindowsBinaryExports (
     Timestamp: datetime,
     Hostname: string,
@@ -32,7 +32,7 @@
         Name = tostring(RawData.FileDetails.Name),
         Size = tolong(RawData.FileDetails.Size),
         IsLink = tobool(RawData.FileDetails.IsLink),
-        Exports = RawData.Exports,
+        Exports = coalesce(RawData.Exports, RawData.BinaryInfo.Exports),
         Mtime = todatetime(RawData.SI.Mtime),
         Btime = todatetime(RawData.SI.Btime),
         SHA256 = tostring(RawData.Hash.SHA256),
@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table WindowsBinaryExports policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBinaryExports()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsBinaryExports policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsBinaryExports()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

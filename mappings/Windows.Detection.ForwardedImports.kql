@@ -3,7 +3,7 @@
 .create table WindowsDetectionForwardedImports (
     Timestamp: datetime,
     Hostname: string,
-    DllPath: string,
+    DLLPath: string,
     ForwardedImport: string,
     DllImportPath: string,
     DLLExportFunc: string,
@@ -20,7 +20,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.ForwardedImports"
     | extend
-        DllPath = tostring(RawData.DllPath),
+        DLLPath = tostring(RawData.DllPath),
         ForwardedImport = tostring(RawData.ForwardedImport),
         DllImportPath = tostring(RawData.DllImportPath),
         DLLExportFunc = tostring(RawData.DLLExportFunc),
@@ -29,7 +29,7 @@
     | project
         Timestamp,
         Hostname,
-        DllPath,
+        DLLPath,
         ForwardedImport,
         DllImportPath,
         DLLExportFunc,
@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionForwardedImports policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionForwardedImports()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionForwardedImports policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionForwardedImports()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

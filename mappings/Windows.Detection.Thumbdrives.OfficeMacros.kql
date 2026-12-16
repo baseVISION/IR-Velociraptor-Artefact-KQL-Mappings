@@ -3,7 +3,7 @@
 .create table WindowsDetectionThumbdrivesOfficeMacros (
     Timestamp: datetime,
     Hostname: string,
-    Filename: string,
+    FileName: string,
     ModuleName: string,
     AutoExec: bool,
     Type: string,
@@ -20,16 +20,16 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.Thumbdrives.OfficeMacros"
     | extend
-        Filename = tostring(RawData.filename),
+        FileName = tostring(RawData.filename),
         ModuleName = tostring(RawData.ModuleName),
-        AutoExec = tostring(RawData.Code) matches regex @"(?i)\b(Auto_?Open|AutoExec|AutoClose|Document_Open|Workbook_Open|Document_Close)\b",
+        AutoExec = tostring(RawData.Code) matches regex @"(?i)\b(Auto_?(Open|Close|Exec|New)|Document_(Open|Close|New|BeforeClose|ContentControlOnEnter)|Workbook_(Open|Activate|BeforeClose))\b",
         Type = tostring(RawData["Type"]),
         StreamName = tostring(RawData.StreamName),
         Code = tostring(RawData.Code)
     | project
         Timestamp,
         Hostname,
-        Filename,
+        FileName,
         ModuleName,
         AutoExec,
         Type,

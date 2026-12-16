@@ -49,5 +49,4 @@
         IngestionTime
 }
 
-.alter table LinuxSyslogSSHLogin policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSyslogSSHLogin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSyslogSSHLogin policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSyslogSSHLogin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

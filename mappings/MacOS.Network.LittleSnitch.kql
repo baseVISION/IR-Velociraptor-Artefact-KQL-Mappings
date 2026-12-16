@@ -1,16 +1,16 @@
 //ARTIFACT: MacOS.Network.LittleSnitch
-//NOTE: Parses a Little Snitch traffic CSV export (CSVGlob has no default); upstream bug: Protocol is always the first ProtocolTable entry ("ICMP"), not the real protocol
+//NOTE: Parses a Little Snitch traffic CSV export (CSVGlob has no default); upstream bug: Protocol is always the first ProtocolTable entry ("ICMP"), not the real protocol; RemoteAddress/RemotePort = peer of the connection (Direction in/out)
 .create table MacOSNetworkLittleSnitch (
     Timestamp: datetime,
     Hostname: string,
-    Executable: string,
-    Parent: string,
+    Exe: string,
+    ParentExe: string,
     Direction: string,
     RemoteHostname: string,
-    IPAddress: string,
-    Port: int,
+    RemoteAddress: string,
+    RemotePort: int,
     Protocol: string,
-    UID: long,
+    Uid: string,
     ConnectCount: long,
     DenyCount: long,
     BytesIn: long,
@@ -27,14 +27,14 @@
     RawVelociraptorEvents
     | where Artifact == "MacOS.Network.LittleSnitch"
     | extend 
-        Executable = tostring(RawData.Executable),
-        Parent = tostring(RawData.Parent),
+        Exe = tostring(RawData.Executable),
+        ParentExe = tostring(RawData.Parent),
         Direction = tostring(RawData.Direction),
         RemoteHostname = tostring(RawData["Remote Hostname"]),
-        IPAddress = tostring(RawData["IP Address"]),
-        Port = toint(RawData.Port),
+        RemoteAddress = tostring(RawData["IP Address"]),
+        RemotePort = toint(RawData.Port),
         Protocol = tostring(RawData.Protocol),
-        UID = tolong(RawData.UID),
+        Uid = tostring(RawData.UID),
         ConnectCount = tolong(RawData["Connect Count"]),
         DenyCount = tolong(RawData["Deny Count"]),
         BytesIn = tolong(RawData["Bytes In"]),
@@ -44,14 +44,14 @@
     | project
         Timestamp,
         Hostname,
-        Executable,
-        Parent,
+        Exe,
+        ParentExe,
         Direction,
         RemoteHostname,
-        IPAddress,
-        Port,
+        RemoteAddress,
+        RemotePort,
         Protocol,
-        UID,
+        Uid,
         ConnectCount,
         DenyCount,
         BytesIn,
@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table MacOSNetworkLittleSnitch policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkLittleSnitch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSNetworkLittleSnitch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkLittleSnitch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

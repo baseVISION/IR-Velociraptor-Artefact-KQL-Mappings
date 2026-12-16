@@ -1,10 +1,10 @@
 //ARTIFACT: Generic.VSCode.Extensions
-//NOTE: one row per installed VS Code extension (extensions.json); Timestamp = InstalledAt; UpToDate = metadata.updated
+//NOTE: one row per installed VS Code extension (extensions.json); Timestamp = InstalledAt; UpToDate = metadata.updated; ExtensionID = artifact ID (publisher.name)
 .create table GenericVSCodeExtensions (
     Timestamp: datetime,
     Hostname: string,
     InstalledAt: datetime,
-    ID: string,
+    ExtensionID: string,
     Version: string,
     Publisher: string,
     UpToDate: bool,
@@ -25,7 +25,7 @@
     | where Artifact == "Generic.VSCode.Extensions"
     | extend
         InstalledAt = todatetime(RawData.InstalledAt),
-        ID = tostring(RawData["ID"]),
+        ExtensionID = tostring(RawData["ID"]),
         Version = tostring(RawData.Version),
         Publisher = tostring(RawData.Publisher),
         UpToDate = tobool(RawData.UpToDate),
@@ -39,7 +39,7 @@
         Timestamp,
         Hostname,
         InstalledAt,
-        ID,
+        ExtensionID,
         Version,
         Publisher,
         UpToDate,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table GenericVSCodeExtensions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericVSCodeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericVSCodeExtensions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericVSCodeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

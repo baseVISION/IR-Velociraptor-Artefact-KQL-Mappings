@@ -1,19 +1,22 @@
 //ARTIFACT: Linux.Sys.JournalCtl
+//NOTE: Exchange artifact via journalctl -o json with only 12 fields; prefer core Linux.Forensics.Journal (all fields, no journalctl needed)
+//NOTE: Timestamp = EventTime (__REALTIME_TIMESTAMP), collection time for the all-null row upstream emits when journalctl rejects the default '-S 1600-01-01' (no DateAfter)
+//NOTE: journalctl emits MESSAGE as an array of byte values when it has control/non-UTF-8 bytes: decoded as UTF-8 (fallback: bytes as code points)
 .create table LinuxSysJournalCtl (
     Timestamp: datetime,
     Hostname: string,
-    EventTimestamp: datetime,
-    EventHostname: string,
-    Message: string,
-    MachineID: string,
-    BootID: string,
     SyslogIdentifier: string,
-    Priority: string,
-    SyslogFacility: string,
-    MonotonicTS: string,
-    SourceMonoTS: string,
+    Priority: int,
+    Message: string,
     Transport: string,
+    JournalHostname: string,
+    SyslogFacility: int,
+    BootID: string,
+    MachineID: string,
+    MonotonicTS: long,
+    SourceMonotonicTS: long,
     Cursor: string,
+    EventTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -24,35 +27,38 @@
 .create-or-alter function RouteLinuxSysJournalCtl() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.JournalCtl"
+    | extend
+        EventTime_ = todatetime(RawData.Timestamp),
+        MsgDecoded_ = base64_decode_tostring(base64_encode_fromarray(RawData.Message))
     | extend 
-        EventTimestamp = todatetime(RawData.Timestamp),
-        EventHostname = tostring(RawData._Hostname),
-        Message = tostring(RawData.Message),
+        EventTime = iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_),
+        JournalHostname = tostring(RawData._Hostname),
+        Message = iff(gettype(RawData.Message) == "array", iff(isnotempty(MsgDecoded_), MsgDecoded_, make_string(RawData.Message)), tostring(RawData.Message)),
         MachineID = tostring(RawData._MachineID),
         BootID = tostring(RawData.BootID),
         SyslogIdentifier = tostring(RawData._SyslogIdentifier),
-        Priority = tostring(RawData._Priority),
-        SyslogFacility = tostring(RawData._SyslogFacility),
-        MonotonicTS = tostring(RawData._MonotonicTS),
-        SourceMonoTS = tostring(RawData._SourceMonoTS),
+        Priority = toint(RawData._Priority),
+        SyslogFacility = toint(RawData._SyslogFacility),
+        MonotonicTS = tolong(RawData._MonotonicTS),
+        SourceMonotonicTS = tolong(RawData._SourceMonoTS),
         Transport = tostring(RawData._Transport),
         Cursor = tostring(RawData.Cursor)
-    | extend Timestamp = EventTimestamp
+    | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        EventTimestamp,
-        EventHostname,
-        Message,
-        MachineID,
-        BootID,
         SyslogIdentifier,
         Priority,
-        SyslogFacility,
-        MonotonicTS,
-        SourceMonoTS,
+        Message,
         Transport,
+        JournalHostname,
+        SyslogFacility,
+        BootID,
+        MachineID,
+        MonotonicTS,
+        SourceMonotonicTS,
         Cursor,
+        EventTime,
         Artifact,
         Organization,
         ClientId,
@@ -60,5 +66,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysJournalCtl policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysJournalCtl()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysJournalCtl policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysJournalCtl()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

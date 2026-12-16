@@ -1,7 +1,30 @@
 //ARTIFACT: Linux.Network.NM.Connections/ConnectionConfigs
+//NOTE: One row per .nmconnection profile (also profiles never activated, e.g. planted VPN/Wi-Fi). Contents keys are lowercase "section/key". SECRET: WifiPSK is "<REDACTED>" unless the hunt ran with RedactSecrets=N (the artifact adds that key to every profile, so it is only shown for wifi profiles); the other secret keys are never redacted. Timestamp = collection time (no event time in output)
 .create table LinuxNetworkNMConnectionConfigs (
     Timestamp: datetime,
     Hostname: string,
+    ConnectionName: string,
+    UUID: string,
+    Type: string,
+    Interface: string,
+    SSID: string,
+    KeyMgmt: string,
+    WifiPSK: string,
+    WepKey0: string,
+    EapIdentity: string,
+    EapPassword: string,
+    PrivateKeyPassword: string,
+    WireGuardPrivateKey: string,
+    PppPassword: string,
+    VpnService: string,
+    VpnRemote: string,
+    VpnUser: string,
+    VpnSecrets: dynamic,
+    Permissions: string,
+    Autoconnect: bool,
+    IPv4Method: string,
+    IPv4Address: string,
+    IPv4DNS: string,
     OSPath: string,
     Contents: dynamic,
     Artifact: string,
@@ -14,12 +37,59 @@
 .create-or-alter function RouteLinuxNetworkNMConnectionsConnectionConfigs() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Network.NM.Connections/ConnectionConfigs"
-    | extend 
-        OSPath = tostring(RawData.OSPath),
-        Contents = RawData.Contents
+    | extend Contents = RawData.Contents
+    | extend
+        ConnectionName = tostring(Contents["connection/id"]),
+        UUID = tostring(Contents["connection/uuid"]),
+        Type = tostring(Contents["connection/type"]),
+        Interface = tostring(Contents["connection/interface-name"]),
+        SSID = tostring(Contents["wifi/ssid"]),
+        KeyMgmt = tostring(Contents["wifi-security/key-mgmt"]),
+        WepKey0 = tostring(Contents["wifi-security/wep-key0"]),
+        EapIdentity = tostring(Contents["802-1x/identity"]),
+        EapPassword = tostring(Contents["802-1x/password"]),
+        PrivateKeyPassword = tostring(Contents["802-1x/private-key-password"]),
+        WireGuardPrivateKey = tostring(Contents["wireguard/private-key"]),
+        PppPassword = coalesce(tostring(Contents["pppoe/password"]), tostring(Contents["gsm/password"])),
+        VpnService = tostring(Contents["vpn/service-type"]),
+        VpnRemote = tostring(Contents["vpn/remote"]),
+        VpnUser = tostring(Contents["vpn/username"]),
+        Permissions = tostring(Contents["connection/permissions"]),
+        Autoconnect = tobool(Contents["connection/autoconnect"]),
+        IPv4Method = tostring(Contents["ipv4/method"]),
+        IPv4Address = tostring(Contents["ipv4/address1"]),
+        IPv4DNS = tostring(Contents["ipv4/dns"]),
+        OSPath = tostring(RawData.OSPath)
+    | extend WifiPSK = iff(Type in ("wifi", "802-11-wireless"), tostring(Contents["wifi-security/psk"]), "")
+    | mv-apply k_ = bag_keys(Contents) to typeof(string) on (
+        where k_ startswith "vpn-secrets/"
+        | summarize VpnSecrets = make_bag(bag_pack(k_, Contents[k_]))
+    )
     | project
         Timestamp,
         Hostname,
+        ConnectionName,
+        UUID,
+        Type,
+        Interface,
+        SSID,
+        KeyMgmt,
+        WifiPSK,
+        WepKey0,
+        EapIdentity,
+        EapPassword,
+        PrivateKeyPassword,
+        WireGuardPrivateKey,
+        PppPassword,
+        VpnService,
+        VpnRemote,
+        VpnUser,
+        VpnSecrets,
+        Permissions,
+        Autoconnect,
+        IPv4Method,
+        IPv4Address,
+        IPv4DNS,
         OSPath,
         Contents,
         Artifact,
@@ -29,18 +99,19 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNMConnectionConfigs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsConnectionConfigs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNMConnectionConfigs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsConnectionConfigs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
-//ARTIFACT: Linux.Network.NM.Connections/Connections
+//ARTIFACT: Linux.Network.NM.Connections/Connections, Linux.Network.NM.Connections/ActiveConnections
+//NOTE: Connections = profiles with an entry in /var/lib/NetworkManager/timestamps; ActiveConnections = the same rows for profiles up at collection time (Active = true; empty on Connections rows). Timestamp = LastActivated (when the host last joined that network)
 .create table LinuxNetworkNMConnections (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    ConnectionName: string,
     Type: string,
-    Device: string,
+    Interface: string,
     UUID: string,
     LastActivated: datetime,
+    Active: bool,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -50,21 +121,25 @@
 
 .create-or-alter function RouteLinuxNetworkNMConnectionsConnections() {
     RawVelociraptorEvents
-    | where Artifact == "Linux.Network.NM.Connections/Connections"
-    | extend 
-        Name = tostring(RawData.Name),
+    | where Artifact in ("Linux.Network.NM.Connections/Connections", "Linux.Network.NM.Connections/ActiveConnections")
+    | extend
+        ConnectionName = tostring(RawData.Name),
         Type = tostring(RawData.Type),
-        Device = tostring(RawData.Device),
+        Interface = tostring(RawData.Device),
         UUID = tostring(RawData.UUID),
-        LastActivated = todatetime(RawData.LastActivated)
+        LastActivated = todatetime(RawData.LastActivated),
+        Active = iff(Artifact endswith "/ActiveConnections", true, bool(null))
+    | extend LastActivated = iff(LastActivated < datetime(1971-01-01), datetime(null), LastActivated)
+    | extend Timestamp = coalesce(LastActivated, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Name,
+        ConnectionName,
         Type,
-        Device,
+        Interface,
         UUID,
         LastActivated,
+        Active,
         Artifact,
         Organization,
         ClientId,
@@ -72,31 +147,32 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNMConnections policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNMConnections policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Network.NM.Connections/DeviceStatus
+//NOTE: nmcli -t lists ([[{"IP4.ADDRESS[1]": ...}]]) are flattened to string arrays (null when empty); nmcli escapes ":" as "\:" (IPv6, MacAddress), unescaped here. State "100 (connected)" -> StateCode 100, State "connected". Timestamp = collection time (no event time in output)
 .create table LinuxNetworkNMDeviceStatus (
     Timestamp: datetime,
     Hostname: string,
-    Device: string,
+    Interface: string,
     Type: string,
     State: string,
+    StateCode: int,
     Connection: string,
-    Mac: string,
-    MTU: string,
-    Gateway: string,
-    Addresses: dynamic,
-    Routes: dynamic,
-    DNSServers: dynamic,
-    DNSDomains: dynamic,
-    DNSSearches: dynamic,
+    MacAddress: string,
+    MTU: int,
+    IPv4Addresses: dynamic,
+    IPv4Gateway: string,
+    IPv4DNSServers: dynamic,
+    IPv4DNSDomains: dynamic,
+    IPv4DNSSearches: dynamic,
+    IPv4Routes: dynamic,
     IPv6Addresses: dynamic,
-    IPv6Routes: dynamic,
     IPv6Gateway: string,
     IPv6DNSServers: dynamic,
     IPv6DNSDomains: dynamic,
     IPv6DNSSearches: dynamic,
+    IPv6Routes: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -105,48 +181,52 @@
 )
 
 .create-or-alter function RouteLinuxNetworkNMConnectionsDeviceStatus() {
+    let NmList = (x: dynamic) { extract_all(@'\[\d+\]":"([^"]+)"', replace_string(tostring(x), @'\\:', ':')) };
     RawVelociraptorEvents
     | where Artifact == "Linux.Network.NM.Connections/DeviceStatus"
-    | extend 
-        Device = tostring(RawData.Device),
+    | extend
+        Interface = tostring(RawData.Device),
         Type = tostring(RawData.Type),
-        State = tostring(RawData.State),
+        State = trim(@'\s', extract(@'\((.*)\)', 1, tostring(RawData.State))),
+        StateCode = toint(extract(@'^\s*(\d+)', 1, tostring(RawData.State))),
         Connection = tostring(RawData.Connection),
-        Mac = tostring(RawData.Mac),
-        MTU = tostring(RawData.MTU),
-        Gateway = tostring(RawData.Gateway),
-        Addresses = RawData.Addresses,
-        Routes = RawData.Routes,
-        DNSServers = RawData.DNSServers,
-        DNSDomains = RawData.DNSDomains,
-        DNSSearches = RawData.DNSSearches,
-        IPv6Addresses = RawData._IPv6Addresses,
-        IPv6Routes = RawData._IPv6Routes,
-        IPv6Gateway = tostring(RawData._IPv6Gateway),
-        IPv6DNSServers = RawData._IPv6DNSServers,
-        IPv6DNSDomains = RawData._IPv6DNSDomains,
-        IPv6DNSSearches = RawData._IPv6DNSSearches
+        MacAddress = tolower(replace_string(tostring(RawData.Mac), @'\:', ':')),
+        MTU = toint(RawData.MTU),
+        IPv4Addresses = NmList(RawData.Addresses),
+        IPv4Gateway = tostring(RawData.Gateway),
+        IPv4DNSServers = NmList(RawData.DNSServers),
+        IPv4DNSDomains = NmList(RawData.DNSDomains),
+        IPv4DNSSearches = NmList(RawData.DNSSearches),
+        IPv4Routes = RawData.Routes,
+        IPv6Addresses = NmList(RawData._IPv6Addresses),
+        IPv6Gateway = replace_string(tostring(RawData._IPv6Gateway), @'\:', ':'),
+        IPv6DNSServers = NmList(RawData._IPv6DNSServers),
+        IPv6DNSDomains = NmList(RawData._IPv6DNSDomains),
+        IPv6DNSSearches = NmList(RawData._IPv6DNSSearches),
+        IPv6Routes = todynamic(replace_string(tostring(RawData._IPv6Routes), @'\\:', ':'))
+    | extend State = iff(isempty(State), tostring(RawData.State), State)
     | project
         Timestamp,
         Hostname,
-        Device,
+        Interface,
         Type,
         State,
+        StateCode,
         Connection,
-        Mac,
+        MacAddress,
         MTU,
-        Gateway,
-        Addresses,
-        Routes,
-        DNSServers,
-        DNSDomains,
-        DNSSearches,
+        IPv4Addresses,
+        IPv4Gateway,
+        IPv4DNSServers,
+        IPv4DNSDomains,
+        IPv4DNSSearches,
+        IPv4Routes,
         IPv6Addresses,
-        IPv6Routes,
         IPv6Gateway,
         IPv6DNSServers,
         IPv6DNSDomains,
         IPv6DNSSearches,
+        IPv6Routes,
         Artifact,
         Organization,
         ClientId,
@@ -154,16 +234,124 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNMDeviceStatus policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsDeviceStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNMDeviceStatus policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsDeviceStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Network.NM.Connections/AvailableAccessPoints
+//NOTE: Wi-Fi access points visible at collection time (geolocation evidence). Timestamp = collection time (no event time in output)
+.create table LinuxNetworkNMAvailableAccessPoints (
+    Timestamp: datetime,
+    Hostname: string,
+    SSID: string,
+    BSSID: string,
+    Interface: string,
+    Active: bool,
+    InUse: bool,
+    Signal: int,
+    Security: string,
+    Mode: string,
+    Channel: int,
+    Frequency: string,
+    Rate: string,
+    WPAFlags: string,
+    RSNFlags: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxNetworkNMAvailableAccessPoints() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Network.NM.Connections/AvailableAccessPoints"
+    | extend
+        SSID = tostring(RawData.SSID),
+        BSSID = tolower(replace_string(tostring(RawData.BSSID), @'\:', ':')),
+        Interface = tostring(RawData.Device),
+        Active = tobool(RawData.Active),
+        InUse = tobool(RawData.InUse),
+        Signal = toint(RawData.Signal),
+        Security = tostring(RawData.Security),
+        Mode = tostring(RawData.Mode),
+        Channel = toint(RawData.Chan),
+        Frequency = tostring(RawData.Freq),
+        Rate = tostring(RawData.Rate),
+        WPAFlags = tostring(RawData.WPAFlags),
+        RSNFlags = tostring(RawData.RSNFlags)
+    | project
+        Timestamp,
+        Hostname,
+        SSID,
+        BSSID,
+        Interface,
+        Active,
+        InUse,
+        Signal,
+        Security,
+        Mode,
+        Channel,
+        Frequency,
+        Rate,
+        WPAFlags,
+        RSNFlags,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxNetworkNMAvailableAccessPoints policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMAvailableAccessPoints()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Linux.Network.NM.Connections/SeenBSSIDs
+//NOTE: One row per BSSID NetworkManager has seen for a known profile (/var/lib/NetworkManager/seen-bssids; geolocation evidence). Timestamp = collection time (no event time in output)
+.create table LinuxNetworkNMSeenBSSIDs (
+    Timestamp: datetime,
+    Hostname: string,
+    ConnectionName: string,
+    BSSID: string,
+    UUID: string,
+    Interface: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxNetworkNMSeenBSSIDs() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Network.NM.Connections/SeenBSSIDs"
+    | mv-expand BSSID_ = RawData.BSSIDs to typeof(string)
+    | extend
+        ConnectionName = tostring(RawData.Name),
+        BSSID = tolower(BSSID_),
+        UUID = tostring(RawData.UUID),
+        Interface = tostring(RawData.Device)
+    | project
+        Timestamp,
+        Hostname,
+        ConnectionName,
+        BSSID,
+        UUID,
+        Interface,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxNetworkNMSeenBSSIDs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMSeenBSSIDs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Network.NM.Connections/State
+//NOTE: Timestamp = collection time (no event time in output)
 .create table LinuxNetworkNMState (
     Timestamp: datetime,
     Hostname: string,
-    NetworkingEnabled: string,
-    WirelessEnabled: string,
-    WWANEnabled: string,
+    NetworkingEnabled: bool,
+    WirelessEnabled: bool,
+    WWANEnabled: bool,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -174,10 +362,10 @@
 .create-or-alter function RouteLinuxNetworkNMConnectionsState() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Network.NM.Connections/State"
-    | extend 
-        NetworkingEnabled = tostring(RawData.NetworkingEnabled),
-        WirelessEnabled = tostring(RawData.WirelessEnabled),
-        WWANEnabled = tostring(RawData.WWANEnabled)
+    | extend
+        NetworkingEnabled = tobool(RawData.NetworkingEnabled),
+        WirelessEnabled = tobool(RawData.WirelessEnabled),
+        WWANEnabled = tobool(RawData.WWANEnabled)
     | project
         Timestamp,
         Hostname,
@@ -191,5 +379,4 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNMState policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNMState policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNMConnectionsState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

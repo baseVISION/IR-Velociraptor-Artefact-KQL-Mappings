@@ -1,13 +1,16 @@
 //ARTIFACT: Windows.System.Shares
+//NOTE: WMI Win32_Share; OSPath = shared local directory; Hidden = share name ends with $ (admin/hidden share); the share Type and Description are not emitted upstream
+//NOTE: InstallDate = WMI CIM string parsed with make_datetime (todatetime misreads it); Win32_Share rarely fills it, so Timestamp is normally the collection time
 .create table WindowsSystemShares (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
-    Path: string,
+    OSPath: string,
+    Hidden: bool,
     Caption: string,
     Status: string,
-    MaximumAllowed: long,
     AllowMaximum: bool,
+    MaximumAllowed: long,
     InstallDate: datetime,
     Artifact: string,
     Organization: string,
@@ -19,23 +22,28 @@
 .create-or-alter function RouteWindowsSystemShares() {
     RawVelociraptorEvents
     | where Artifact == "Windows.System.Shares"
-    | extend 
+    | extend InstallDate_ = tostring(RawData.InstallDate)
+    | extend
         Name = tostring(RawData.Name),
-        Path = tostring(RawData.Path),
+        OSPath = tostring(RawData.Path),
+        Hidden = tostring(RawData.Name) endswith "$",
         Caption = tostring(RawData.Caption),
         Status = tostring(RawData.Status),
-        MaximumAllowed = tolong(RawData.MaximumAllowed),
         AllowMaximum = tobool(RawData.AllowMaximum),
-        InstallDate = todatetime(RawData.InstallDate)
-    | project 
-        Timestamp, 
-        Hostname, 
+        MaximumAllowed = tolong(RawData.MaximumAllowed),
+        InstallDate = make_datetime(toint(substring(InstallDate_, 0, 4)), toint(substring(InstallDate_, 4, 2)), toint(substring(InstallDate_, 6, 2)), toint(substring(InstallDate_, 8, 2)), toint(substring(InstallDate_, 10, 2)), todouble(substring(InstallDate_, 12, 9))) - toint(substring(InstallDate_, 21, 4)) * 1m
+    | extend InstallDate = iff(InstallDate < datetime(1971-01-01), datetime(null), InstallDate)
+    | extend Timestamp = coalesce(InstallDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         Name,
-        Path,
+        OSPath,
+        Hidden,
         Caption,
         Status,
-        MaximumAllowed,
         AllowMaximum,
+        MaximumAllowed,
         InstallDate,
         Artifact,
         Organization,
@@ -44,4 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemShares policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemShares()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSystemShares policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemShares()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemCriticalServices policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCriticalServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemCriticalServices policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCriticalServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

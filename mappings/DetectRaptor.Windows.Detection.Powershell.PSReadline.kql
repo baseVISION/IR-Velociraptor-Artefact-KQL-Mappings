@@ -1,17 +1,19 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.Powershell.PSReadline
+//NOTE: Timestamp = ConsoleHost_history.txt Mtime (time of the LAST command typed, PSReadline has no per-line time); LineNum orders the commands
 .create table DetectRaptorWindowsDetectionPowershellPSReadline (
     Timestamp: datetime,
     Hostname: string,
-    RuleName: string,
-    Username: string,
+    Rule: string,
+    User: string,
     Line: string,
     LineNum: long,
-    FileMtime: datetime,
-    FileCtime: datetime,
-    FileBtime: datetime,
-    FileSize: long,
+    OSPath: string,
     RuleID: string,
     RuleRegex: string,
+    Mtime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    Size: long,
     FileInfo: dynamic,
     Artifact: string,
     Organization: string,
@@ -23,32 +25,38 @@
 .create-or-alter function RouteDetectRaptorWindowsDetectionPowershellPSReadline() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.Powershell.PSReadline"
-    | extend 
-        RuleID = tostring(RawData.RuleID),
-        RuleName = tostring(RawData.RuleName),
-        RuleRegex = tostring(RawData.RuleRegex),
-        Username = tostring(RawData.Username),
-        LineNum = tolong(RawData.LineNum),
+    | extend
+        Mtime_ = todatetime(RawData.FileInfo.Mtime),
+        Ctime_ = todatetime(RawData.FileInfo.Ctime),
+        Btime_ = todatetime(RawData.FileInfo.Btime)
+    | extend
+        Rule = tostring(RawData.RuleName),
+        User = tostring(RawData.Username),
         Line = tostring(RawData.Line),
-        FileMtime = todatetime(RawData.FileInfo.Mtime),
-        FileCtime = todatetime(RawData.FileInfo.Ctime),
-        FileBtime = todatetime(RawData.FileInfo.Btime),
-        FileSize = tolong(RawData.FileInfo.Size),
+        LineNum = tolong(RawData.LineNum),
+        OSPath = tostring(RawData.FileInfo.OSPath),
+        RuleID = tostring(RawData.RuleID),
+        RuleRegex = tostring(RawData.RuleRegex),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        Size = tolong(RawData.FileInfo.Size),
         FileInfo = RawData.FileInfo
-    | extend Timestamp = FileMtime
-    | project 
-        Timestamp, 
-        Hostname, 
-        RuleName,
-        Username,
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        User,
         Line,
         LineNum,
-        FileMtime,
-        FileCtime,
-        FileBtime,
-        FileSize,
+        OSPath,
         RuleID,
         RuleRegex,
+        Mtime,
+        Ctime,
+        Btime,
+        Size,
         FileInfo,
         Artifact,
         Organization,
@@ -57,4 +65,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionPowershellPSReadline policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionPowershellPSReadline()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionPowershellPSReadline policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionPowershellPSReadline()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

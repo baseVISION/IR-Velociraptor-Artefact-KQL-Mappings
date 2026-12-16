@@ -57,5 +57,4 @@
         IngestionTime
 }
 
-.alter table GenericClientADStatus policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientADStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericClientADStatus policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientADStatus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

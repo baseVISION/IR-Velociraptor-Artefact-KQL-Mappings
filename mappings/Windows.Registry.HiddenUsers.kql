@@ -1,12 +1,12 @@
 //ARTIFACT: Windows.Registry.HiddenUsers
-//NOTE: Name = account listed under Winlogon\SpecialAccounts\UserList, Value 0 = hidden from the logon screen (T1564.002); Timestamp = UserList key LastWrite (Modified)
+//NOTE: User = account (value Name) listed under Winlogon\SpecialAccounts\UserList, Value 0 = hidden from the logon screen (T1564.002); Timestamp = UserList key LastWrite (Modified)
 .create table WindowsRegistryHiddenUsers (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    User: string,
     Value: long,
     ValueType: string,
-    FullPath: string,
+    OSPath: string,
     Modified: datetime,
     Data: dynamic,
     Sys: dynamic,
@@ -21,10 +21,10 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.HiddenUsers"
     | extend
-        Name = tostring(RawData.Name),
+        User = tostring(RawData.Name),
         Value = tolong(RawData.Data.value),
         ValueType = tostring(RawData.Data["type"]),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Modified = todatetime(RawData.Modified),
         Data = RawData.Data,
         Sys = RawData.Sys
@@ -32,10 +32,10 @@
     | project
         Timestamp,
         Hostname,
-        Name,
+        User,
         Value,
         ValueType,
-        FullPath,
+        OSPath,
         Modified,
         Data,
         Sys,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryHiddenUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHiddenUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryHiddenUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHiddenUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

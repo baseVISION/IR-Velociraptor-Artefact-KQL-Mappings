@@ -34,5 +34,4 @@
         IngestionTime
 }
 
-.alter table LinuxRHELPackages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRHELPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxRHELPackages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxRHELPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

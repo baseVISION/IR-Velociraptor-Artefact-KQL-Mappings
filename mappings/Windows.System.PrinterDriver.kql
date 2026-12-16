@@ -7,7 +7,7 @@
     DriverPath: string,
     ConfigFile: string,
     DataFile: string,
-    Version: int,
+    DriverVersion: int,
     SupportedPlatform: string,
     Artifact: string,
     Organization: string,
@@ -24,7 +24,7 @@
         DriverPath = tostring(RawData.DriverPath),
         ConfigFile = tostring(RawData.ConfigFile),
         DataFile = tostring(RawData.DataFile),
-        Version = toint(RawData.Version),
+        DriverVersion = toint(RawData.Version),
         SupportedPlatform = tostring(RawData.SupportedPlatform)
     | project
         Timestamp,
@@ -33,7 +33,7 @@
         DriverPath,
         ConfigFile,
         DataFile,
-        Version,
+        DriverVersion,
         SupportedPlatform,
         Artifact,
         Organization,
@@ -42,8 +42,7 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPrinterDriver policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPrinterDriver()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemPrinterDriver policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPrinterDriver()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.System.PrinterDriver/BinaryCheck
 //NOTE: one row per distinct driver/config/data file with hash, PE info and Authenticode; Timestamp = collection time (no event time in output)
@@ -95,5 +94,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPrinterDriverBinaryCheck policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPrinterDriverBinaryCheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemPrinterDriverBinaryCheck policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPrinterDriverBinaryCheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

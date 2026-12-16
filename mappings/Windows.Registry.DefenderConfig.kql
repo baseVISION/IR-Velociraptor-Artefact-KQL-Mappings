@@ -1,5 +1,6 @@
 //ARTIFACT: Windows.Registry.DefenderConfig
 //NOTE: Defender policy values (DisableAntiSpyware, Exclusions...); Timestamp = key LastWrite
+//NOTE: RegKey/KeyName are always empty with the upstream artifact (it reads OSPath.dirname/basename in lowercase, which is null); for Exclusions the excluded item is the value NAME, so it is lost - use a raw registry glob of the Defender keys for exclusions
 .create table WindowsRegistryDefenderConfig (
     Timestamp: datetime,
     Hostname: string,
@@ -40,5 +41,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryDefenderConfig policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryDefenderConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryDefenderConfig policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryDefenderConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

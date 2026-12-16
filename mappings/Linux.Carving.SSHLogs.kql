@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Carving.SSHLogs
-//NOTE: sshd Accepted/Failed lines carved from the raw device (also deleted/rotated logs); Timestamp = parsed syslog time (no year in syslog, the parser assumes one); Offset = byte offset on Device
+//NOTE: sshd Accepted/Failed lines carved from the raw device (also deleted/rotated logs); Timestamp = Time = syslog time in host local time, parsed as UTC (no year in syslog, the parser assumes one); Offset = byte offset on Device
 .create table LinuxCarvingSSHLogs (
     Timestamp: datetime,
     Hostname: string,

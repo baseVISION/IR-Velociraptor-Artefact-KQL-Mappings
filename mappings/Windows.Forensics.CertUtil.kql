@@ -1,18 +1,24 @@
 //ARTIFACT: Windows.Forensics.CertUtil
+//NOTE: CryptnetUrlCache downloads (certutil/BITS/crypt API); OSPath = cached content file; User = profile owning the cache (SYSTEM for systemprofile); ETag = HTTP ETag of the download (not a file hash); SHA256 only with AlsoUpload=Y; VersionInformation/Authenticode are null for non-PE content (artifact emits 'N/A'); Timestamp = DownloadTime
 .create table WindowsForensicsCertUtil (
     Timestamp: datetime,
     Hostname: string,
-    DownloadTime: datetime,
     URL: string,
-    UrlTLD: string,
-    Hash: string,
-    FileSize: long,
-    VersionInformation: string,
-    Authenticode: string,
+    UrlHost: string,
+    User: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    ETag: string,
+    OriginalFileName: string,
+    AuthenticodeTrusted: string,
+    AuthenticodeSubjectName: string,
+    DownloadTime: datetime,
     MetadataFile: string,
-    ContentPath: string,
-    MetdataUpload: string,
-    Upload: string,
+    VersionInformation: dynamic,
+    Authenticode: dynamic,
+    Upload: dynamic,
+    MetadataUpload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,33 +29,45 @@
 .create-or-alter function RouteWindowsForensicsCertUtil() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.CertUtil"
-    | extend 
-        DownloadTime = todatetime(RawData.DownloadTime),
+    | extend
+        DownloadTime_ = todatetime(RawData.DownloadTime),
         URL = tostring(RawData.URL),
-        UrlTLD = tostring(RawData.UrlTLD),
-        Hash = tostring(RawData.Hash),
-        FileSize = tolong(RawData.FileSize),
-        VersionInformation = tostring(RawData.VersionInformation),
-        Authenticode = tostring(RawData.Authenticode),
+        UrlHost = tostring(RawData.UrlTLD),
         MetadataFile = tostring(RawData._MetadataFile),
-        ContentPath = tostring(RawData._ContentPath),
-        MetdataUpload = tostring(RawData._MetdataUpload),
-        Upload = tostring(RawData._Upload)
-    | extend Timestamp = DownloadTime
-    | project 
-        Timestamp, 
-        Hostname, 
-        DownloadTime,
+        OSPath = tostring(RawData._ContentPath),
+        Size = tolong(RawData.FileSize),
+        SHA256 = tostring(RawData._Upload.sha256),
+        ETag = tostring(RawData.Hash),
+        VersionInformation = iff(gettype(RawData.VersionInformation) == "dictionary", RawData.VersionInformation, dynamic(null)),
+        Authenticode = iff(gettype(RawData.Authenticode) == "dictionary", RawData.Authenticode, dynamic(null)),
+        Upload = iff(gettype(RawData._Upload) == "dictionary", RawData._Upload, dynamic(null)),
+        MetadataUpload = iff(gettype(RawData._MetdataUpload) == "dictionary", RawData._MetdataUpload, dynamic(null))
+    | extend
+        DownloadTime = iff(DownloadTime_ < datetime(1971-01-01), datetime(null), DownloadTime_),
+        User = coalesce(extract(@'(?i)[\\/]Users[\\/]([^\\/]+)[\\/]', 1, MetadataFile), iff(MetadataFile matches regex @'(?i)systemprofile', 'SYSTEM', '')),
+        OriginalFileName = tostring(VersionInformation.OriginalFilename),
+        AuthenticodeTrusted = tostring(Authenticode.Trusted),
+        AuthenticodeSubjectName = tostring(Authenticode.SubjectName)
+    | extend Timestamp = coalesce(DownloadTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         URL,
-        UrlTLD,
-        Hash,
-        FileSize,
+        UrlHost,
+        User,
+        OSPath,
+        Size,
+        SHA256,
+        ETag,
+        OriginalFileName,
+        AuthenticodeTrusted,
+        AuthenticodeSubjectName,
+        DownloadTime,
+        MetadataFile,
         VersionInformation,
         Authenticode,
-        MetadataFile,
-        ContentPath,
-        MetdataUpload,
         Upload,
+        MetadataUpload,
         Artifact,
         Organization,
         ClientId,
@@ -57,4 +75,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsCertUtil policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsCertUtil()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsCertUtil policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsCertUtil()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

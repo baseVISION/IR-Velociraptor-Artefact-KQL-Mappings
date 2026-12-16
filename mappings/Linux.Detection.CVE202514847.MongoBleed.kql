@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Detection.CVE202514847.MongoBleed/MongoDBLogAnalysis, Linux.Detection.CVE202514847.MongoBleed/DockerMongoDBLogs
-//NOTE: MongoDBLogAnalysis + DockerMongoDBLogs share one table (SourceView; ContainerName only for Docker): connection stats per source IP; Timestamp = LastSeen
+//NOTE: MongoDBLogAnalysis + DockerMongoDBLogs share one table (SourceView; ContainerName only for Docker): connection stats per source IP; Timestamp = LastSeen; DurationSeconds parsed from the artifact's 'Duration' text ('150.0s')
 .create table LinuxDetectionCVE202514847MongoBleed (
     Timestamp: datetime,
     Hostname: string,
@@ -10,7 +10,7 @@
     Disconnections: long,
     FirstSeen: datetime,
     LastSeen: datetime,
-    Duration: string,
+    DurationSeconds: real,
     Velocity: string,
     MetadataRate: string,
     ContainerName: string,
@@ -35,7 +35,7 @@
         Disconnections = tolong(RawData.Disconnections),
         FirstSeen = todatetime(RawData.FirstSeen),
         LastSeen = todatetime(RawData.LastSeen),
-        Duration = tostring(RawData.Duration),
+        DurationSeconds = toreal(trim_end(@'s', tostring(RawData.Duration))),
         Velocity = tostring(RawData.Velocity),
         MetadataRate = tostring(RawData.MetadataRate),
         ContainerName = tostring(RawData.ContainerName),
@@ -53,7 +53,7 @@
         Disconnections,
         FirstSeen,
         LastSeen,
-        Duration,
+        DurationSeconds,
         Velocity,
         MetadataRate,
         ContainerName,
@@ -67,18 +67,18 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionCVE202514847MongoBleed policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202514847MongoBleed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionCVE202514847MongoBleed policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202514847MongoBleed()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Detection.CVE202514847.MongoBleed/RawConnectionEvents
-//NOTE: raw MongoDB connection log events (ids 22943 accepted, 51800 client metadata, 22944 end); Timestamp = log time (t.$date)
+//NOTE: raw MongoDB connection log events (ids 22943 accepted, 51800 client metadata, 22944 end); Timestamp = log time (t.$date); SourceIP = Remote without port
 .create table LinuxDetectionCVE202514847MongoBleedRawConnectionEvents (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
+    SourceIP: string,
     Remote: string,
     Message: string,
-    EventId: int,
+    EventID: int,
     ConnectionId: long,
     ConnectionCount: long,
     LogFile: string,
@@ -95,8 +95,9 @@
     | extend
         EventTime = todatetime(RawData["Timestamp"]),
         Remote = tostring(RawData.Remote),
+        SourceIP = extract(@'^\[?(.*?)\]?:\d+$', 1, tostring(RawData.Remote)),
         Message = tostring(RawData.Message),
-        EventId = toint(RawData.EventId),
+        EventID = toint(RawData.EventId),
         ConnectionId = tolong(RawData.ConnectionId),
         ConnectionCount = tolong(RawData.ConnectionCount),
         LogFile = tostring(RawData.LogFile)
@@ -105,9 +106,10 @@
         Timestamp,
         Hostname,
         EventTime,
+        SourceIP,
         Remote,
         Message,
-        EventId,
+        EventID,
         ConnectionId,
         ConnectionCount,
         LogFile,
@@ -118,5 +120,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionCVE202514847MongoBleedRawConnectionEvents policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202514847MongoBleedRawConnectionEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionCVE202514847MongoBleedRawConnectionEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202514847MongoBleedRawConnectionEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

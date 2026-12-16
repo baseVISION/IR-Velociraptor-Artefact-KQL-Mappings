@@ -1,1 +1,1 @@
-{"_artifact": "Linux.Proc.Arp", "row": {"IP_address": "192.0.2.1", "HW_type": "0x1", "Flags": "0x2", "HW_address": "00:00:5e:00:53:01", "Mask": "*", "Device": "eth0"}, "_collection_time": true}
+{"_artifact": "Linux.Proc.Arp", "_source": "synthetic from artifact definition 2026-12-15", "row": {"IP_address": "192.0.2.1", "HW_type": "0x1", "Flags": "0x2", "HW_address": "00:00:5e:00:53:01", "Mask": "*", "Device": "eth0"}, "_collection_time": true}

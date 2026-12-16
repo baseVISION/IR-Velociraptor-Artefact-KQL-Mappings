@@ -1,13 +1,16 @@
 //ARTIFACT: Windows.Forensics.RDPCache/TargetFiles
+//NOTE: RDP bitmap cache files of outbound RDP sessions; User = profile owning the cache (the account that RDP'd out); Timestamp = cache file Mtime (end of the user's last outbound RDP session); Upload only with UploadRDPCache=Y
 .create table WindowsForensicsRDPCacheTargetFiles (
     Timestamp: datetime,
     Hostname: string,
+    User: string,
+    OSPath: string,
+    Size: long,
     Mtime: datetime,
     Btime: datetime,
     Ctime: datetime,
     Atime: datetime,
-    OSPath: string,
-    Size: long,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,22 +22,28 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.RDPCache/TargetFiles"
     | extend
-        Mtime = todatetime(RawData.Mtime),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        Mtime_ = todatetime(RawData.Mtime),
         Btime = todatetime(RawData.Btime),
         Ctime = todatetime(RawData.Ctime),
         Atime = todatetime(RawData.Atime),
-        OSPath = tostring(RawData.OSPath),
-        Size = tolong(RawData.Size)
-    | extend Timestamp = Mtime
+        Upload = RawData.CacheUpload
+    | extend
+        User = extract(@'(?i)[\\/](?:Users|Documents and Settings)[\\/]([^\\/]+)[\\/]', 1, OSPath),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
+        User,
+        OSPath,
+        Size,
         Mtime,
         Btime,
         Ctime,
         Atime,
-        OSPath,
-        Size,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -42,20 +51,21 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsRDPCacheTargetFiles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRDPCacheTargetFiles()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsRDPCacheTargetFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRDPCacheTargetFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.RDPCache/Parsed
-//NOTE: only with ParseCache=Y (default N; ExtensiveHunt sets Y); one row per cached tile, no per-tile time: Timestamp = collection time (no event time in output) (see WindowsForensicsRDPCacheTargetFiles for the cache file Mtime)
+//NOTE: only with ParseCache=Y (default N; ExtensiveHunt sets Y); one row per cached tile, no per-tile time: Timestamp = collection time (no event time in output) (see WindowsForensicsRDPCacheTargetFiles for the cache file Mtime); OSPath = the cache .bin the tile came from, User = its profile owner
 .create table WindowsForensicsRDPCacheParsed (
     Timestamp: datetime,
     Hostname: string,
-    SourceFile: string,
+    User: string,
+    OSPath: string,
     BmpName: string,
     Width: long,
     Height: long,
     DataLength: long,
     DataOffset: long,
-    BmpUploadSha256: string,
+    UploadSHA256: string,
     BmpUpload: dynamic,
     Header: string,
     Artifact: string,
@@ -69,25 +79,27 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.RDPCache/Parsed"
     | extend
-        SourceFile = tostring(RawData.SourceFile),
+        OSPath = tostring(RawData.SourceFile),
         BmpName = tostring(RawData.BmpName),
         Width = tolong(RawData.Width),
         Height = tolong(RawData.Height),
         DataLength = tolong(RawData.DataLength),
         DataOffset = tolong(RawData.DataOffset),
-        BmpUploadSha256 = tostring(RawData.BmpUpload.sha256),
+        UploadSHA256 = tostring(RawData.BmpUpload.sha256),
         BmpUpload = RawData.BmpUpload,
         Header = tostring(RawData.Header)
+    | extend User = extract(@'(?i)[\\/](?:Users|Documents and Settings)[\\/]([^\\/]+)[\\/]', 1, OSPath)
     | project
         Timestamp,
         Hostname,
-        SourceFile,
+        User,
+        OSPath,
         BmpName,
         Width,
         Height,
         DataLength,
         DataOffset,
-        BmpUploadSha256,
+        UploadSHA256,
         BmpUpload,
         Header,
         Artifact,

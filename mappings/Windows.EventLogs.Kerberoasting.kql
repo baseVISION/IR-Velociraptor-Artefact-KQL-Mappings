@@ -7,11 +7,11 @@
     TargetDomainName: string,
     ServiceName: string,
     ServiceSid: string,
-    IpAddress: string,
-    IpPort: string,
+    SourceIP: string,
+    SourcePort: int,
     TicketEncryptionType: long,
     TicketOptions: long,
-    Status: long,
+    Status: int,
     TransmittedServices: string,
     EventID: int,
     Computer: string,
@@ -32,11 +32,11 @@
         TargetDomainName = tostring(RawData.TargetDomainName),
         ServiceName = tostring(RawData.ServiceName),
         ServiceSid = tostring(RawData.ServiceSid),
-        IpAddress = tostring(RawData.IpAddress),
-        IpPort = tostring(RawData.IpPort),
+        SourceIP = tostring(RawData.IpAddress),
+        SourcePort = toint(RawData.IpPort),
         TicketEncryptionType = tolong(RawData.TicketEncryptionType),
         TicketOptions = tolong(RawData.TicketOptions),
-        Status = tolong(RawData.Status),
+        Status = toint(RawData.Status),
         TransmittedServices = tostring(RawData.TransmittedServices),
         EventID = toint(RawData.EventID),
         Computer = tostring(RawData.Computer),
@@ -50,8 +50,8 @@
         TargetDomainName,
         ServiceName,
         ServiceSid,
-        IpAddress,
-        IpPort,
+        SourceIP,
+        SourcePort,
         TicketEncryptionType,
         TicketOptions,
         Status,
@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsKerberoasting policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsKerberoasting()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsKerberoasting policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsKerberoasting()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

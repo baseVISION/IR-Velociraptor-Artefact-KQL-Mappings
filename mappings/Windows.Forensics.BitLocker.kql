@@ -95,7 +95,7 @@
 .alter table WindowsForensicsBitLockerPolicies policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBitLockerPolicies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.BitLocker/ManagementEvents
-//NOTE: Result field Timestamp (event time) renamed EventTime; only IDs (VolumeGuid, protector GUIDs inside EventData) are kept, no recovery keys are emitted
+//NOTE: Result field Timestamp (event time) renamed EventTime; only IDs (VolumeGUID, protector GUIDs inside EventData) are kept, no recovery keys are emitted
 .create table WindowsForensicsBitLockerManagementEvents (
     Timestamp: datetime,
     Hostname: string,
@@ -103,7 +103,7 @@
     EventID: int,
     Action: string,
     DriveVolume: string,
-    VolumeGuid: string,
+    VolumeGUID: string,
     UserSID: string,
     Computer: string,
     RecordID: long,
@@ -123,7 +123,7 @@
         EventID = toint(RawData.EventID),
         Action = tostring(RawData.Action),
         DriveVolume = tostring(RawData.DriveVolume),
-        VolumeGuid = tostring(RawData.VolumeGuid),
+        VolumeGUID = tostring(RawData.VolumeGuid),
         UserSID = tostring(RawData.UserSID),
         Computer = tostring(RawData.Computer),
         RecordID = tolong(RawData.RecordID),
@@ -136,7 +136,7 @@
         EventID,
         Action,
         DriveVolume,
-        VolumeGuid,
+        VolumeGUID,
         UserSID,
         Computer,
         RecordID,

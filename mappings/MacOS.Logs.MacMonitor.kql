@@ -9,7 +9,7 @@
     InitiatingProcessPath: string,
     InitiatingUser: string,
     InitiatingEffectiveUser: string,
-    InitiatingPID: long,
+    InitiatingPid: long,
     InitiatingProcessSigningID: string,
     InitiatingProcessCDHash: string,
     InitiatingProcessQuarantineType: long,
@@ -40,7 +40,7 @@
         InitiatingProcessPath = tostring(RawData.InitiatingProcessPath),
         InitiatingUser = tostring(RawData.InitiatingUser),
         InitiatingEffectiveUser = tostring(RawData.InitiatingEffectiveUser),
-        InitiatingPID = tolong(RawData.InitiatingPID),
+        InitiatingPid = tolong(RawData.InitiatingPID),
         InitiatingProcessSigningID = tostring(RawData.InitiatingProcessSigningID),
         InitiatingProcessCDHash = tostring(RawData.InitiatingProcessCDHash),
         InitiatingProcessQuarantineType = tolong(RawData.InitiatingProcessQuarantineType),
@@ -64,7 +64,7 @@
         InitiatingProcessPath,
         InitiatingUser,
         InitiatingEffectiveUser,
-        InitiatingPID,
+        InitiatingPid,
         InitiatingProcessSigningID,
         InitiatingProcessCDHash,
         InitiatingProcessQuarantineType,
@@ -85,5 +85,4 @@
         IngestionTime
 }
 
-.alter table MacOSLogsMacMonitor policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSLogsMacMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSLogsMacMonitor policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSLogsMacMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

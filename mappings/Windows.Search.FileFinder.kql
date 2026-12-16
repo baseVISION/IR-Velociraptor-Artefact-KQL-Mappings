@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Search.FileFinder
-//NOTE: Files matching the search globs; Keywords = yara match string (only with YaraRule); Hash/Upload only with Calculate_Hash/Upload_File; Inode only with ntfs accessors; Timestamp = MTime
+//NOTE: Files matching the search globs; Keywords = yara match string (only with YaraRule); Hash/Upload only with Calculate_Hash/Upload_File; Inode only with ntfs accessors; Timestamp = Mtime
 .create table WindowsSearchFileFinder (
     Timestamp: datetime,
     Hostname: string,
@@ -8,10 +8,10 @@
     SHA256: string,
     MD5: string,
     Keywords: string,
-    MTime: datetime,
-    ATime: datetime,
-    CTime: datetime,
-    BTime: datetime,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
     Mode: string,
     IsDir: bool,
     Inode: string,
@@ -34,17 +34,17 @@
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
         Keywords = tostring(RawData.Keywords),
-        MTime = todatetime(RawData.MTime),
-        ATime = todatetime(RawData.ATime),
-        CTime = todatetime(RawData.CTime),
-        BTime = todatetime(RawData.BTime),
+        Mtime = todatetime(RawData.MTime),
+        Atime = todatetime(RawData.ATime),
+        Ctime = todatetime(RawData.CTime),
+        Btime = todatetime(RawData.BTime),
         Mode = tostring(RawData.Mode),
         IsDir = tobool(RawData.IsDir),
         Inode = tostring(RawData.Inode),
         Hash = RawData.Hash,
         Upload = RawData.Upload,
         Data = RawData.Data
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -53,10 +53,10 @@
         SHA256,
         MD5,
         Keywords,
-        MTime,
-        ATime,
-        CTime,
-        BTime,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
         Mode,
         IsDir,
         Inode,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsSearchFileFinder policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSearchFileFinder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

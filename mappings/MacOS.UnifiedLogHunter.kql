@@ -6,7 +6,7 @@
     EventTime: datetime,
     EventMessage: string,
     ProcessImagePath: string,
-    PID: long,
+    Pid: long,
     Subsystem: string,
     Category: string,
     EventType: string,
@@ -16,7 +16,7 @@
     SenderImageUUID: string,
     SenderProgramCounter: long,
     ActivityID: long,
-    ParentActivityID: long,
+    ParentActivityId: long,
     ThreadID: long,
     TraceID: string,
     TimeSinceBoot: long,
@@ -39,7 +39,7 @@
         EventTime = todatetime(RawData.EventTime),
         EventMessage = tostring(RawData.EventMessage),
         ProcessImagePath = tostring(RawData.ProcessImagePath),
-        PID = tolong(RawData.PID),
+        Pid = tolong(RawData.PID),
         Subsystem = tostring(RawData.Subsystem),
         Category = tostring(RawData.Category),
         EventType = tostring(RawData.EventType),
@@ -49,7 +49,7 @@
         SenderImageUUID = tostring(RawData.SenderImageUUID),
         SenderProgramCounter = tolong(RawData.SenderProgramCounter),
         ActivityID = tolong(RawData.ActivityID),
-        ParentActivityID = tolong(RawData.ParentActivityID),
+        ParentActivityId = tolong(RawData.ParentActivityID),
         ThreadID = tolong(RawData["_ThreadID"]),
         TraceID = tostring(RawData["_TraceID"]),
         TimeSinceBoot = tolong(RawData["_TimeSinceBoot"]),
@@ -65,7 +65,7 @@
         EventTime,
         EventMessage,
         ProcessImagePath,
-        PID,
+        Pid,
         Subsystem,
         Category,
         EventType,
@@ -75,7 +75,7 @@
         SenderImageUUID,
         SenderProgramCounter,
         ActivityID,
-        ParentActivityID,
+        ParentActivityId,
         ThreadID,
         TraceID,
         TimeSinceBoot,
@@ -91,5 +91,4 @@
         IngestionTime
 }
 
-.alter table MacOSUnifiedLogHunter policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSUnifiedLogHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSUnifiedLogHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSUnifiedLogHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

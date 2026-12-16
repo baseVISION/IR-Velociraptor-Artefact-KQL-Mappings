@@ -4,9 +4,10 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     ProcessName: string,
     Pid: long,
-    ExePath: string,
+    Exe: string,
     CommandLine: string,
     YaraString: string,
     HitOffset: long,
@@ -26,9 +27,10 @@
     | where Artifact == "Windows.Detection.Yara.Process"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         ProcessName = tostring(RawData.ProcessName),
         Pid = tolong(RawData.Pid),
-        ExePath = tostring(RawData.ExePath),
+        Exe = tostring(RawData.ExePath),
         CommandLine = tostring(RawData.CommandLine),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
@@ -40,9 +42,10 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         ProcessName,
         Pid,
-        ExePath,
+        Exe,
         CommandLine,
         YaraString,
         HitOffset,
@@ -57,5 +60,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionYaraProcess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionYaraProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

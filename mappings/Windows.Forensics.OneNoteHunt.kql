@@ -64,8 +64,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsOneNoteHuntFileSummary policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntFileSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsOneNoteHuntFileSummary policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntFileSummary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.OneNoteHunt/ImageSignatureHits
 //NOTE: one row per embedded image signature ($png, $jpg...) in a OneNote file; Timestamp = collection time (no event time in output)
@@ -111,8 +110,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsOneNoteHuntImageSignatureHits policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntImageSignatureHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsOneNoteHuntImageSignatureHits policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntImageSignatureHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.OneNoteHunt/KeywordHits
 //NOTE: one row per keyword hit ($password, $admin...) in a OneNote file; Timestamp = collection time (no event time in output)
@@ -158,5 +156,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsOneNoteHuntKeywordHits policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntKeywordHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsOneNoteHuntKeywordHits policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsOneNoteHuntKeywordHits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

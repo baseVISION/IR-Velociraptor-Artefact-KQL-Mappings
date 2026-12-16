@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsKACESWProcess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsKACESWProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsKACESWProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsKACESWProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

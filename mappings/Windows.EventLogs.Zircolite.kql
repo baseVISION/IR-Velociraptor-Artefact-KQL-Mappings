@@ -1,11 +1,11 @@
 //ARTIFACT: Windows.EventLogs.Zircolite
-//NOTE: one row per Sigma rule that matched (Count = matched events, Matches = flattened events); Timestamp = SystemTime of the first match (collection time if missing)
+//NOTE: one row per Sigma rule that matched (Rule = rule title, Count = matched events, Matches = flattened events); Timestamp = SystemTime of the first match (collection time if missing)
 .create table WindowsEventLogsZircolite (
     Timestamp: datetime,
     Hostname: string,
     FirstMatchTime: datetime,
-    Detection: string,
-    Severity: string,
+    Rule: string,
+    Level: string,
     MatchCount: long,
     Description: string,
     Tags: dynamic,
@@ -22,8 +22,8 @@
     | where Artifact == "Windows.EventLogs.Zircolite"
     | extend
         FirstMatchTime = todatetime(RawData.Matches[0].SystemTime),
-        Detection = tostring(RawData.Detection),
-        Severity = tostring(RawData.Severity),
+        Rule = tostring(RawData.Detection),
+        Level = tostring(RawData.Severity),
         MatchCount = tolong(RawData["Count"]),
         Description = tostring(RawData.Description),
         Tags = RawData.Tags,
@@ -33,8 +33,8 @@
         Timestamp,
         Hostname,
         FirstMatchTime,
-        Detection,
-        Severity,
+        Rule,
+        Level,
         MatchCount,
         Description,
         Tags,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsZircolite policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsZircolite()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsZircolite policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsZircolite()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

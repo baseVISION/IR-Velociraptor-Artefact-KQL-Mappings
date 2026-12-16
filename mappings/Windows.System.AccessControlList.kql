@@ -36,5 +36,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemAccessControlList policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAccessControlList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemAccessControlList policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAccessControlList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

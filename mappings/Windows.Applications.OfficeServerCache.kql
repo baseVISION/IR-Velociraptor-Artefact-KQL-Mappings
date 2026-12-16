@@ -4,9 +4,9 @@
     Timestamp: datetime,
     Hostname: string,
     Modified: datetime,
-    UserName: string,
+    User: string,
     Name: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,17 +19,17 @@
     | where Artifact == "Windows.Applications.OfficeServerCache"
     | extend
         Modified = todatetime(RawData.Modified),
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         Name = tostring(RawData.Name),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | extend Timestamp = coalesce(Modified, Timestamp)
     | project
         Timestamp,
         Hostname,
         Modified,
-        UserName,
+        User,
         Name,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsOfficeServerCache policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeServerCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsOfficeServerCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeServerCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,10 +1,17 @@
 //ARTIFACT: Linux.System.PAM
+//NOTE: one row per line of /etc/pam.d/*; Timestamp = file mtime; PamService = file name; PamType/Control/Module/ModuleArgs parsed from the line (Include for '@include x' lines) - hunt pam_exec.so / pam_script / unknown modules / 'sufficient pam_permit.so'
 .create table LinuxSystemPAM (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Mtime: datetime,
+    PamService: string,
+    PamType: string,
+    Control: string,
+    Module: string,
+    ModuleArgs: string,
+    Include: string,
     Record: string,
+    Mtime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -17,15 +24,29 @@
     | where Artifact == "Linux.System.PAM"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        Mtime = todatetime(RawData.Mtime),
+        Mtime_ = todatetime(RawData.Mtime),
         Record = tostring(RawData.Record)
-    | extend Timestamp = Mtime
+    | extend
+        PamService = tostring(split(OSPath, "/")[-1]),
+        PamType = iff(Record matches regex @'^\s*@', "", extract(@'^\s*-?(\w+)', 1, Record)),
+        Control = iff(Record matches regex @'^\s*@', "", extract(@'^\s*-?\w+\s+(\[[^\]]*\]|\S+)', 1, Record)),
+        Module = extract(@'(\S+\.so)\b', 1, Record),
+        ModuleArgs = extract(@'\.so\s+(.*)$', 1, Record),
+        Include = extract(@'^\s*@include\s+(\S+)', 1, Record),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
-        Mtime,
+        PamService,
+        PamType,
+        Control,
+        Module,
+        ModuleArgs,
+        Include,
         Record,
+        Mtime,
         Artifact,
         Organization,
         ClientId,
@@ -33,5 +54,4 @@
         IngestionTime
 }
 
-.alter table LinuxSystemPAM policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSystemPAM()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSystemPAM policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSystemPAM()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

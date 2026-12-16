@@ -49,5 +49,4 @@
         IngestionTime
 }
 
-.alter table WindowsPersistenceVscodeTasks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceVscodeTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsPersistenceVscodeTasks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceVscodeTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

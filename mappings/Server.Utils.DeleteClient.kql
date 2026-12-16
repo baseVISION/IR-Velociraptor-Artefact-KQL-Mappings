@@ -1,0 +1,40 @@
+//ARTIFACT: Server.Utils.DeleteClient
+//NOTE: audit trail of deleted clients; client_delete() emits snake_case fields (client_id, type, vfs_path, error)
+//NOTE: Timestamp = time of the deletion (collection time of this server flow)
+.create table ServerUtilsDeleteClient (
+    Timestamp: datetime,
+    Hostname: string,
+    DeletedClientId: string,
+    Type: string,
+    VFSPath: string,
+    Error: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteServerUtilsDeleteClient() {
+    RawVelociraptorEvents
+    | where Artifact == "Server.Utils.DeleteClient"
+    | extend
+        DeletedClientId = tostring(coalesce(RawData.client_id, RawData.ClientId)),
+        Type = tostring(coalesce(RawData["type"], RawData.Type)),
+        VFSPath = tostring(coalesce(RawData.vfs_path, RawData.VFSPath)),
+        Error = tostring(coalesce(RawData.error, RawData.Error))
+    | project
+        Timestamp,
+        Hostname,
+        DeletedClientId,
+        Type,
+        VFSPath,
+        Error,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table ServerUtilsDeleteClient policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerUtilsDeleteClient()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

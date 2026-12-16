@@ -1,11 +1,16 @@
 //ARTIFACT: Generic.Applications.Chrome.SessionStorage
+//NOTE: Timestamp = collection time (no event time in output); Mapping = key/value dict per site (may hold session/auth tokens), Keys = its key names; User/Browser/Profile derived from OSPath
 .create table GenericApplicationsChromeSessionStorage (
     Timestamp: datetime,
     Hostname: string,
-    OSPath: string,
+    User: string,
+    Browser: string,
+    Profile: string,
     URL: string,
-    GUID: string,
+    Keys: dynamic,
     Mapping: dynamic,
+    GUID: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -16,23 +21,32 @@
 .create-or-alter function RouteGenericApplicationsChromeSessionStorage() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Applications.Chrome.SessionStorage"
-    | extend 
+    | extend
         OSPath = tostring(RawData.OSPath),
         URL = tostring(RawData.URL),
         GUID = tostring(RawData.GUID),
         Mapping = RawData.Mapping
-    | project 
-        Timestamp, 
-        Hostname, 
-        OSPath,
+    | extend
+        User = extract(@"(?i)(?:^[A-Z]:[\\/]Users[\\/]|^/Users/|^/home/)([^\\/]+)", 1, OSPath),
+        Browser = case(OSPath has "Edge", "Edge", OSPath has "Brave", "Brave", OSPath has "chrome-remote-desktop", "ChromeRemoteDesktop", "Chrome"),
+        Profile = extract(@"([^\\/]+)[\\/]Session Storage", 1, OSPath),
+        Keys = bag_keys(Mapping)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        Browser,
+        Profile,
         URL,
-        GUID,
+        Keys,
         Mapping,
+        GUID,
+        OSPath,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericApplicationsChromeSessionStorage policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericApplicationsChromeSessionStorage()","IsTransactional":false}]'
+.alter table GenericApplicationsChromeSessionStorage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsChromeSessionStorage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

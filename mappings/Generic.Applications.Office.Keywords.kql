@@ -1,11 +1,15 @@
 //ARTIFACT: Generic.Applications.Office.Keywords
+//NOTE: one row per keyword hit inside a zip member of an Office document; OSPath = the document (upstream OSPath is the zip pathspec JSON, its member path is ZipMember); ContextText = printable part of the hexdump around the hit
+//NOTE: Timestamp = document Mtime; InternalMtime = zip member time (local time, no zone; DOS epoch 1980 -> null)
 .create table GenericApplicationsOfficeKeywords (
     Timestamp: datetime,
     Hostname: string,
-    OfficePath: string,
-    OfficeMtime: datetime,
     OSPath: string,
-    OfficeSize: long,
+    User: string,
+    ContextText: string,
+    ZipMember: string,
+    Size: long,
+    Mtime: datetime,
     InternalMtime: datetime,
     HexContext: dynamic,
     Artifact: string,
@@ -18,27 +22,35 @@
 .create-or-alter function RouteGenericApplicationsOfficeKeywords() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Applications.Office.Keywords"
-    | extend 
-        OfficePath = tostring(RawData.OfficePath),
-        OfficeMtime = todatetime(RawData.OfficeMtime),
-        OSPath = tostring(RawData.OSPath),
-        OfficeSize = tolong(RawData.OfficeSize),
-        InternalMtime = todatetime(RawData.InternalMtime),
+    | extend
+        OSPath = tostring(RawData.OfficePath),
+        ZipMember = tostring(parse_json(tostring(RawData.OSPath)).Path),
+        Size = tolong(RawData.OfficeSize),
+        Mtime = todatetime(RawData.OfficeMtime),
+        InternalMtime_ = todatetime(RawData.InternalMtime),
         HexContext = RawData.HexContext
-    | project 
-        Timestamp, 
-        Hostname, 
-        OfficePath,
-        OfficeMtime,
+    | extend
+        User = extract(@"(?i)(?:^[A-Z]:[\\/]Users[\\/]|^/Users/|^/home/)([^\\/]+)", 1, OSPath),
+        Mtime = iff(Mtime < datetime(1971-01-01), datetime(null), Mtime),
+        InternalMtime = iff(InternalMtime_ < datetime(1981-01-01), datetime(null), InternalMtime_)
+    | mv-apply l_ = HexContext to typeof(string) on (summarize ContextText = strcat_array(make_list(extract(@"\|(.*)\|$", 1, l_)), ""))
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         OSPath,
-        OfficeSize,
+        User,
+        ContextText,
+        ZipMember,
+        Size,
+        Mtime,
         InternalMtime,
         HexContext,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericApplicationsOfficeKeywords policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericApplicationsOfficeKeywords()","IsTransactional":false}]'
+.alter table GenericApplicationsOfficeKeywords policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsOfficeKeywords()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

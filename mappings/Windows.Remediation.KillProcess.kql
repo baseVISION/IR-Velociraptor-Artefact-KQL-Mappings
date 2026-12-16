@@ -8,7 +8,7 @@
     TaskKill: string,
     MandatoryLabel: string,
     ProcessTokenElevationType: string,
-    TokenIsElevated: string,
+    TokenIsElevated: bool,
     CreateTime: datetime,
     Artifact: string,
     Organization: string,
@@ -26,7 +26,7 @@
         TaskKill = tostring(RawData.TaskKill),
         MandatoryLabel = tostring(RawData.MandatoryLabel),
         ProcessTokenElevationType = tostring(RawData.ProcessTokenElevationType),
-        TokenIsElevated = tostring(RawData.TokenIsElevated),
+        TokenIsElevated = tobool(RawData.TokenIsElevated),
         CreateTime = todatetime(RawData.CreateTime)
     | extend Timestamp = coalesce(CreateTime, Timestamp)
     | project
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationKillProcess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationKillProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationKillProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationKillProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

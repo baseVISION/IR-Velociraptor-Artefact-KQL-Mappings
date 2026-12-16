@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationSinkhole policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationSinkhole()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationSinkhole policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationSinkhole()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

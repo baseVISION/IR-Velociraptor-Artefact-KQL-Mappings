@@ -1,15 +1,15 @@
 //ARTIFACT: MacOS.Search.FileFinder
-//NOTE: Timestamp = MTime; Keywords only with YaraRule, Hash/Upload/XAttr only when the matching parameter is set; Inode (Sys.mft) is NTFS-only and empty on macOS
+//NOTE: Timestamp = Mtime (artifact field MTime); Keywords only with YaraRule, Hash/Upload/XAttr only when the matching parameter is set; Inode (Sys.mft) is NTFS-only and empty on macOS
 .create table MacOSSearchFileFinder (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
     Size: long,
     Mode: string,
-    MTime: datetime,
-    ATime: datetime,
-    CTime: datetime,
-    BTime: datetime,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
     MD5: string,
     SHA1: string,
     SHA256: string,
@@ -32,10 +32,10 @@
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
         Mode = tostring(RawData.Mode),
-        MTime = todatetime(RawData.MTime),
-        ATime = todatetime(RawData.ATime),
-        CTime = todatetime(RawData.CTime),
-        BTime = todatetime(RawData.BTime),
+        Mtime = todatetime(RawData.MTime),
+        Atime = todatetime(RawData.ATime),
+        Ctime = todatetime(RawData.CTime),
+        Btime = todatetime(RawData.BTime),
         MD5 = tostring(RawData.Hash.MD5),
         SHA1 = tostring(RawData.Hash.SHA1),
         SHA256 = tostring(RawData.Hash.SHA256),
@@ -44,17 +44,17 @@
         Hash = RawData.Hash,
         XAttr = RawData.XAttr,
         Upload = RawData.Upload
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
         Size,
         Mode,
-        MTime,
-        ATime,
-        CTime,
-        BTime,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
         MD5,
         SHA1,
         SHA256,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table MacOSSearchFileFinder policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSearchFileFinder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

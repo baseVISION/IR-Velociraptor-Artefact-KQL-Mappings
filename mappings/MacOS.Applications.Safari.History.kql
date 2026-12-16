@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.Applications.Safari.History/History
-//NOTE: One row per visit; Timestamp = visit_time
+//NOTE: One row per visit; Timestamp = visit_time; OSPath = History.db (FilePath field)
 .create table MacOSApplicationsSafariHistoryHistory (
     Timestamp: datetime,
     Hostname: string,
@@ -10,7 +10,7 @@
     VisitTime: datetime,
     VisitCount: long,
     IsLoadSuccessful: bool,
-    FilePath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,7 +29,7 @@
         VisitTime = todatetime(RawData.VisitTime),
         VisitCount = tolong(RawData.VisitCount),
         IsLoadSuccessful = tobool(RawData.IsLoadSuccessful),
-        FilePath = tostring(RawData.FilePath)
+        OSPath = tostring(RawData.FilePath)
     | extend Timestamp = coalesce(VisitTime, Timestamp)
     | project
         Timestamp,
@@ -41,7 +41,7 @@
         VisitTime,
         VisitCount,
         IsLoadSuccessful,
-        FilePath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -49,5 +49,50 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsSafariHistoryHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariHistoryHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsSafariHistoryHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariHistoryHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Applications.Safari.History/Upload
+//NOTE: only with UploadFile=Y: one row per uploaded History.db (FileDetails = upload object); Timestamp = collection time (no event time in output)
+.create table MacOSApplicationsSafariHistoryUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    OSPath: string,
+    SHA256: string,
+    MD5: string,
+    UploadSize: long,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSApplicationsSafariHistoryUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Applications.Safari.History/Upload"
+    | extend
+        User = tostring(RawData.User),
+        OSPath = tostring(RawData.FilePath),
+        SHA256 = tostring(RawData.FileDetails.sha256),
+        MD5 = tostring(RawData.FileDetails.md5),
+        UploadSize = tolong(RawData.FileDetails.Size),
+        Upload = RawData.FileDetails
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        OSPath,
+        SHA256,
+        MD5,
+        UploadSize,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSApplicationsSafariHistoryUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsSafariHistoryUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

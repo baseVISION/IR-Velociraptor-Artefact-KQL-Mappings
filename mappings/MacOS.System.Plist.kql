@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemPlist policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemPlist()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemPlist policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemPlist()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

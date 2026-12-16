@@ -1,12 +1,13 @@
 //ARTIFACT: Generic.Detection.Yara.PHP2Shell
-//NOTE: LogTime is the last column (added after the first release, .create-merge appends it). One row per matching log line; LogTime parsed from the line (ISO/IIS prefix = UTC, classic syslog = host local time with the IngestionTime year, Apache/nginx [dd/Mon/yyyy:HH:MM:SS +zone] -> UTC); Timestamp = LogTime, else FileMtime (last write of the log, the line is at or before it); Upload only with UploadHits=Y
-.create-merge table GenericDetectionYaraPHP2Shell (
+//NOTE: One row per matching log line; LogTime parsed from the line (ISO/IIS prefix = UTC, classic syslog = host local time with the IngestionTime year, Apache/nginx [dd/Mon/yyyy:HH:MM:SS +zone] -> UTC); Timestamp = LogTime, else FileMtime (last write of the log, the line is at or before it); Level = upstream Severity, SourceIP = upstream ClientIP; Upload only with UploadHits=Y
+.create table GenericDetectionYaraPHP2Shell (
     Timestamp: datetime,
     Hostname: string,
-    Severity: string,
+    LogTime: datetime,
+    Level: string,
     Rules: dynamic,
     Stages: dynamic,
-    ClientIP: string,
+    SourceIP: string,
     Line: string,
     OSPath: string,
     LineOffset: long,
@@ -15,27 +16,37 @@
     FileSize: long,
     Compression: string,
     OS: string,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
     FlowId: string,
-    IngestionTime: datetime,
-    LogTime: datetime
+    IngestionTime: datetime
 )
 
 .create-or-alter function RouteGenericDetectionYaraPHP2Shell() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Detection.Yara.PHP2Shell"
-    | extend LogTimeParsed = coalesce(coalesce(todatetime(extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)', 1, tostring(RawData.Line))), iff(isnotempty(extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line))), todatetime(strcat(getyear(IngestionTime), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^(\w{3})\s', 1, tostring(RawData.Line))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^\w{3}\s+(\d{1,2})\s', 1, tostring(RawData.Line)))), 'dd'), ' ', extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line)))), datetime(null))), todatetime(strcat(extract(@'^\d{1,2}/\w{3}/(\d{4}):', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^\d{1,2}/(\w{3})/', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^(\d{1,2})/', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))))), 'dd'), ' ', extract(@':(\d\d:\d\d:\d\d)', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))))) - (coalesce(toint(extract(@'([+-]\d\d)\d\d$', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))), 0) * 1h + iff(extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)) matches regex @'-\d{4}$', -1, 1) * coalesce(toint(extract(@'[+-]\d\d(\d\d)$', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))), 0) * 1m))
+    | extend Line = tostring(RawData.Line)
+    | extend
+        Iso_ = extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)', 1, Line),
+        Sys_ = extract_all(@'^(\w{3})\s+(\d{1,2})\s+(\d\d:\d\d:\d\d)', Line)[0],
+        Clf_ = extract_all(@'\[(\d{1,2})/(\w{3})/(\d{4}):(\d\d:\d\d:\d\d) ([+-])(\d\d)(\d\d)\]', Line)[0]
+    | extend
+        SysMonth_ = indexof('JanFebMarAprMayJunJulAugSepOctNovDec', tostring(Sys_[0])),
+        ClfMonth_ = indexof('JanFebMarAprMayJunJulAugSepOctNovDec', tostring(Clf_[1]))
+    | extend LogTimeParsed = coalesce(
+        todatetime(Iso_),
+        iff(SysMonth_ >= 0 and SysMonth_ % 3 == 0, make_datetime(getyear(IngestionTime), SysMonth_ / 3 + 1, toint(Sys_[1])) + totimespan(tostring(Sys_[2])), datetime(null)),
+        iff(ClfMonth_ >= 0 and ClfMonth_ % 3 == 0, make_datetime(toint(Clf_[2]), ClfMonth_ / 3 + 1, toint(Clf_[0])) + totimespan(tostring(Clf_[3]))
+            - iff(tostring(Clf_[4]) == '-', -1, 1) * (toint(Clf_[5]) * 1h + toint(Clf_[6]) * 1m), datetime(null)))
     | extend
         LogTime = iff(LogTimeParsed > IngestionTime + 1d, datetime_add('year', -1, LogTimeParsed), LogTimeParsed),
-        Severity = tostring(RawData.Severity),
+        Level = tostring(RawData.Severity),
         Rules = RawData.Rules,
         Stages = RawData.Stages,
-        ClientIP = tostring(RawData.ClientIP),
-        Line = tostring(RawData.Line),
+        SourceIP = tostring(RawData.ClientIP),
         OSPath = tostring(RawData.OSPath),
         LineOffset = tolong(RawData.LineOffset),
         HitLimitReached = tobool(RawData.HitLimitReached),
@@ -43,16 +54,17 @@
         FileSize = tolong(RawData.FileSize),
         Compression = tostring(RawData.Compression),
         OS = tostring(RawData.OS),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(LogTime, FileMtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Severity,
+        LogTime,
+        Level,
         Rules,
         Stages,
-        ClientIP,
+        SourceIP,
         Line,
         OSPath,
         LineOffset,
@@ -61,15 +73,13 @@
         FileSize,
         Compression,
         OS,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
         ClientId,
         FlowId,
-        IngestionTime,
-        LogTime
+        IngestionTime
 }
 
-.alter table GenericDetectionYaraPHP2Shell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraPHP2Shell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionYaraPHP2Shell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraPHP2Shell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

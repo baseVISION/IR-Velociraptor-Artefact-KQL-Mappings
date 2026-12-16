@@ -1,18 +1,19 @@
 //ARTIFACT: Generic.System.EfiSignatures/Certificates
+//NOTE: certificates in the UEFI PK (Platform Key) and db variables; IsTestKey = AMI test key ("DO NOT TRUST"/"DO NOT SHIP", PKfail); Timestamp = collection time (no event time in output, NotBefore/NotAfter are validity dates)
 .create table GenericSystemEfiSignaturesCertificates (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Owner: string,
-    SerialNumber: string,
+    Variable: string,
     Subject: string,
     Issuer: string,
+    SerialNumber: string,
     NotBefore: datetime,
     NotAfter: datetime,
+    IsTestKey: bool,
     SignatureAlgorithm: string,
+    OwnerGuid: string,
     PublicKey: string,
     Extensions: dynamic,
-    Certificate: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,48 +24,49 @@
 .create-or-alter function RouteGenericSystemEfiSignaturesCertificates() {
     RawVelociraptorEvents
     | where Artifact == "Generic.System.EfiSignatures/Certificates"
-    | extend 
-        Name = tostring(RawData.Name),
-        Owner = tostring(RawData.Owner),
-        SerialNumber = tostring(RawData.Certificate.SerialNumber),
+    | extend
+        Variable = tostring(RawData.Name),
         Subject = tostring(RawData.Certificate.Subject),
         Issuer = tostring(RawData.Certificate.Issuer),
+        SerialNumber = tostring(RawData.Certificate.SerialNumber),
         NotBefore = todatetime(RawData.Certificate.NotBefore),
         NotAfter = todatetime(RawData.Certificate.NotAfter),
         SignatureAlgorithm = tostring(RawData.Certificate.SignatureAlgorithm),
+        OwnerGuid = tostring(RawData.Owner),
         PublicKey = tostring(RawData.Certificate.PublicKey),
-        Extensions = RawData.Certificate.Extensions,
-        Certificate = RawData.Certificate
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Owner,
-        SerialNumber,
+        Extensions = RawData.Certificate.Extensions
+    | extend IsTestKey = Subject has "DO NOT TRUST" or Subject has "DO NOT SHIP"
+    | project
+        Timestamp,
+        Hostname,
+        Variable,
         Subject,
         Issuer,
+        SerialNumber,
         NotBefore,
         NotAfter,
+        IsTestKey,
         SignatureAlgorithm,
+        OwnerGuid,
         PublicKey,
         Extensions,
-        Certificate,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericSystemEfiSignaturesCertificates policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericSystemEfiSignaturesCertificates()","IsTransactional":false}]'
+.alter table GenericSystemEfiSignaturesCertificates policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemEfiSignaturesCertificates()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.System.EfiSignatures/Hashes
+//NOTE: SHA-256 hashes of revoked EFI images in the dbx variable (EFI_CERT_SHA256 entries); Timestamp = collection time (no event time in output)
 .create table GenericSystemEfiSignaturesHashes (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Owner: string,
-    Hash: string,
+    Variable: string,
+    SHA256: string,
+    OwnerGuid: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -75,21 +77,21 @@
 .create-or-alter function RouteGenericSystemEfiSignaturesHashes() {
     RawVelociraptorEvents
     | where Artifact == "Generic.System.EfiSignatures/Hashes"
-    | extend 
-        Name = tostring(RawData.Name),
-        Owner = tostring(RawData.Owner),
-        Hash = tostring(RawData.Hash)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Owner,
-        Hash,
+    | extend
+        Variable = tostring(RawData.Name),
+        SHA256 = tostring(RawData.Hash),
+        OwnerGuid = tostring(RawData.Owner)
+    | project
+        Timestamp,
+        Hostname,
+        Variable,
+        SHA256,
+        OwnerGuid,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericSystemEfiSignaturesHashes policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericSystemEfiSignaturesHashes()","IsTransactional":false}]'
+.alter table GenericSystemEfiSignaturesHashes policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemEfiSignaturesHashes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

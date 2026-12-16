@@ -1,10 +1,10 @@
 //ARTIFACT: Windows.Detection.BruteRatel
-//NOTE: first YARA hit per file (BruteRatel config block); Timestamp = file Mtime; Upload only with UploadHits=Y
+//NOTE: first YARA hit per file (BruteRatel config block); OSPath = the artifact FullPath; HitContext = str() of the matched bytes; Timestamp = file Mtime; Upload only with UploadHits=Y
 .create table WindowsDetectionBruteRatel (
     Timestamp: datetime,
     Hostname: string,
     Mtime: datetime,
-    FullPath: string,
+    OSPath: string,
     Rule: string,
     Size: long,
     HitOffset: long,
@@ -27,7 +27,7 @@
     | where Artifact == "Windows.Detection.BruteRatel"
     | extend
         Mtime = todatetime(RawData.Mtime),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Rule = tostring(RawData.Rule),
         Size = tolong(RawData.Size),
         HitOffset = tolong(RawData.HitOffset),
@@ -43,7 +43,7 @@
         Timestamp,
         Hostname,
         Mtime,
-        FullPath,
+        OSPath,
         Rule,
         Size,
         HitOffset,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionBruteRatel policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionBruteRatel()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionBruteRatel policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionBruteRatel()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

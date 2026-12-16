@@ -1,12 +1,12 @@
 //ARTIFACT: Linux.Events.ProcessExecutions
-//NOTE: auditd execve events; User = name of the audit actor (UserId), Parent = /proc/<ppid>/cmdline read at event time (empty if the parent already exited)
+//NOTE: auditd execve events; User = name of the audit actor (Uid = upstream UserId), Parent = /proc/<ppid>/cmdline read at event time (empty if the parent already exited)
 .create table LinuxEventsProcessExecutions (
     Timestamp: datetime,
     Hostname: string,
     Exe: string,
-    CmdLine: string,
+    CommandLine: string,
     User: string,
-    UserId: long,
+    Uid: string,
     Pid: long,
     Ppid: long,
     Parent: string,
@@ -24,9 +24,9 @@
     | where Artifact == "Linux.Events.ProcessExecutions"
     | extend
         Exe = tostring(RawData.Exe),
-        CmdLine = tostring(RawData.CmdLine),
+        CommandLine = tostring(RawData.CmdLine),
         User = tostring(RawData.User),
-        UserId = tolong(RawData.UserId),
+        Uid = tostring(RawData.UserId),
         Pid = tolong(RawData.Pid),
         Ppid = tolong(RawData.Ppid),
         Parent = tostring(RawData.Parent),
@@ -37,9 +37,9 @@
         Timestamp,
         Hostname,
         Exe,
-        CmdLine,
+        CommandLine,
         User,
-        UserId,
+        Uid,
         Pid,
         Ppid,
         Parent,

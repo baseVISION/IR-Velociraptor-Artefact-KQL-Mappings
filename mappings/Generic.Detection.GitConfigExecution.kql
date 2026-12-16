@@ -1,15 +1,16 @@
 //ARTIFACT: Generic.Detection.GitConfigExecution
-//NOTE: no file time in the output: Timestamp = collection time (no event time in output); YaraHits = rule name (one hit) or list of names; Uploads only with UploadArmedFiles=Y and Severity HIGH
+//NOTE: no file time in the output: Timestamp = collection time (no event time in output); YaraHits = {Rule} dict for one hit or a list of {Rule} dicts (vfilter collapses a one-row subquery), YaraRules = comma separated rule names; Level = upstream Severity (HIGH/MEDIUM/LOW); Uploads (list of {Upload}) only with UploadArmedFiles=Y and Severity HIGH
 .create table GenericDetectionGitConfigExecution (
     Timestamp: datetime,
     Hostname: string,
-    Severity: string,
+    Level: string,
     Setting: string,
     Value: string,
     PointsInsideRepo: bool,
     RepoDir: string,
     ConfigPath: string,
     AssignedBy: dynamic,
+    YaraRules: string,
     YaraHits: dynamic,
     Uploads: dynamic,
     Artifact: string,
@@ -23,25 +24,27 @@
     RawVelociraptorEvents
     | where Artifact == "Generic.Detection.GitConfigExecution"
     | extend
-        Severity = tostring(RawData.Severity),
+        Level = tostring(RawData.Severity),
         Setting = tostring(RawData.Setting),
         Value = tostring(RawData.Value),
         PointsInsideRepo = tobool(RawData.PointsInsideRepo),
         RepoDir = tostring(RawData.RepoDir),
         ConfigPath = tostring(RawData.ConfigPath),
         AssignedBy = RawData.AssignedBy,
+        YaraRules = strcat_array(iff(gettype(RawData.YaraHits) == "array", extract_all(@'"Rule":"([^"]+)"', tostring(RawData.YaraHits)), pack_array(tostring(RawData.YaraHits.Rule))), ","),
         YaraHits = RawData.YaraHits,
         Uploads = RawData.Uploads
     | project
         Timestamp,
         Hostname,
-        Severity,
+        Level,
         Setting,
         Value,
         PointsInsideRepo,
         RepoDir,
         ConfigPath,
         AssignedBy,
+        YaraRules,
         YaraHits,
         Uploads,
         Artifact,
@@ -51,5 +54,4 @@
         IngestionTime
 }
 
-.alter table GenericDetectionGitConfigExecution policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionGitConfigExecution()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionGitConfigExecution policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionGitConfigExecution()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

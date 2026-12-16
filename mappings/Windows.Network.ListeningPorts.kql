@@ -1,13 +1,14 @@
 //ARTIFACT: Windows.Network.ListeningPorts
+//NOTE: TCP sockets in LISTEN state only (UDP sockets have no LISTEN state); Family = ipv4/ipv6; Timestamp = collection time (no event time in output)
 .create table WindowsNetworkListeningPorts (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    ProcessName: string,
+    Pid: long,
     Protocol: string,
-    Pid: int,
-    Port: int,
+    LocalAddress: string,
+    LocalPort: int,
     Family: string,
-    Address: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -18,22 +19,22 @@
 .create-or-alter function RouteWindowsNetworkListeningPorts() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Network.ListeningPorts"
-    | extend 
-        Name = tostring(RawData.Name),
+    | extend
+        ProcessName = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
         Protocol = tostring(RawData.Protocol),
-        Pid = toint(RawData.Pid),
-        Port = toint(RawData.Port),
-        Family = tostring(RawData.Family),
-        Address = tostring(RawData.Address)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Protocol,
+        LocalAddress = tostring(RawData.Address),
+        LocalPort = toint(RawData.Port),
+        Family = tolower(tostring(RawData.Family))
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
         Pid,
-        Port,
+        Protocol,
+        LocalAddress,
+        LocalPort,
         Family,
-        Address,
         Artifact,
         Organization,
         ClientId,
@@ -41,4 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsNetworkListeningPorts policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkListeningPorts()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsNetworkListeningPorts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkListeningPorts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

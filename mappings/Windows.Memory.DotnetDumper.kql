@@ -128,7 +128,7 @@
     ModulePath: string,
     ModuleBase: string,
     Address: string,
-    Offset: string,
+    Offset: long,
     Pattern: string,
     Artifact: string,
     Organization: string,
@@ -150,7 +150,7 @@
         ModulePath = tostring(RawData.modulePath),
         ModuleBase = tostring(RawData.moduleBase),
         Address = tostring(RawData.address),
-        Offset = tostring(RawData.offset),
+        Offset = tolong(RawData.offset),
         Pattern = tostring(RawData.pattern)
     | project
         Timestamp,

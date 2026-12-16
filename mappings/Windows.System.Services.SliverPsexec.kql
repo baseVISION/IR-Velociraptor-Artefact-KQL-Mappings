@@ -88,8 +88,7 @@
         IngestionTime
 }
 
-.alter table WindowsSystemServicesSliverPsexecServicesRegistryKey policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemServicesSliverPsexecServicesRegistryKey()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemServicesSliverPsexecServicesRegistryKey policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemServicesSliverPsexecServicesRegistryKey()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.System.Services.SliverPsexec/Sliver PsExec - Service Installed Event Log
 //NOTE: System.evtx 7045 (service installed) from Windows.EventLogs.EvtxHunter matching Sliver psexec; Timestamp = event time
@@ -102,7 +101,7 @@
     ImagePath: string,
     AccountName: string,
     StartType: string,
-    Username: string,
+    User: string,
     UserSID: string,
     Computer: string,
     Channel: string,
@@ -129,7 +128,7 @@
         ImagePath = tostring(RawData.EventData.ImagePath),
         AccountName = tostring(RawData.EventData.AccountName),
         StartType = tostring(RawData.EventData.StartType),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         UserSID = tostring(RawData.UserSID),
         Computer = tostring(RawData.Computer),
         Channel = tostring(RawData.Channel),
@@ -149,7 +148,7 @@
         ImagePath,
         AccountName,
         StartType,
-        Username,
+        User,
         UserSID,
         Computer,
         Channel,
@@ -166,5 +165,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemServicesSliverPsexecServiceInstalledEventLog policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemServicesSliverPsexecServiceInstalledEventLog()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemServicesSliverPsexecServiceInstalledEventLog policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemServicesSliverPsexecServiceInstalledEventLog()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

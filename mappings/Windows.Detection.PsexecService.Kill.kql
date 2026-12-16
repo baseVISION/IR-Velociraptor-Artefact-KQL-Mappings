@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Detection.PsexecService.Kill
-//NOTE: Response artifact: same detection as Windows.Detection.PsexecService, then taskkill /T /F on the service PID; Stdout/Stderr = taskkill output (one row per output chunk)
+//NOTE: Response artifact: same detection as Windows.Detection.PsexecService, then taskkill /T /F on the service PID; Stdout/Stderr = taskkill output (one row per output chunk); Timestamp = detection time (epoch seconds from now()); ChildProcess always an array (upstream emits a single dict for one child)
 .create table WindowsDetectionPsexecServiceKill (
     Timestamp: datetime,
     Hostname: string,
@@ -25,13 +25,13 @@
     | extend
         ServiceName = tostring(RawData.ServiceName),
         PathName = tostring(RawData.PathName),
-        ChildProcess = RawData.ChildProcess,
+        ChildProcess = iff(gettype(RawData.ChildProcess) == "dictionary", pack_array(RawData.ChildProcess), RawData.ChildProcess),
         Stdout = tostring(RawData.Stdout),
         Stderr = tostring(RawData.Stderr),
         ServiceType = tostring(RawData.ServiceType),
         FileSize = tolong(RawData.FileSize),
         Modified = todatetime(RawData.Modified),
-        DetectionTime = todatetime(RawData.Timestamp)
+        DetectionTime = iff(gettype(RawData.Timestamp) in ("long", "int", "real", "double"), unixtime_seconds_todatetime(todouble(RawData.Timestamp)), todatetime(RawData.Timestamp))
     | extend Timestamp = coalesce(DetectionTime, Timestamp)
     | project
         Timestamp,

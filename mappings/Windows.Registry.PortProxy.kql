@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryPortProxy policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPortProxy()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryPortProxy policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPortProxy()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

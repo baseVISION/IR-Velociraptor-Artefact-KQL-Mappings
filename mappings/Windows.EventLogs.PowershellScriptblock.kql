@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.EventLogs.PowershellScriptblock
-//NOTE: Event 4104 only; Timestamp = EventTime. Long scripts are split over several events (same ScriptBlockId, "x of y" in Message). Default LogLevel=Warning returns only blocks PowerShell itself flagged as suspicious
+//NOTE: EventLevel = EVTX System.Level (2 error, 3 warning, 4 information); Event 4104 only; Timestamp = EventTime. Long scripts are split over several events (same ScriptBlockId, "x of y" in Message). Default LogLevel=Warning returns only blocks PowerShell itself flagged as suspicious
 .create table WindowsEventLogsPowershellScriptblock (
     Timestamp: datetime,
     Hostname: string,
@@ -7,7 +7,7 @@
     Path: string,
     ScriptBlockText: string,
     ScriptBlockId: string,
-    Level: int,
+    EventLevel: int,
     EventID: int,
     EventTime: datetime,
     Computer: string,
@@ -32,7 +32,7 @@
         Path = tostring(RawData.Path),
         ScriptBlockText = tostring(RawData.ScriptBlockText),
         ScriptBlockId = tostring(RawData.ScriptBlockId),
-        Level = toint(RawData.Level),
+        EventLevel = toint(RawData.Level),
         EventID = toint(RawData.EventID),
         EventTime = todatetime(RawData.EventTime),
         Computer = tostring(RawData.Computer),
@@ -50,7 +50,7 @@
         Path,
         ScriptBlockText,
         ScriptBlockId,
-        Level,
+        EventLevel,
         EventID,
         EventTime,
         Computer,

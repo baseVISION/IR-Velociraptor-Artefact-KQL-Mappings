@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.EventLogs.RPCFirewall
-//NOTE: RPC call fields only for EventID 3 (RPC Server Function Called); events 1/2 only fill ImagePath/ProcessID
+//NOTE: RPC call fields only for EventID 3 (RPC Server Function Called); events 1/2 only fill ImagePath/Pid
 .create table WindowsEventLogsRPCFirewall (
     Timestamp: datetime,
     Hostname: string,
@@ -9,10 +9,10 @@
     Description: string,
     Function: string,
     ImagePath: string,
-    ProcessID: long,
+    Pid: long,
     ClientNetworkAddress: string,
     ClientPort: int,
-    SID: string,
+    UserSID: string,
     InterfaceUUID: string,
     OpNum: int,
     Protocol: string,
@@ -43,10 +43,10 @@
         Description = tostring(RawData.Description),
         Function = tostring(RawData.EventDataDetails.Function),
         ImagePath = tostring(RawData.EventDataDetails.ImagePath),
-        ProcessID = tolong(RawData.EventDataDetails.ProcessID),
+        Pid = tolong(RawData.EventDataDetails.ProcessID),
         ClientNetworkAddress = tostring(RawData.EventDataDetails.ClientNetworkAddress),
         ClientPort = toint(RawData.EventDataDetails.ClientPort),
-        SID = tostring(RawData.EventDataDetails.SID),
+        UserSID = tostring(RawData.EventDataDetails.SID),
         InterfaceUUID = tostring(RawData.EventDataDetails.InterfaceUUID),
         OpNum = toint(RawData.EventDataDetails.OpNum),
         Protocol = tostring(RawData.EventDataDetails.Protocol),
@@ -70,10 +70,10 @@
         Description,
         Function,
         ImagePath,
-        ProcessID,
+        Pid,
         ClientNetworkAddress,
         ClientPort,
-        SID,
+        UserSID,
         InterfaceUUID,
         OpNum,
         Protocol,
@@ -94,5 +94,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsRPCFirewall policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRPCFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsRPCFirewall policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRPCFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

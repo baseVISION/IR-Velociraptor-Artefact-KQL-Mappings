@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.Applications.Cache
-//NOTE: Timestamp = cfurl_cache_response.time_stamp (UTC); Application = cache folder (bundle id); Request/Response = decoded NSKeyedArchiver plists
+//NOTE: Timestamp = cfurl_cache_response.time_stamp (UTC); Application = cache folder (bundle id); Request/Response = decoded NSKeyedArchiver plists; OSPath = Cache.db path; EntryVersion/CacheKeyHash = cfurl_cache_response version/hash_value (not a file hash)
 .create table MacOSApplicationsCache (
     Timestamp: datetime,
     Hostname: string,
@@ -7,13 +7,13 @@
     URL: string,
     CacheTime: datetime,
     EntryID: long,
-    Version: long,
-    Hash: long,
+    EntryVersion: long,
+    CacheKeyHash: long,
     StoragePolicy: long,
     Partition: string,
     Request: dynamic,
     Response: dynamic,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,13 +29,13 @@
         URL = tostring(RawData.URL),
         CacheTime = todatetime(RawData.Timestamp),
         EntryID = tolong(RawData.EntryID),
-        Version = tolong(RawData.Version),
-        Hash = tolong(RawData.Hash),
+        EntryVersion = tolong(RawData.Version),
+        CacheKeyHash = tolong(RawData.Hash),
         StoragePolicy = tolong(RawData.StoragePolicy),
         Partition = tostring(RawData.Partition),
         Request = RawData.Request,
         Response = RawData.Response,
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | extend Timestamp = coalesce(CacheTime, Timestamp)
     | project
         Timestamp,
@@ -44,13 +44,13 @@
         URL,
         CacheTime,
         EntryID,
-        Version,
-        Hash,
+        EntryVersion,
+        CacheKeyHash,
         StoragePolicy,
         Partition,
         Request,
         Response,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsCache policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -43,8 +43,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMagicWeb policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMagicWeb()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionMagicWeb policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMagicWeb()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.MagicWeb/BinaryPayload
 //NOTE: untrusted (authenticode) Microsoft.IdentityServer.*.dll in the GAC; Timestamp = Mtime; Upload only with UploadHits=Y
@@ -53,7 +52,7 @@
     Hostname: string,
     Mtime: datetime,
     OSPath: string,
-    Authenticode: string,
+    AuthenticodeTrusted: string,
     SHA256: string,
     MD5: string,
     Size: long,
@@ -74,7 +73,7 @@
     | extend
         Mtime = todatetime(RawData.Timestamps.Mtime),
         OSPath = tostring(RawData.OSPath),
-        Authenticode = tostring(RawData.Authenticode),
+        AuthenticodeTrusted = tostring(RawData.Authenticode),
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
         Size = tolong(RawData.Size),
@@ -88,7 +87,7 @@
         Hostname,
         Mtime,
         OSPath,
-        Authenticode,
+        AuthenticodeTrusted,
         SHA256,
         MD5,
         Size,
@@ -103,5 +102,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMagicWebBinaryPayload policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMagicWebBinaryPayload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionMagicWebBinaryPayload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMagicWebBinaryPayload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

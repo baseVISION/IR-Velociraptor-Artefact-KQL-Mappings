@@ -5,7 +5,7 @@
     Hostname: string,
     Name: string,
     HelperDLL: string,
-    FullPath: string,
+    OSPath: string,
     Modified: datetime,
     Artifact: string,
     Organization: string,
@@ -20,7 +20,7 @@
     | extend
         Name = tostring(RawData.Name),
         HelperDLL = tostring(RawData.HelperDLL),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Modified = todatetime(RawData.Modified)
     | extend Timestamp = coalesce(Modified, Timestamp)
     | project
@@ -28,7 +28,7 @@
         Hostname,
         Name,
         HelperDLL,
-        FullPath,
+        OSPath,
         Modified,
         Artifact,
         Organization,
@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryNetshHelperDLLs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNetshHelperDLLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryNetshHelperDLLs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNetshHelperDLLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

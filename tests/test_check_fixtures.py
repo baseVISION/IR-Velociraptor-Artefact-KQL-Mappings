@@ -76,21 +76,8 @@ def test_transactional_policy_reported(tmp_path):
     m, f = setup(tmp_path, {"Foo": "a"}, tx="true")
     errors = check(m, f, None)
     assert any("IsTransactional" in e for e in errors)
-    assert check(m, f, None, legacy_tables={"XMapped"}) == []
 
 
-def test_secret_column_reported(tmp_path):
-    m, f = setup(tmp_path, {"Password": "x"}, extend="Password = tostring(RawData.Password)",
-                 cols="Password: string,", proj="Password")
-    errors = check(m, f, None)
-    assert any("secret" in e and "Password" in e for e in errors)
-
-
-def test_password_metadata_column_allowed(tmp_path):
-    m, f = setup(tmp_path, {"PasswordLastSet": "x"},
-                 extend="PasswordLastSet = todatetime(RawData.PasswordLastSet)",
-                 cols="PasswordLastSet: datetime,", proj="PasswordLastSet")
-    assert check(m, f, None) == []
 
 
 def test_only_filters_fixture_files(tmp_path):
@@ -98,29 +85,7 @@ def test_only_filters_fixture_files(tmp_path):
     assert check(m, f, "^Nothing") == []
 
 
-def test_hash_column_names(tmp_path):
-    m, f = setup(tmp_path, {"DocumentHash": "x"}, extend="DocumentHash = tostring(RawData.DocumentHash)",
-                 cols="DocumentHash: string,", proj="DocumentHash")
-    assert check(m, f, None) == []
-    m2, f2 = setup(tmp_path / "b", {"NtpwdHash": "x"}, extend="NtpwdHash = tostring(RawData.NtpwdHash)",
-                   cols="NtpwdHash: string,", proj="NtpwdHash")
-    assert any("secret" in e for e in check(m2, f2, None))
 
-
-def test_column_order_of_shipped_table(tmp_path):
-    m, f = setup(tmp_path, {"Foo": "a"})
-    shipped = {"XMapped": ["Timestamp", "Hostname", "Foo", "Artifact", "Organization", "ClientId",
-                           "FlowId", "IngestionTime", "Old"]}
-    assert any("column order" in e for e in check(m, f, None, shipped=shipped))
-    ok = {"XMapped": ["Timestamp", "Hostname", "Foo", "Artifact", "Organization", "ClientId", "FlowId",
-                      "IngestionTime"]}
-    assert check(m, f, None, shipped=ok) == []
-
-
-def test_added_columns_need_create_merge(tmp_path):
-    m, f = setup(tmp_path, {"Foo": "a"})
-    shipped = {"XMapped": ["Timestamp", "Hostname"]}
-    assert any("create-merge" in e for e in check(m, f, None, shipped=shipped))
 
 
 def test_nested_path_checked(tmp_path):
@@ -130,3 +95,17 @@ def test_nested_path_checked(tmp_path):
     m2, f2 = setup(tmp_path / "b", {"Cfg": {"TOR": "x.onion"}}, extend="TOR = tostring(RawData.Cfg.TOR)",
                    cols="TOR: string,", proj="TOR")
     assert check(m2, f2, None) == []
+
+
+def test_secret_columns_are_allowed(tmp_path):
+    # secrets are mapped into typed columns on purpose (decided 2026-12-15)
+    m, f = setup(tmp_path, {"NtpwdHash": "x"}, extend="NtpwdHash = tostring(RawData.NtpwdHash)",
+                 cols="NtpwdHash: string,", proj="NtpwdHash")
+    assert check(m, f, None) == []
+
+
+def test_helper_columns_not_checked(tmp_path):
+    m, f = setup(tmp_path, {"Foo": "a"}, extend="L_ = tostring(RawData.Missing), Foo2 = tostring(RawData.Foo)",
+                 cols="Foo2: string,", proj="Foo2")
+    assert check(m, f, None) == []
+

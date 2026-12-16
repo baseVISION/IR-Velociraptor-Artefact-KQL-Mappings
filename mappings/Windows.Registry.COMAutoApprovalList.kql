@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryCOMAutoApprovalList policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCOMAutoApprovalList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryCOMAutoApprovalList policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCOMAutoApprovalList()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -40,8 +40,7 @@
         IngestionTime
 }
 
-.alter table WindowsSshAuthorizedKeysUserKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSshAuthorizedKeysUserKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSshAuthorizedKeysUserKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSshAuthorizedKeysUserKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Ssh.AuthorizedKeys/Admin Keys
 //NOTE: one row per ssh-* public key line; Timestamp = authorized_keys file mtime; Uid always empty (glob has no Uid)
@@ -85,5 +84,4 @@
         IngestionTime
 }
 
-.alter table WindowsSshAuthorizedKeysAdminKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSshAuthorizedKeysAdminKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSshAuthorizedKeysAdminKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSshAuthorizedKeysAdminKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

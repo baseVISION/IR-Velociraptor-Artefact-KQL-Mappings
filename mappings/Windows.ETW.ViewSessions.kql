@@ -30,5 +30,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWViewSessions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWViewSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWViewSessions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWViewSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

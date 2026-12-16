@@ -1,10 +1,10 @@
 //ARTIFACT: Windows.Registry.TaskCache
-//NOTE: Timestamp = task Created (DynamicInfo), else Tasks/Tree key Mtime; Command/Arguments = first Exec action (all actions in Actions); SDMissing/TreeMissing/TaskMissing/XmlMissing = hidden-task anomalies
+//NOTE: Timestamp = task Created (DynamicInfo), else Tasks/Tree key Mtime; Exe/Arguments = first Exec action (Command), TaskID = task GUID (Id) (all actions in Actions); SDMissing/TreeMissing/TaskMissing/XmlMissing = hidden-task anomalies
 .create table WindowsRegistryTaskCache (
     Timestamp: datetime,
     Hostname: string,
     TaskName: string,
-    Command: string,
+    Exe: string,
     Arguments: string,
     Actions: dynamic,
     Author: string,
@@ -17,7 +17,7 @@
     LastSuccessfulRun: datetime,
     LastResult: string,
     TriggerGroup: string,
-    Id: string,
+    TaskID: string,
     Index: int,
     TreeMtime: datetime,
     TaskMtime: datetime,
@@ -33,7 +33,7 @@
     | where Artifact == "Windows.Registry.TaskCache"
     | extend
         TaskName = tostring(RawData.TaskName),
-        Command = tostring(RawData.Actions[0].Command),
+        Exe = tostring(RawData.Actions[0].Command),
         Arguments = tostring(RawData.Actions[0].Arguments),
         Actions = RawData.Actions,
         Author = tostring(RawData.Author),
@@ -46,7 +46,7 @@
         LastSuccessfulRun = todatetime(RawData.LastSuccessfulRun),
         LastResult = tostring(RawData.LastResult),
         TriggerGroup = tostring(RawData.TriggerGroup),
-        Id = tostring(RawData.Id),
+        TaskID = tostring(RawData.Id),
         Index = toint(RawData.Index),
         TreeMtime = todatetime(RawData.TreeMtime),
         TaskMtime = todatetime(RawData.TaskMtime)
@@ -55,7 +55,7 @@
         Timestamp,
         Hostname,
         TaskName,
-        Command,
+        Exe,
         Arguments,
         Actions,
         Author,
@@ -68,7 +68,7 @@
         LastSuccessfulRun,
         LastResult,
         TriggerGroup,
-        Id,
+        TaskID,
         Index,
         TreeMtime,
         TaskMtime,

@@ -1,13 +1,15 @@
 //ARTIFACT: System.VFS.DownloadFile
+//NOTE: Timestamp = collection (download) time (no event time in output)
 .create table SystemVFSDownloadFile (
     Timestamp: datetime,
     Hostname: string,
-    Path: string,
-    Accessor: string,
+    OSPath: string,
+    FileName: string,
+    SHA256: string,
+    MD5: string,
     Size: long,
     StoredSize: long,
-    Sha256: string,
-    Md5: string,
+    Accessor: string,
     Error: string,
     Components: dynamic,
     Artifact: string,
@@ -21,23 +23,25 @@
     RawVelociraptorEvents
     | where Artifact == "System.VFS.DownloadFile"
     | extend 
-        Path = tostring(RawData.Path),
+        OSPath = tostring(RawData.Path),
+        FileName = tostring(RawData._Components[-1]),
         Accessor = tostring(RawData.Accessor),
         Size = tolong(RawData.Size),
         StoredSize = tolong(RawData.StoredSize),
-        Sha256 = tostring(RawData.Sha256),
-        Md5 = tostring(RawData.Md5),
+        SHA256 = tostring(RawData.Sha256),
+        MD5 = tostring(RawData.Md5),
         Error = tostring(RawData.Error),
         Components = RawData._Components
     | project 
         Timestamp, 
         Hostname, 
-        Path,
-        Accessor,
+        OSPath,
+        FileName,
+        SHA256,
+        MD5,
         Size,
         StoredSize,
-        Sha256,
-        Md5,
+        Accessor,
         Error,
         Components,
         Artifact,
@@ -47,4 +51,4 @@
         IngestionTime
 }
 
-.alter table SystemVFSDownloadFile policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteSystemVFSDownloadFile()","IsTransactional":false}]'
+.alter table SystemVFSDownloadFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteSystemVFSDownloadFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,12 +1,14 @@
 //ARTIFACT: Windows.Forensics.MPLog/Lines
-//NOTE: Timestamp = MPLog line time (LogTime, UTC); ThreatName/ProcessImageName lifted from Details (DetectionAdd/DetectionEvent/EMSDetection resp. EstimatedImpact rows), the rest of the parsed groups stay in Details
+//NOTE: Timestamp = MPLog line time (LogTime, UTC); lifted from Details: ThreatName (DetectionAdd/DetectionEvent/EMSDetection), Path = detected/blocked/excluded file (Resource, Path or MaxTimeFile), ProcessImageName (ProcessImageName or Process), Pid; the rest of the parsed groups stay in Details
 .create table WindowsForensicsMPLogLines (
     Timestamp: datetime,
     Hostname: string,
     LogTime: datetime,
     Type: string,
     ThreatName: string,
+    Path: string,
     ProcessImageName: string,
+    Pid: long,
     SHA1: string,
     SHA256: string,
     Line: string,
@@ -26,7 +28,9 @@
         LogTime = todatetime(RawData.Timestamp),
         Type = tostring(RawData.Type),
         ThreatName = tostring(RawData.Details.ThreatName),
-        ProcessImageName = tostring(RawData.Details.ProcessImageName),
+        Path = coalesce(tostring(RawData.Details.Resource), tostring(RawData.Details.Path), tostring(RawData.Details.MaxTimeFile)),
+        ProcessImageName = coalesce(tostring(RawData.Details.ProcessImageName), tostring(RawData.Details.Process)),
+        Pid = tolong(RawData.Details.Pid),
         SHA1 = tostring(RawData.SHA1),
         SHA256 = tostring(RawData.SHA256),
         Line = tostring(RawData.Line),
@@ -39,7 +43,9 @@
         LogTime,
         Type,
         ThreatName,
+        Path,
         ProcessImageName,
+        Pid,
         SHA1,
         SHA256,
         Line,
@@ -106,7 +112,7 @@
     OSPath: string,
     Size: long,
     Mtime: datetime,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -122,7 +128,7 @@
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
         Mtime = todatetime(RawData.Mtime),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
@@ -131,7 +137,7 @@
         OSPath,
         Size,
         Mtime,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,

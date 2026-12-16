@@ -1,17 +1,18 @@
 //ARTIFACT: Windows.Sys.Users
+//NOTE: one row per ProfileList key; User = Name (SID cache lookup), UserSID = UUID, Uid = RID as string, ProfileKey = Description (registry key path); same column names as WindowsSysAllUsers; profile times before 1971 are null
+//NOTE: Timestamp = ProfileList key LastWrite (ProfileKeyMtime, ~ last profile load), else collection time
 .create table WindowsSysUsers (
     Timestamp: datetime,
     Hostname: string,
+    User: string,
+    UserSID: string,
+    Uid: string,
+    Directory: string,
     ProfileLoadTime: datetime,
     ProfileUnloadTime: datetime,
-    Mtime: datetime,
+    ProfileKeyMtime: datetime,
     HomedirMtime: datetime,
-    Name: string,
-    UUID: string,
-    Directory: string,
-    Uid: long,
-    Gid: string,
-    Description: string,
+    ProfileKey: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,30 +24,33 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Sys.Users"
     | extend
-        ProfileLoadTime = todatetime(RawData.Data.ProfileLoadTime),
-        ProfileUnloadTime = todatetime(RawData.Data.ProfileUnloadTime),
-        Mtime = todatetime(RawData.Mtime),
-        HomedirMtime = todatetime(RawData.HomedirMtime),
-        Name = tostring(RawData.Name),
-        UUID = tostring(RawData.UUID),
+        User = tostring(RawData.Name),
+        UserSID = tostring(RawData.UUID),
+        Uid = tostring(RawData.Uid),
         Directory = tostring(RawData.Directory),
-        Uid = tolong(RawData.Uid),
-        Gid = tostring(RawData.Gid),
-        Description = tostring(RawData.Description)
-    | extend Timestamp = iff(isnotnull(Mtime), Mtime, Timestamp)
+        ProfileLoadTime_ = todatetime(RawData.Data.ProfileLoadTime),
+        ProfileUnloadTime_ = todatetime(RawData.Data.ProfileUnloadTime),
+        ProfileKeyMtime_ = todatetime(RawData.Mtime),
+        HomedirMtime_ = todatetime(RawData.HomedirMtime),
+        ProfileKey = tostring(RawData.Description)
+    | extend
+        ProfileLoadTime = iff(ProfileLoadTime_ < datetime(1971-01-01), datetime(null), ProfileLoadTime_),
+        ProfileUnloadTime = iff(ProfileUnloadTime_ < datetime(1971-01-01), datetime(null), ProfileUnloadTime_),
+        ProfileKeyMtime = iff(ProfileKeyMtime_ < datetime(1971-01-01), datetime(null), ProfileKeyMtime_),
+        HomedirMtime = iff(HomedirMtime_ < datetime(1971-01-01), datetime(null), HomedirMtime_)
+    | extend Timestamp = coalesce(ProfileKeyMtime, Timestamp)
     | project
         Timestamp,
         Hostname,
+        User,
+        UserSID,
+        Uid,
+        Directory,
         ProfileLoadTime,
         ProfileUnloadTime,
-        Mtime,
+        ProfileKeyMtime,
         HomedirMtime,
-        Name,
-        UUID,
-        Directory,
-        Uid,
-        Gid,
-        Description,
+        ProfileKey,
         Artifact,
         Organization,
         ClientId,
@@ -54,4 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysUsers policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysUsers()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSysUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

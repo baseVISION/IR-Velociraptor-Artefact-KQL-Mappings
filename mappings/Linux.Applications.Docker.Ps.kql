@@ -1,15 +1,15 @@
 //ARTIFACT: Linux.Applications.Docker.Ps
-//NOTE: one row per container from the Docker API (/containers/json); Timestamp = container creation
+//NOTE: one row per container from the Docker API (/containers/json); ContainerImage = image reference the container runs (Docker 'Image'); Timestamp = container creation
 .create table LinuxApplicationsDockerPs (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
-    Image: string,
+    ContainerImage: string,
     Command: string,
     State: string,
     Status: string,
     Created: datetime,
-    Id: string,
+    ID: string,
     ImageID: string,
     NetworkMode: string,
     Ports: dynamic,
@@ -29,12 +29,12 @@
     | where Artifact == "Linux.Applications.Docker.Ps"
     | extend
         Name = tostring(RawData.Names[0]),
-        Image = tostring(RawData.Image),
+        ContainerImage = tostring(RawData.Image),
         Command = tostring(RawData.Command),
         State = tostring(RawData.State),
         Status = tostring(RawData.Status),
         Created = unixtime_seconds_todatetime(tolong(RawData.Created)),
-        Id = tostring(RawData["Id"]),
+        ID = tostring(RawData["Id"]),
         ImageID = tostring(RawData.ImageID),
         NetworkMode = tostring(RawData.HostConfig.NetworkMode),
         Ports = RawData.Ports,
@@ -47,12 +47,12 @@
         Timestamp,
         Hostname,
         Name,
-        Image,
+        ContainerImage,
         Command,
         State,
         Status,
         Created,
-        Id,
+        ID,
         ImageID,
         NetworkMode,
         Ports,
@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table LinuxApplicationsDockerPs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsDockerPs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxApplicationsDockerPs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsDockerPs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

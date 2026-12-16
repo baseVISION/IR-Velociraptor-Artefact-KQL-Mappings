@@ -104,14 +104,14 @@ func TestBuildExpression_CategoryAndType(t *testing.T) {
 	r := rule{
 		Name:     "test",
 		Category: "Execution",
-		Type:     "ProcessExec",
+		Type:     "ProcessCreation",
 		Conditions: []condition{
 			{Column: "Path", Op: "has", Value: "svc.exe"},
 			{Column: "User", Op: "==", Value: "SYSTEM"},
 		},
 	}
 	got := buildExpression(r)
-	want := `EventCategory == "Execution" and EventType == "ProcessExec" and Path has "svc.exe" and User =~ "SYSTEM"`
+	want := `EventCategory == "Execution" and EventType == "ProcessCreation" and Path has "svc.exe" and User =~ "SYSTEM"`
 	if got != want {
 		t.Errorf("got\n  %s\nwant\n  %s", got, want)
 	}
@@ -170,7 +170,7 @@ func TestParseRow_EmptyValue(t *testing.T) {
 func TestParseRow_EventTypeWithoutCategory(t *testing.T) {
 	idx := colIndex{Name: 0, Scope: -1, Category: -1, Type: 4, PersistenceTypeCol: -1,
 		Conds: [][3]int{{1, 2, 3}}}
-	_, err := parseRow([]string{"r1", "Path", "has", "x", "ProcessExec"}, idx, 2)
+	_, err := parseRow([]string{"r1", "Path", "has", "x", "ProcessCreation"}, idx, 2)
 	if err == nil || !strings.Contains(err.Error(), "EventType") {
 		t.Fatalf("expected EventType error, got %v", err)
 	}
@@ -315,47 +315,68 @@ func TestGenerate_AllOperators(t *testing.T) {
 // ── end-to-end ───────────────────────────────────────────────────────────────
 
 func TestEndToEnd_ExampleCSV(t *testing.T) {
-	// Locate the example CSV relative to the test file.
-	csvPath := "baseline_rules_example.csv"
-	if _, err := os.Stat(csvPath); err != nil {
-		t.Skipf("example CSV not found at %s: %v", csvPath, err)
-	}
-
+	// The shipped example rules must parse and compile against the current
+	// WindowsSupertimeline output (EventTypes and User values of the timeline).
+	csvPath := filepath.Join("examples", "supertimeline_baseline_rules.csv")
 	rules, err := parseCSV(csvPath)
 	if err != nil {
 		t.Fatalf("parseCSV: %v", err)
 	}
-	if len(rules) != 10 {
-		t.Fatalf("expected 10 rules, got %d", len(rules))
+	if len(rules) != 14 {
+		t.Fatalf("expected 14 rules, got %d", len(rules))
 	}
 
 	var buf bytes.Buffer
-	err = generate(&buf, rules, "Supertimeline", "ApplyTimelineBaseline", "baseline_rules_example.csv")
+	err = generate(&buf, rules, "Supertimeline", "ApplyTimelineBaseline", csvPath)
 	if err != nil {
 		t.Fatalf("generate: %v", err)
 	}
 
 	out := buf.String()
-
-	// Should have 9 active rules (1 wrong scope).
-	if strings.Count(out, "// -- Rule") != 9 {
-		t.Errorf("expected 9 rule comments, got %d", strings.Count(out, "// -- Rule"))
+	if strings.Count(out, "// -- Rule") != 14 {
+		t.Errorf("expected 14 rule comments, got %d", strings.Count(out, "// -- Rule"))
 	}
 
-	// Spot-check specific conditions.
 	checks := []string{
-		`Path has "svchost.exe"`,                                // svchost
-		`User == "SYSTEM"`,                                      // svchost condition 2
-		`Path contains @"\Windows\Prefetch\"`,                   // prefetch with backslash
-		`not(Description contains "suspicious")`,                // negated condition
-		`persistence_scope_example - scope=PersistenceOverview`, // scope skip
-		`EventCategory == "Execution"`,                          // scope guard
-		`EventType == "ProcessExec"`,                            // type guard
+		`EventType == "ProcessCreation"`,                         // type guard (timeline EventType)
+		`Path =~ @"C:\Windows\System32\svchost.exe"`,          // exact binary path, not "has svchost.exe"
+		`User =~ @"NT AUTHORITY\SYSTEM"`,                       // Pslist/Sysmon user form
+		`not(Description contains "suspicious")`,                 // negated condition
+		`Path endswith @"\MpCmdRun.exe"`,                       // defender rule scoped to the binary
+		`not(tostring(Details) contains "DownloadFile")`,         // MpCmdRun LOLBin use stays visible
+		`EventType == "SRUMAppResource" and Path =~ "" and User =~ ""`, // SRUM rule on columns, not the Description format
 	}
 	for _, c := range checks {
 		if !strings.Contains(out, c) {
 			t.Errorf("missing expected content: %s", c)
 		}
+	}
+	if strings.Contains(out, "ProcessExec\"") {
+		t.Errorf("example rules still use the removed EventType ProcessExec")
+	}
+	// every guarded rule is scoped: no rule without EventCategory may remain
+	for _, r := range rules {
+		if r.Category == "" {
+			t.Errorf("rule %s has no EventCategory (unscoped rules hide rows of every artifact)", r.Name)
+		}
+	}
+}
+
+func TestEndToEnd_PersistenceExampleCSV(t *testing.T) {
+	csvPath := filepath.Join("examples", "persistence_baseline_rules.csv")
+	rules, err := parseCSV(csvPath)
+	if err != nil {
+		t.Fatalf("parseCSV: %v", err)
+	}
+	if len(rules) != 3 {
+		t.Fatalf("expected 3 rules, got %d", len(rules))
+	}
+	var buf bytes.Buffer
+	if err := generate(&buf, rules, "PersistenceOverview", "ApplyPersistenceBaseline", csvPath); err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+	if strings.Count(buf.String(), "// -- Rule") != 3 {
+		t.Errorf("expected 3 active rules:\n%s", buf.String())
 	}
 }
 

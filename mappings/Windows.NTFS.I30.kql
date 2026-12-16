@@ -1,13 +1,13 @@
 //ARTIFACT: Windows.NTFS.I30/AnalyzeI30
 //NOTE: $I30 index entries of the directory OSPath; IsSlack = entry recovered from index slack (possibly deleted file); times are the $FILE_NAME copies in the index; Timestamp = Mtime; MFTId feeds Windows.NTFS.Recover
-.create table WindowsNTFSI30 (
+.create table WindowsNTFSI30AnalyzeI30 (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
     Name: string,
     IsSlack: bool,
     SlackOffset: long,
-    MFTId: string,
+    MFTId: long,
     Size: long,
     AllocatedSize: long,
     NameType: string,
@@ -22,7 +22,7 @@
     IngestionTime: datetime
 )
 
-.create-or-alter function RouteWindowsNTFSI30() {
+.create-or-alter function RouteWindowsNTFSI30AnalyzeI30() {
     RawVelociraptorEvents
     | where Artifact == "Windows.NTFS.I30/AnalyzeI30"
     | extend
@@ -30,14 +30,19 @@
         Name = tostring(RawData.Name),
         IsSlack = tobool(RawData.IsSlack),
         SlackOffset = tolong(RawData.SlackOffset),
-        MFTId = tostring(RawData.MFTId),
+        MFTId = tolong(split(tostring(RawData.MFTId), "-")[0]),
         Size = tolong(RawData.Size),
         AllocatedSize = tolong(RawData.AllocatedSize),
         NameType = tostring(RawData.NameType),
-        Mtime = todatetime(RawData.Mtime),
-        Atime = todatetime(RawData.Atime),
-        Ctime = todatetime(RawData.Ctime),
-        Btime = todatetime(RawData.Btime)
+        Mtime_ = todatetime(RawData.Mtime),
+        Atime_ = todatetime(RawData.Atime),
+        Ctime_ = todatetime(RawData.Ctime),
+        Btime_ = todatetime(RawData.Btime)
+    | extend
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_)
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
@@ -61,5 +66,59 @@
         IngestionTime
 }
 
-.alter table WindowsNTFSI30 policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSI30()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsNTFSI30AnalyzeI30 policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSI30AnalyzeI30()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.NTFS.I30/UploadI30Streams
+//NOTE: only with AlsoUpload=Y: one row per INDEX_ROOT/INDEX_ALLOCATION attribute of the directory OSPath with the uploaded raw $I30 stream (IndexUpload); MFTId = MFT entry from Inode (entry-type-id); Timestamp = collection time (no event time in output)
+.create table WindowsNTFSI30UploadI30Streams (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Name: string,
+    Type: string,
+    TypeId: int,
+    AttributeId: int,
+    Inode: string,
+    MFTId: long,
+    Size: long,
+    IndexUpload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsNTFSI30UploadI30Streams() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.NTFS.I30/UploadI30Streams"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        Name = tostring(RawData.Name),
+        Type = tostring(RawData["Type"]),
+        TypeId = toint(RawData.TypeId),
+        AttributeId = toint(RawData.Id),
+        Inode = tostring(RawData.Inode),
+        Size = tolong(RawData.Size),
+        IndexUpload = RawData.IndexUpload
+    | extend MFTId = tolong(split(Inode, "-")[0])
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Name,
+        Type,
+        TypeId,
+        AttributeId,
+        Inode,
+        MFTId,
+        Size,
+        IndexUpload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsNTFSI30UploadI30Streams policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSI30UploadI30Streams()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

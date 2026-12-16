@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Remediation.Registry
-//NOTE: audit trail of registry key/value deletion; Deleted = reg_rm_key()/reg_rm_value() result ('false' on dry run); Timestamp = key LastWrite before deletion
+//NOTE: audit trail of registry key/value deletion; Deleted = reg_rm_key()/reg_rm_value() result (false on dry run); Timestamp = key LastWrite before deletion
 .create table WindowsRemediationRegistry (
     Timestamp: datetime,
     Hostname: string,
@@ -7,7 +7,7 @@
     Name: string,
     Type: string,
     Value: string,
-    Deleted: string,
+    Deleted: bool,
     Modified: datetime,
     Artifact: string,
     Organization: string,
@@ -24,7 +24,7 @@
         Name = tostring(RawData.Name),
         Type = tostring(RawData.Type),
         Value = tostring(RawData.Value),
-        Deleted = tostring(RawData.Deleted),
+        Deleted = tobool(RawData.Deleted),
         Modified = todatetime(RawData.Modified)
     | extend Timestamp = coalesce(Modified, Timestamp)
     | project
@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationRegistry policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationRegistry policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

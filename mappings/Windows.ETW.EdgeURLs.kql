@@ -5,9 +5,9 @@
     Hostname: string,
     URL: string,
     Exe: string,
-    Username: string,
+    User: string,
     Pid: long,
-    ID: int,
+    EventID: int,
     EventTime: datetime,
     ProcInfo: dynamic,
     Artifact: string,
@@ -23,9 +23,9 @@
     | extend
         URL = tostring(RawData.URL),
         Exe = tostring(RawData.ProcInfo.Exe),
-        Username = tostring(RawData.ProcInfo.Username),
+        User = tostring(RawData.ProcInfo.Username),
         Pid = tolong(RawData.ProcInfo.Pid),
-        ID = toint(RawData.ID),
+        EventID = toint(RawData.ID),
         EventTime = todatetime(RawData.Timestamp),
         ProcInfo = RawData.ProcInfo
     | extend Timestamp = coalesce(EventTime, Timestamp)
@@ -34,9 +34,9 @@
         Hostname,
         URL,
         Exe,
-        Username,
+        User,
         Pid,
-        ID,
+        EventID,
         EventTime,
         ProcInfo,
         Artifact,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWEdgeURLs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWEdgeURLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWEdgeURLs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWEdgeURLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

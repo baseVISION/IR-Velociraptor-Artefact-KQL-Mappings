@@ -1,14 +1,14 @@
-//NOTE: 0.77 removed _KeyPath and LastExecutionTS (KeyPath/LastExecutionTS stay empty for 0.77+ data); Name is lowercased with %ENV% paths, LastExecution is "" when never set
 //ARTIFACT: Windows.Registry.UserAssist
+//NOTE: OSPath = decoded program path (artifact field Name; lowercased by the artifact, %ENV% expanded, can be {KnownFolderGUID}\x or an AppID) - compare with =~; FileName = its last path segment. Timestamp = LastExecution, else collection time (artifact emits "" when never set)
+//NOTE: Never set the ExecutionTimeAfter parameter: upstream filters on LastExecutionTS, which 0.77 no longer produces, so no rows are returned - filter on Timestamp in KQL instead
 .create table WindowsRegistryUserAssist (
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    Name: string,
-    KeyPath: string,
+    FileName: string,
+    OSPath: string,
     LastExecution: datetime,
-    LastExecutionTS: string,
-    NumberOfExecutions: long,
+    NumberOfExecutions: int,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,23 +19,22 @@
 .create-or-alter function RouteWindowsRegistryUserAssist() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.UserAssist"
-    | extend 
-        User = tostring(RawData.User),
-        Name = tostring(RawData.Name),
-        KeyPath = tostring(RawData._KeyPath),
-        LastExecution = todatetime(RawData.LastExecution)
+    | extend LastExec_ = todatetime(RawData.LastExecution)
     | extend
-        Timestamp = LastExecution,
-        LastExecutionTS = tostring(RawData.LastExecutionTS),
-        NumberOfExecutions = tolong(RawData.NumberOfExecutions)
-    | project 
-        Timestamp, 
-        Hostname, 
+        User = tostring(RawData.User),
+        OSPath = tostring(RawData.Name),
+        LastExecution = iff(LastExec_ < datetime(1971-01-01), datetime(null), LastExec_),
+        NumberOfExecutions = toint(RawData.NumberOfExecutions)
+    | extend
+        FileName = extract(@"[^\\/]+$", 0, OSPath),
+        Timestamp = coalesce(LastExecution, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         User,
-        Name,
-        KeyPath,
+        FileName,
+        OSPath,
         LastExecution,
-        LastExecutionTS,
         NumberOfExecutions,
         Artifact,
         Organization,
@@ -44,4 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryUserAssist policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryUserAssist()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsRegistryUserAssist policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryUserAssist()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

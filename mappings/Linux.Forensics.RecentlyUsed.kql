@@ -1,61 +1,82 @@
 //ARTIFACT: Linux.Forensics.RecentlyUsed/Recent Entries
 //DESCRIPTION: Recently used files from GNOME/KDE desktop environments
 //TABLE: LinuxForensicsRecentlyUsed
-
+//NOTE: Timestamp = bookmark modified (last use) time, else visited/added (times < 1971 = unset); URL = bookmark href, OSPath = url-decoded path of file:// URLs
+//NOTE: a bookmark opened by several applications has ARRAY application fields: ApplicationName/Exec are joined with ", ", ApplicationModTime = latest, ApplicationCount = sum, Applications = one bag per application
 .create table LinuxForensicsRecentlyUsed (
     Timestamp: datetime,
     Hostname: string,
-    FilePath: string,
-    SourceFile: string,
+    User: string,
+    Uid: string,
+    OSPath: string,
+    FileName: string,
+    URL: string,
+    MimeType: string,
     ApplicationName: string,
     ApplicationExec: string,
     ApplicationCount: long,
     ApplicationModTime: datetime,
-    MimeType: string,
+    Applications: dynamic,
     TimeAdded: datetime,
     TimeModified: datetime,
     TimeVisited: datetime,
-    User: string,
-    UID: string,
+    SourceFile: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
     FlowId: string,
     IngestionTime: datetime
-) 
+)
 
 .create-or-alter function RouteLinuxForensicsRecentlyUsedRecentEntries() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Forensics.RecentlyUsed/Recent Entries"
-    | extend 
-        FilePath = tostring(RawData.FilePath),
-        SourceFile = tostring(RawData.SourceFile),
-        ApplicationName = tostring(RawData.ApplicationName),
-        ApplicationExec = tostring(RawData.ApplicationExec),
-        ApplicationCount = tolong(RawData.ApplicationCount),
-        ApplicationModTime = todatetime(RawData.ApplicationModTime),
-        MimeType = tostring(RawData.MimeType),
-        TimeAdded = todatetime(RawData.TimeAdded),
-        TimeModified = todatetime(RawData.TimeModified),
-        TimeVisited = todatetime(RawData.TimeVisited),
+    | extend
         User = tostring(RawData.User),
-        UID = tostring(RawData.UID)
-    | extend Timestamp = TimeModified
+        Uid = tostring(RawData.UID),
+        URL = tostring(RawData.FilePath),
+        MimeType = tostring(RawData.MimeType),
+        SourceFile = tostring(RawData.SourceFile),
+        TimeAdded_ = todatetime(RawData.TimeAdded),
+        TimeModified_ = todatetime(RawData.TimeModified),
+        TimeVisited_ = todatetime(RawData.TimeVisited),
+        Names_ = iff(gettype(RawData.ApplicationName) == "array", RawData.ApplicationName, iff(isnull(RawData.ApplicationName), dynamic([]), pack_array(RawData.ApplicationName))),
+        Execs_ = iff(gettype(RawData.ApplicationExec) == "array", RawData.ApplicationExec, pack_array(RawData.ApplicationExec)),
+        Mods_ = iff(gettype(RawData.ApplicationModTime) == "array", RawData.ApplicationModTime, pack_array(RawData.ApplicationModTime)),
+        Counts_ = iff(gettype(RawData.ApplicationCount) == "array", RawData.ApplicationCount, pack_array(RawData.ApplicationCount))
+    | mv-apply with_itemindex = I_ N_ = Names_ to typeof(string) on (
+        extend E_ = tostring(Execs_[I_]), M_ = todatetime(Mods_[I_]), C_ = tolong(Counts_[I_])
+        | summarize Applications = make_list(bag_pack("Name", N_, "Exec", E_, "Modified", M_, "Count", C_)), ApplicationModTime = max(M_), ApplicationCount = sum(C_)
+    )
+    | extend
+        ApplicationName = strcat_array(Names_, ", "),
+        ApplicationExec = strcat_array(Execs_, ", "),
+        ApplicationCount = iff(array_length(Names_) == 0, long(null), ApplicationCount),
+        OSPath = iff(URL startswith "file://", url_decode(substring(URL, 7)), ""),
+        TimeAdded = iff(TimeAdded_ < datetime(1971-01-01), datetime(null), TimeAdded_),
+        TimeModified = iff(TimeModified_ < datetime(1971-01-01), datetime(null), TimeModified_),
+        TimeVisited = iff(TimeVisited_ < datetime(1971-01-01), datetime(null), TimeVisited_)
+    | extend
+        FileName = extract(@"([^/]+)$", 1, OSPath),
+        Timestamp = coalesce(TimeModified, TimeVisited, TimeAdded, Timestamp)
     | project
         Timestamp,
         Hostname,
-        FilePath,
-        SourceFile,
+        User,
+        Uid,
+        OSPath,
+        FileName,
+        URL,
+        MimeType,
         ApplicationName,
         ApplicationExec,
         ApplicationCount,
         ApplicationModTime,
-        MimeType,
+        Applications,
         TimeAdded,
         TimeModified,
         TimeVisited,
-        User,
-        UID,
+        SourceFile,
         Artifact,
         Organization,
         ClientId,
@@ -63,5 +84,4 @@
         IngestionTime
 }
 
-.alter table LinuxForensicsRecentlyUsed policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsRecentlyUsedRecentEntries()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxForensicsRecentlyUsed policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsRecentlyUsedRecentEntries()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

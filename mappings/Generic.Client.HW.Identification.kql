@@ -78,5 +78,4 @@
         IngestionTime
 }
 
-.alter table GenericClientHWIdentification policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientHWIdentification()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericClientHWIdentification policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientHWIdentification()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

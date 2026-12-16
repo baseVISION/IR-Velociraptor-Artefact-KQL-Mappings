@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     ClearedLog: string,
-    Username: string,
+    User: string,
     UserSID: string,
     EventID: int,
     Computer: string,
@@ -25,7 +25,7 @@
     | where Artifact == "Windows.EventLogs.Cleared"
     | extend
         ClearedLog = tostring(RawData.ClearedLog),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         UserSID = tostring(RawData.UserSID),
         EventID = toint(RawData.EventData.EventID),
         Computer = tostring(RawData.EventData.Computer),
@@ -39,7 +39,7 @@
         Timestamp,
         Hostname,
         ClearedLog,
-        Username,
+        User,
         UserSID,
         EventID,
         Computer,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsCleared policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsCleared()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsCleared policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsCleared()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

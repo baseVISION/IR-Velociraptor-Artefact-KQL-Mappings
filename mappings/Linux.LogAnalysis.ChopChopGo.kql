@@ -1,14 +1,14 @@
 //ARTIFACT: Linux.LogAnalysis.ChopChopGo
-//NOTE: Sigma matches from ChopChopGo over syslog/journald; Timestamp = event time reported by the tool (EventTimeRaw keeps the original text)
+//NOTE: Sigma matches from ChopChopGo (v1.0.0-beta-3) over syslog: the tool emits Timestamp as the syslog prefix 'Mon dd HH:MM:SS' (host local time, no year) -> EventTime = that time with the IngestionTime year (previous year if in the future); ISO values are parsed as is; EventTimeRaw keeps the text; Timestamp = EventTime. Target=journald: the tool emits lowercase timestamp/message, which the artifact does not select (upstream bug) -> EventTime/Message empty, Timestamp = collection time
 .create table LinuxLogAnalysisChopChopGo (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    Title: string,
+    Rule: string,
     Message: string,
     Tags: dynamic,
     Author: string,
-    ID: string,
+    RuleID: string,
     EventTimeRaw: string,
     Artifact: string,
     Organization: string,
@@ -20,24 +20,25 @@
 .create-or-alter function RouteLinuxLogAnalysisChopChopGo() {
     RawVelociraptorEvents
     | where Artifact == "Linux.LogAnalysis.ChopChopGo"
+    | extend EventTimeRaw = tostring(RawData["Timestamp"])
+    | extend EventTimeParsed_ = coalesce(todatetime(extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)', 1, EventTimeRaw)), iff(isnotempty(extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, EventTimeRaw)), todatetime(strcat(getyear(IngestionTime), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^(\w{3})\s', 1, EventTimeRaw)) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^\w{3}\s+(\d{1,2})\s', 1, EventTimeRaw))), 'dd'), ' ', extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, EventTimeRaw))), datetime(null)))
     | extend
-        EventTime = todatetime(RawData["Timestamp"]),
-        Title = tostring(RawData["Title"]),
+        EventTime = iff(EventTimeParsed_ > IngestionTime + 1d, datetime_add('year', -1, EventTimeParsed_), EventTimeParsed_),
+        Rule = tostring(RawData["Title"]),
         Message = tostring(RawData.Message),
         Tags = RawData.Tags,
         Author = tostring(RawData.Author),
-        ID = tostring(RawData["ID"]),
-        EventTimeRaw = tostring(RawData["Timestamp"])
+        RuleID = tostring(RawData["ID"])
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         EventTime,
-        Title,
+        Rule,
         Message,
         Tags,
         Author,
-        ID,
+        RuleID,
         EventTimeRaw,
         Artifact,
         Organization,
@@ -46,5 +47,4 @@
         IngestionTime
 }
 
-.alter table LinuxLogAnalysisChopChopGo policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxLogAnalysisChopChopGo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxLogAnalysisChopChopGo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxLogAnalysisChopChopGo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

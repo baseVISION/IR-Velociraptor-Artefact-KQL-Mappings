@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     MountPoint: string,
-    Username: string,
+    User: string,
     ModifiedTime: datetime,
     Key: string,
     Hive: string,
@@ -20,7 +20,7 @@
     | where Artifact == "Windows.Registry.MountPoints2"
     | extend
         MountPoint = tostring(RawData.MountPoint),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         ModifiedTime = todatetime(RawData.ModifiedTime),
         Key = tostring(RawData.Key),
         Hive = tostring(RawData.Hive)
@@ -29,7 +29,7 @@
         Timestamp,
         Hostname,
         MountPoint,
-        Username,
+        User,
         ModifiedTime,
         Key,
         Hive,
@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryMountPoints2 policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryMountPoints2()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryMountPoints2 policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryMountPoints2()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

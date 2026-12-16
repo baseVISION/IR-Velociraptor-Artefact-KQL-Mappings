@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsRDPClientActivity policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRDPClientActivity()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsRDPClientActivity policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRDPClientActivity()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

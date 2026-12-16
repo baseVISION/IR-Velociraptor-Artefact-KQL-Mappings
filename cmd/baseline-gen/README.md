@@ -6,13 +6,13 @@ Reads a baseline rules CSV and generates a native KQL function (`ApplyTimelineBa
 
 ```sh
 # Generate and write to file
-go run . -in baseline_rules_example.csv -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
+go run . -in examples/supertimeline_baseline_rules.csv -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
 
 # Different scope and function name
-go run . -in rules.csv -scope PersistenceOverview -fn ApplyPersistenceBaseline -out ../../analysis/generated/Windows.Persistence.Baseline.kql
+go run . -in examples/persistence_baseline_rules.csv -scope PersistenceOverview -fn ApplyPersistenceBaseline -out ../../analysis/generated/Windows.Persistence.Baseline.kql
 
 # Print to stdout
-go run . -in baseline_rules_example.csv
+go run . -in examples/supertimeline_baseline_rules.csv
 ```
 
 | Flag    | Default                  | Description                        |
@@ -51,8 +51,8 @@ Add more condition triplets by appending `Column4,Mode4,Value4` etc. — no fixe
 | `!has`          | `not(col has "val")`          |
 | `contains`      | `col contains "val"`          |
 | `!contains`     | `not(col contains "val")`     |
-| `==`            | `col == "val"`                |
-| `!=`            | `col != "val"`                |
+| `==`            | `col =~ "val"` (case-insensitive) |
+| `!=`            | `col !~ "val"` (case-insensitive) |
 | `startswith`    | `col startswith "val"`        |
 | `!startswith`   | `not(col startswith "val")`   |
 | `endswith`      | `col endswith "val"`          |
@@ -60,7 +60,16 @@ Add more condition triplets by appending `Column4,Mode4,Value4` etc. — no fixe
 | `matches regex` | `col matches regex "val"`     |
 
 Values containing backslashes are emitted as KQL verbatim strings (`@"..."`).  
-Multiple conditions (Col1–3) are combined with `and`.
+All conditions of a row are combined with `and`; rows are combined with `or`.
+
+## Example rules
+
+`examples/supertimeline_baseline_rules.csv` and `examples/persistence_baseline_rules.csv` are starting points. Rules
+use the timeline output as it is: EventTypes from `WindowsSupertimelineSchema()` (process starts are `ProcessCreation`),
+`User` as the artifact reports it (`NT AUTHORITY\SYSTEM` for Pslist/Sysmon), and the `Path`/`User` columns rather
+than the generated `Description` text, which can change between releases. Keep rules narrow: always set
+`EventCategory`/`EventType`, match full binary paths instead of `has <name>.exe`, and exclude the LOLBin use of a
+binary (e.g. `MpCmdRun.exe -DownloadFile`) via `Details !contains ...`, otherwise the baseline hides attacker activity.
 
 ## Development workflow
 
@@ -73,14 +82,14 @@ Multiple conditions (Col1–3) are combined with `and`.
 
 2. Preview a candidate rule before committing (uses `TestBaselineRule()` in ADX):
    ```kql
-   TestBaselineRule("Timeline_Host1", "Path", "has", "svchost.exe", "Execution", "SRUMExecution")
+   TestBaselineRule("Timeline_Host1", "Path", "==", @"C:\Windows\System32\svchost.exe", "Execution", "ProcessCreation")
    ```
 
 3. Add the rule to the appropriate CSV.
 
 4. Regenerate and deploy:
    ```sh
-   go run . -in baseline_rules_example.csv -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
+   go run . -in examples/supertimeline_baseline_rules.csv -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
    ```
 
 5. Run tests:

@@ -1,18 +1,18 @@
 //ARTIFACT: Windows.Forensics.Usn
+//NOTE: Timestamp = USN record time; OSPath with the device prefix '\\.\C:' reduced to 'C:' so it joins with the OSPath of other tables
 .create table WindowsForensicsUsn (
     Timestamp: datetime,
     Hostname: string,
-    EventTimestamp: datetime,
-    Filename: string,
+    FileName: string,
     OSPath: string,
+    Reason: dynamic,
+    FileAttributes: dynamic,
     MFTId: long,
     Sequence: int,
     ParentMFTId: long,
     ParentSequence: int,
     Usn: long,
     Links: dynamic,
-    Reason: dynamic,
-    FileAttributes: dynamic,
     SourceInfo: dynamic,
     Artifact: string,
     Organization: string,
@@ -24,34 +24,33 @@
 .create-or-alter function RouteWindowsForensicsUsn() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Usn"
-    | extend 
-        EventTimestamp = todatetime(RawData.Timestamp),
-        Filename = tostring(RawData.Filename),
-        OSPath = tostring(RawData.OSPath),
+    | extend
+        EventTime_ = todatetime(RawData.Timestamp),
+        FileName = tostring(RawData.Filename),
+        OSPath = replace_regex(tostring(RawData.OSPath), @'^\\\\\.\\([A-Za-z]:)', @'\1'),
+        Reason = RawData.Reason,
+        FileAttributes = RawData.FileAttributes,
         MFTId = tolong(RawData.MFTId),
         Sequence = toint(RawData.Sequence),
         ParentMFTId = tolong(RawData.ParentMFTId),
         ParentSequence = toint(RawData.ParentSequence),
         Usn = tolong(RawData.Usn),
         Links = RawData._Links,
-        Reason = RawData.Reason,
-        FileAttributes = RawData.FileAttributes,
         SourceInfo = RawData.SourceInfo
-    | extend Timestamp = EventTimestamp
-    | project 
-        Timestamp, 
-        Hostname, 
-        EventTimestamp,
-        Filename,
+    | extend Timestamp = coalesce(iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FileName,
         OSPath,
+        Reason,
+        FileAttributes,
         MFTId,
         Sequence,
         ParentMFTId,
         ParentSequence,
         Usn,
         Links,
-        Reason,
-        FileAttributes,
         SourceInfo,
         Artifact,
         Organization,
@@ -60,4 +59,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsUsn policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUsn()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsUsn policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

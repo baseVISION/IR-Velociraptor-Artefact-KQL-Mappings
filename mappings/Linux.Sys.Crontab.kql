@@ -1,7 +1,9 @@
 //ARTIFACT: Linux.Sys.Crontab/CronScripts
+//NOTE: Timestamp = script Mtime; Content is cut at the artifact parameter Length (default 10000 bytes)
 .create table LinuxSysCrontabCronScripts (
     Timestamp: datetime,
     Hostname: string,
+    FileName: string,
     OSPath: string,
     Mtime: datetime,
     Content: string,
@@ -17,12 +19,16 @@
     | where Artifact == "Linux.Sys.Crontab/CronScripts"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        Mtime = todatetime(RawData.Mtime),
+        Mtime_ = todatetime(RawData.Mtime),
         Content = tostring(RawData.Content)
-    | extend Timestamp = Mtime
+    | extend
+        FileName = extract(@"([^/]+)$", 1, OSPath),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
+        FileName,
         OSPath,
         Mtime,
         Content,
@@ -33,23 +39,24 @@
         IngestionTime
 }
 
-.alter table LinuxSysCrontabCronScripts policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabCronScripts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysCrontabCronScripts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabCronScripts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Sys.Crontab/CronTabs
 //NOTE: Timestamp = collection time (no event time in output)
+//NOTE: upstream parses every line as "m h dom mon dow USER command". Per-user crontabs (/var/spool/cron/<user>, /var/spool/cron/crontabs/<user>, /var/at/tabs/<user>) have no user field: User = file name and the first word is put back into Command. "@reboot root cmd" lines in system crontabs: User = first word of Command. One-word commands in user crontabs are dropped upstream - check LinuxSysCrontabUploaded.
 .create table LinuxSysCrontabCronTabs (
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    Path: string,
-    Event: string,
+    Command: string,
+    Schedule: string,
+    ScheduleKeyword: string,
     Minute: string,
     Hour: string,
     DayOfMonth: string,
     Month: string,
     DayOfWeek: string,
-    Command: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -61,27 +68,39 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.Crontab/CronTabs"
     | extend 
-        User = tostring(RawData.User),
-        Path = tostring(RawData.Path),
-        Event = tostring(RawData.Event),
+        OSPath = tostring(RawData.Path),
+        ScheduleKeyword = tostring(RawData.Event),
+        RawUser_ = tostring(RawData.User),
+        RawCommand_ = tostring(RawData.Command),
         Minute = tostring(RawData.Minute),
         Hour = tostring(RawData.Hour),
         DayOfMonth = tostring(RawData.DayOfMonth),
         Month = tostring(RawData.Month),
-        DayOfWeek = tostring(RawData.DayOfWeek),
-        Command = tostring(RawData.Command)
+        DayOfWeek = tostring(RawData.DayOfWeek)
+    | extend UserCron_ = OSPath matches regex @"^(/var/spool/cron/(crontabs/)?|/var/at/tabs/)[^/]+$"
+    | extend
+        User = case(
+            UserCron_, extract(@"([^/]+)$", 1, OSPath),
+            isnotempty(ScheduleKeyword), extract(@"^(\S+)\s", 1, RawCommand_),
+            RawUser_),
+        Command = case(
+            UserCron_ and isempty(ScheduleKeyword), strcat(RawUser_, " ", RawCommand_),
+            not(UserCron_) and isnotempty(ScheduleKeyword), extract(@"^\S+\s+(.*)$", 1, RawCommand_),
+            RawCommand_),
+        Schedule = iff(isnotempty(ScheduleKeyword), ScheduleKeyword, strcat_delim(" ", Minute, Hour, DayOfMonth, Month, DayOfWeek))
     | project
         Timestamp,
         Hostname,
         User,
-        Path,
-        Event,
+        Command,
+        Schedule,
+        ScheduleKeyword,
         Minute,
         Hour,
         DayOfMonth,
         Month,
         DayOfWeek,
-        Command,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -89,24 +108,19 @@
         IngestionTime
 }
 
-.alter table LinuxSysCrontabCronTabs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabCronTabs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysCrontabCronTabs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabCronTabs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Sys.Crontab/Uploaded
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output); UploadError is set for directories matched by the cron globs
 .create table LinuxSysCrontabUploaded (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    UploadPath: string,
+    SHA256: string,
+    MD5: string,
     UploadSize: long,
-    UploadId: long,
-    StoredSize: long,
-    Sha256: string,
-    Md5: string,
-    StoredName: string,
-    Components: dynamic,
-    Accessor: string,
+    UploadError: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -119,28 +133,20 @@
     | where Artifact == "Linux.Sys.Crontab/Uploaded"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        UploadPath = tostring(RawData.Upload.Path),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
         UploadSize = tolong(RawData.Upload.Size),
-        UploadId = tolong(RawData.Upload.UploadId),
-        StoredSize = tolong(RawData.Upload.StoredSize),
-        Sha256 = tostring(RawData.Upload.sha256),
-        Md5 = tostring(RawData.Upload.md5),
-        StoredName = tostring(RawData.Upload.StoredName),
-        Components = RawData.Upload.Components,
-        Accessor = tostring(RawData.Upload.Accessor)
+        UploadError = tostring(RawData.Upload.Error),
+        Upload = RawData.Upload
     | project
         Timestamp,
         Hostname,
         OSPath,
-        UploadPath,
+        SHA256,
+        MD5,
         UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
-        StoredName,
-        Components,
-        Accessor,
+        UploadError,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -148,5 +154,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysCrontabUploaded policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabUploaded()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysCrontabUploaded policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysCrontabUploaded()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

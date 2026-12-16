@@ -1,65 +1,56 @@
 //ARTIFACT: Linux.Forensics.EnvironmentVariables/LoginScriptsDetection, Linux.Forensics.EnvironmentVariables/ModifierDetection, Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection, Linux.Forensics.EnvironmentVariables/ScriptingDetection
 //DESCRIPTION: Login scripts, environment modifiers, network utilities and scripting languages found in shell init files (DetectionType)
 //TABLE: LinuxForensicsEnvironmentVariables
-//NOTE: LoginScriptsDetection includes Upload, ModifierDetection only has Line+OSPath
+//NOTE: LoginScriptsDetection has OSPath + Upload (hashes, size, error), the other three Line + OSPath; User = owner of /home/<user>/ or /root/ files (empty for system-wide /etc files)
 //NOTE: Timestamp = collection time (no event time in output)
-
 .create table LinuxForensicsEnvironmentVariables (
     Timestamp: datetime,
     Hostname: string,
+    DetectionType: string,
+    User: string,
     OSPath: string,
     Line: string,
-    UploadPath: string,
+    SHA256: string,
+    MD5: string,
     UploadSize: long,
-    UploadId: long,
-    StoredSize: long,
-    Sha256: string,
-    Md5: string,
     UploadError: string,
-    UploadAccessor: string,
-    UploadComponents: string,
-    UploadStoredName: string,
-    DetectionType: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
     FlowId: string,
     IngestionTime: datetime
-) 
+)
 
-.create-or-alter function RouteLinuxForensicsEnvironmentVariablesLoginScriptsDetection() {
+.create-or-alter function RouteLinuxForensicsEnvironmentVariables() {
     RawVelociraptorEvents
-    | where Artifact == "Linux.Forensics.EnvironmentVariables/LoginScriptsDetection"
-    | extend 
+    | where Artifact in ("Linux.Forensics.EnvironmentVariables/LoginScriptsDetection", "Linux.Forensics.EnvironmentVariables/ModifierDetection", "Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection", "Linux.Forensics.EnvironmentVariables/ScriptingDetection")
+    | extend
+        DetectionType = case(
+            Artifact endswith "/LoginScriptsDetection", "LoginScripts",
+            Artifact endswith "/ModifierDetection", "Modifier",
+            Artifact endswith "/NetworkUtilsDetection", "NetworkUtils",
+            "Scripting"),
         OSPath = tostring(RawData.OSPath),
-        Line = "",
-        UploadPath = tostring(RawData.Upload.Path),
+        Line = tostring(RawData.Line),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
         UploadSize = tolong(RawData.Upload.Size),
-        UploadId = tolong(RawData.Upload.UploadId),
-        StoredSize = tolong(RawData.Upload.StoredSize),
-        Sha256 = tostring(RawData.Upload.sha256),
-        Md5 = tostring(RawData.Upload.md5),
         UploadError = tostring(RawData.Upload.Error),
-        UploadAccessor = tostring(RawData.Upload.Accessor),
-        UploadComponents = tostring(RawData.Upload.Components),
-        UploadStoredName = tostring(RawData.Upload.StoredName),
-        DetectionType = "LoginScripts"
+        Upload = RawData.Upload
+    | extend User = coalesce(extract(@"^/home/([^/]+)/", 1, OSPath), iff(OSPath startswith "/root/", "root", ""))
     | project
         Timestamp,
         Hostname,
+        DetectionType,
+        User,
         OSPath,
         Line,
-        UploadPath,
+        SHA256,
+        MD5,
         UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
         UploadError,
-        UploadAccessor,
-        UploadComponents,
-        UploadStoredName,
-        DetectionType,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -67,124 +58,4 @@
         IngestionTime
 }
 
-.create-or-alter function RouteLinuxForensicsEnvironmentVariablesModifierDetection() {
-    RawVelociraptorEvents
-    | where Artifact == "Linux.Forensics.EnvironmentVariables/ModifierDetection"
-    | extend 
-        OSPath = tostring(RawData.OSPath),
-        Line = tostring(RawData.Line),
-        UploadPath = "",
-        UploadSize = long(null),
-        UploadId = long(null),
-        StoredSize = long(null),
-        Sha256 = "",
-        Md5 = "",
-        UploadError = "",
-        UploadAccessor = "",
-        UploadComponents = "",
-        UploadStoredName = "",
-        DetectionType = "Modifier"
-    | project
-        Timestamp,
-        Hostname,
-        OSPath,
-        Line,
-        UploadPath,
-        UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
-        UploadError,
-        UploadAccessor,
-        UploadComponents,
-        UploadStoredName,
-        DetectionType,
-        Artifact,
-        Organization,
-        ClientId,
-        FlowId,
-        IngestionTime
-}
-
-.create-or-alter function RouteLinuxForensicsEnvironmentVariablesNetworkUtilsDetection() {
-    RawVelociraptorEvents
-    | where Artifact == "Linux.Forensics.EnvironmentVariables/NetworkUtilsDetection"
-    | extend 
-        OSPath = tostring(RawData.OSPath),
-        Line = tostring(RawData.Line),
-        UploadPath = "",
-        UploadSize = long(null),
-        UploadId = long(null),
-        StoredSize = long(null),
-        Sha256 = "",
-        Md5 = "",
-        UploadError = "",
-        UploadAccessor = "",
-        UploadComponents = "",
-        UploadStoredName = "",
-        DetectionType = "NetworkUtils"
-    | project
-        Timestamp,
-        Hostname,
-        OSPath,
-        Line,
-        UploadPath,
-        UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
-        UploadError,
-        UploadAccessor,
-        UploadComponents,
-        UploadStoredName,
-        DetectionType,
-        Artifact,
-        Organization,
-        ClientId,
-        FlowId,
-        IngestionTime
-}
-
-.create-or-alter function RouteLinuxForensicsEnvironmentVariablesScriptingDetection() {
-    RawVelociraptorEvents
-    | where Artifact == "Linux.Forensics.EnvironmentVariables/ScriptingDetection"
-    | extend 
-        OSPath = tostring(RawData.OSPath),
-        Line = tostring(RawData.Line),
-        UploadPath = "",
-        UploadSize = long(null),
-        UploadId = long(null),
-        StoredSize = long(null),
-        Sha256 = "",
-        Md5 = "",
-        UploadError = "",
-        UploadAccessor = "",
-        UploadComponents = "",
-        UploadStoredName = "",
-        DetectionType = "Scripting"
-    | project
-        Timestamp,
-        Hostname,
-        OSPath,
-        Line,
-        UploadPath,
-        UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
-        UploadError,
-        UploadAccessor,
-        UploadComponents,
-        UploadStoredName,
-        DetectionType,
-        Artifact,
-        Organization,
-        ClientId,
-        FlowId,
-        IngestionTime
-}
-
-.alter table LinuxForensicsEnvironmentVariables policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesLoginScriptsDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesModifierDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesNetworkUtilsDetection()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsEnvironmentVariablesScriptingDetection()","IsTransactional":false,"PropagateIngestionProperties":false}]'
+.alter table LinuxForensicsEnvironmentVariables policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsEnvironmentVariables()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

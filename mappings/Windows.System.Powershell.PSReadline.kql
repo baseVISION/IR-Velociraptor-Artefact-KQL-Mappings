@@ -1,17 +1,17 @@
-//ARTIFACT: Windows.System.Powershell.PSReadline
+//ARTIFACT: Windows.System.Powershell.PSReadline, Windows.System.Powershell.PSReadline/Upload
+//NOTE: one row per ConsoleHost_history.txt line; Timestamp = history file Mtime = time of the LAST line (earlier lines happened before it); Btime = first PSReadline use of the profile
 .create table WindowsSystemPowershellPSReadline (
-    Hostname: string,
     Timestamp: datetime,
-    Username: string,
-    LineNum: long,
+    Hostname: string,
+    User: string,
     Line: string,
+    LineNum: long,
     OSPath: string,
-    StatBtime: datetime,
-    StatMtime: datetime,
-    StatAtime: datetime,
-    StatCtime: datetime,
-    StatSize: long,
-    Stat: dynamic,
+    Mtime: datetime,
+    Btime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Size: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,31 +22,29 @@
 .create-or-alter function RouteWindowsSystemPowershellPSReadline() {
     RawVelociraptorEvents
     | where Artifact == "Windows.System.Powershell.PSReadline"
-    | extend 
-        Timestamp = todatetime(RawData.Stat.Mtime),
-        OSPath = tostring(RawData.OSPath),
-        Stat = RawData.Stat,
-        StatMtime = todatetime(RawData.Stat.Mtime),
-        StatAtime = todatetime(RawData.Stat.Atime),
-        StatCtime = todatetime(RawData.Stat.Ctime),
-        StatBtime = todatetime(RawData.Stat.Btime),
-        StatSize = tolong(RawData.Stat.Size),
-        LineNum = tolong(RawData.LineNum),
+    | extend
+        User = tostring(RawData.Username),
         Line = tostring(RawData.Line),
-        Username = tostring(RawData.Username)
-    | project 
-        Hostname, 
+        LineNum = tolong(RawData.LineNum),
+        OSPath = tostring(RawData.OSPath),
+        Mtime = todatetime(RawData.Stat.Mtime),
+        Btime = todatetime(RawData.Stat.Btime),
+        Atime = todatetime(RawData.Stat.Atime),
+        Ctime = todatetime(RawData.Stat.Ctime),
+        Size = tolong(RawData.Stat.Size)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
         Timestamp,
-        Username,
-        LineNum,
+        Hostname,
+        User,
         Line,
+        LineNum,
         OSPath,
-        StatBtime,
-        StatMtime,
-        StatAtime,
-        StatCtime,
-        StatSize,
-        Stat,
+        Mtime,
+        Btime,
+        Atime,
+        Ctime,
+        Size,
         Artifact,
         Organization,
         ClientId,
@@ -54,4 +52,49 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPowershellPSReadline policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellPSReadline()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSystemPowershellPSReadline policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellPSReadline()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: Upload source (UploadFiles=Y): uploaded ConsoleHost_history.txt per user; Timestamp = collection time (no event time in output)
+.create table WindowsSystemPowershellPSReadlineUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    User: string,
+    OSPath: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsSystemPowershellPSReadlineUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.System.Powershell.PSReadline/Upload"
+    | extend
+        User = tostring(RawData.Username),
+        OSPath = tostring(RawData.ConsoleHost_history.Path),
+        SHA256 = tostring(RawData.ConsoleHost_history.sha256),
+        MD5 = tostring(RawData.ConsoleHost_history.md5),
+        Size = tolong(RawData.ConsoleHost_history.Size),
+        Upload = RawData.ConsoleHost_history
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        OSPath,
+        SHA256,
+        MD5,
+        Size,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsSystemPowershellPSReadlineUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellPSReadlineUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

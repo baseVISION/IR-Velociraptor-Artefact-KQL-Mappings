@@ -1,15 +1,15 @@
 //ARTIFACT: Linux.Mounts
 //DESCRIPTION: Lists mounted filesystems
 //TABLE: LinuxMounts
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output); Options = list of mount options (e.g. Options has "noexec")
 
 .create table LinuxMounts (
     Timestamp: datetime,
     Hostname: string,
+    Mount: string,
     Device: string,
     FSType: string,
-    Mount: string,
-    Options: string,
+    Options: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,16 +21,16 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Mounts"
     | extend 
+        Mount = tostring(RawData.Mount),
         Device = tostring(RawData.Device),
         FSType = tostring(RawData.FSType),
-        Mount = tostring(RawData.Mount),
-        Options = tostring(RawData.Options)
+        Options = RawData.Options
     | project
         Timestamp,
         Hostname,
+        Mount,
         Device,
         FSType,
-        Mount,
         Options,
         Artifact,
         Organization,
@@ -39,5 +39,4 @@
         IngestionTime
 }
 
-.alter table LinuxMounts policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxMounts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxMounts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxMounts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

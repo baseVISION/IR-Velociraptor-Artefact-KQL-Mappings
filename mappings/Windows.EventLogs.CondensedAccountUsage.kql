@@ -3,13 +3,13 @@
 .create table WindowsEventLogsCondensedAccountUsage (
     Timestamp: datetime,
     Hostname: string,
-    EventID: long,
+    EventID: int,
     Description: string,
-    UserName: string,
+    User: string,
     DomainName: string,
     LogonType: string,
     LogonTypeDescription: string,
-    IpAddress: string,
+    SourceIP: string,
     ClientName: string,
     AuthenticationPackageName: string,
     LogonId: string,
@@ -27,13 +27,13 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.CondensedAccountUsage"
     | extend
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         Description = tostring(RawData.Description),
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         DomainName = tostring(RawData.DomainName),
         LogonType = tostring(RawData.LogonType),
         LogonTypeDescription = tostring(RawData.LogonTypeDescription),
-        IpAddress = tostring(RawData.IpAddress),
+        SourceIP = tostring(RawData.IpAddress),
         ClientName = tostring(RawData.ClientName),
         AuthenticationPackageName = tostring(RawData.AuthenticationPackageName),
         LogonId = tostring(RawData.LogonId),
@@ -46,11 +46,11 @@
         Hostname,
         EventID,
         Description,
-        UserName,
+        User,
         DomainName,
         LogonType,
         LogonTypeDescription,
-        IpAddress,
+        SourceIP,
         ClientName,
         AuthenticationPackageName,
         LogonId,
@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsCondensedAccountUsage policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsCondensedAccountUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsCondensedAccountUsage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsCondensedAccountUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

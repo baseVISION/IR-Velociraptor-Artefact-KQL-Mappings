@@ -1,8 +1,9 @@
 //ARTIFACT: Generic.Client.DiskUsage
+//NOTE: one row per directory below TopLevelDirectory; OSPath = DirPath, TotalSize = recursive bytes. Timestamp = collection time (no event time in output)
 .create table GenericClientDiskUsage (
     Timestamp: datetime,
     Hostname: string,
-    DirPath: string,
+    OSPath: string,
     TotalSize: long,
     TotalSizeHuman: string,
     Artifact: string,
@@ -15,21 +16,21 @@
 .create-or-alter function RouteGenericClientDiskUsage() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.DiskUsage"
-    | extend 
-        DirPath = tostring(RawData.DirPath),
+    | extend
+        OSPath = tostring(RawData.DirPath),
         TotalSize = tolong(RawData.TotalSize),
         TotalSizeHuman = tostring(RawData.TotalSizeHuman)
-    | project 
-        Timestamp, 
-        Hostname, 
-        DirPath,
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
         TotalSize,
         TotalSizeHuman,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericClientDiskUsage policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientDiskUsage()","IsTransactional":false}]'
+.alter table GenericClientDiskUsage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientDiskUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

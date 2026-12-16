@@ -1,18 +1,20 @@
 //ARTIFACT: Windows.Hayabusa.Rules
+//NOTE: sigma() match on Windows event logs (Hayabusa-style output); Rule = rule Title, EventID = EID, Provider = _Event.System.Provider.Name; Timestamp = System.TimeCreated of the matched event (artifact Timestamp); Details = rule details string (a dict when the default details fall back to EventData/UserData); Event = System+EventData+Message
+//NOTE: ExtraFields only filled with Debug=Y (then the full sigma row incl. _Rule/_Match is emitted); Enrichment (always null) and _Source (inner artifact name) are not mapped
+//NOTE: from velociraptor-sigma-rules (Hayabusa ruleset): SELECT * FROM Artifact.Windows.Sigma.Base() with a bundled rule set
 .create table WindowsHayabusaRules (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
-    EID: int,
+    EventID: int,
     Channel: string,
+    Provider: string,
     Computer: string,
     RecordID: long,
     Details: dynamic,
-    EventTimestamp: datetime,
     Event: dynamic,
-    Enrichment: dynamic,
-    Source: string,
+    ExtraFields: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -24,32 +26,31 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Hayabusa.Rules"
     | extend
-        EventTimestamp = todatetime(RawData.Timestamp),
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
+        EventID = toint(RawData.EID),
         Channel = tostring(RawData.Channel),
+        Provider = tostring(RawData._Event.System.Provider.Name),
         Computer = tostring(RawData.Computer),
-        EID = toint(RawData.EID),
         RecordID = tolong(RawData.RecordID),
         Details = RawData.Details,
         Event = RawData._Event,
-        Enrichment = RawData.Enrichment,
-        Source = tostring(RawData._Source)
-    | extend Timestamp = EventTimestamp
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "EID", "Level", "Title", "RecordID", "Details", "_Event", "_Source", "Enrichment"])),
+        EventTime_ = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(EventTime_, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
-        EID,
+        EventID,
         Channel,
+        Provider,
         Computer,
         RecordID,
         Details,
-        EventTimestamp,
         Event,
-        Enrichment,
-        Source,
+        ExtraFields,
         Artifact,
         Organization,
         ClientId,
@@ -57,4 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsHayabusaRules policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsHayabusaRules()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsHayabusaRules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHayabusaRules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

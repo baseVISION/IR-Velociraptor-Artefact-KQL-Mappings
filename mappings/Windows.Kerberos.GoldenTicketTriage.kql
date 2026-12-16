@@ -1,6 +1,6 @@
 //ARTIFACT: Windows.Kerberos.GoldenTicketTriage/CacheTickets
-//NOTE: klist ticket cache; StartTime/EndTime/RenewTime are locale strings from klist ('... (local)'), kept as text; upstream (exchange) bug: parse_json() rejects the JSON array PowerShell emits for >1 ticket and the query reads an undefined 'row' symbol, so the current definition returns no or empty rows until fixed
-//NOTE: Timestamp = collection time (no parseable event time in output)
+//NOTE: klist ticket cache; StartTime/EndTime/RenewTime are locale strings from klist ('... (local)'); upstream (exchange) bug: parse_json() rejects the JSON array PowerShell emits for >1 ticket and the query reads an undefined 'row' symbol, so the current definition returns no or empty rows until fixed
+//NOTE: Timestamp = StartTime (ticket start); klist times are LOCAL wall-clock time of the host (no zone) and locale-formatted: parsed for M/d/yyyy (d/M/yyyy when the first part > 12), d.M.yyyy, yyyy-MM-dd with optional AM/PM; dd/MM vs MM/dd with both <= 12 is read as MM/dd (en-US). Raw strings in *Text
 .create table WindowsKerberosGoldenTicketTriageCacheTickets (
     Timestamp: datetime,
     Hostname: string,
@@ -10,9 +10,12 @@
     TicketType: string,
     LogonIdHex: string,
     EncType: string,
-    StartTime: string,
-    EndTime: string,
-    RenewTime: string,
+    StartTime: datetime,
+    EndTime: datetime,
+    RenewTime: datetime,
+    StartTimeText: string,
+    EndTimeText: string,
+    RenewTimeText: string,
     KdcCalled: string,
     Lifetime: string,
     LifetimeYears: int,
@@ -40,9 +43,9 @@
         TicketType = tostring(RawData.TicketType),
         LogonIdHex = tostring(RawData.LogonIdHex),
         EncType = tostring(RawData.EncType),
-        StartTime = tostring(RawData.StartTime),
-        EndTime = tostring(RawData.EndTime),
-        RenewTime = tostring(RawData.RenewTime),
+        StartTimeText = tostring(RawData.StartTime),
+        EndTimeText = tostring(RawData.EndTime),
+        RenewTimeText = tostring(RawData.RenewTime),
         KdcCalled = tostring(RawData.KdcCalled),
         Lifetime = tostring(RawData.Lifetime),
         LifetimeYears = toint(RawData.LifetimeYears),
@@ -53,6 +56,19 @@
         TicketFlags = tostring(RawData.TicketFlags),
         TicketIndex = toint(RawData.TicketIndex),
         Source = tostring(RawData.Source)
+    | extend
+        StartTimeP_ = extract_all(@"^\s*(\d{1,4})([./-])(\d{1,2})[./-](\d{1,4})[T\s]+(\d{1,2}):(\d\d):(\d\d)\s*([AaPp][Mm])?", tostring(RawData.StartTime))[0],
+        EndTimeP_ = extract_all(@"^\s*(\d{1,4})([./-])(\d{1,2})[./-](\d{1,4})[T\s]+(\d{1,2}):(\d\d):(\d\d)\s*([AaPp][Mm])?", tostring(RawData.EndTime))[0],
+        RenewTimeP_ = extract_all(@"^\s*(\d{1,4})([./-])(\d{1,2})[./-](\d{1,4})[T\s]+(\d{1,2}):(\d\d):(\d\d)\s*([AaPp][Mm])?", tostring(RawData.RenewTime))[0]
+    | extend
+        StartTime_ = make_datetime(case(toint(StartTimeP_[0]) > 31, toint(StartTimeP_[0]), toint(StartTimeP_[3])), case(toint(StartTimeP_[0]) > 31, toint(StartTimeP_[2]), tostring(StartTimeP_[1]) == "." or toint(StartTimeP_[0]) > 12, toint(StartTimeP_[2]), toint(StartTimeP_[0])), case(toint(StartTimeP_[0]) > 31, toint(StartTimeP_[3]), tostring(StartTimeP_[1]) == "." or toint(StartTimeP_[0]) > 12, toint(StartTimeP_[0]), toint(StartTimeP_[2])), iff(isempty(tostring(StartTimeP_[7])), toint(StartTimeP_[4]), toint(StartTimeP_[4]) % 12 + iff(toupper(tostring(StartTimeP_[7])) == "PM", 12, 0)), toint(StartTimeP_[5]), toint(StartTimeP_[6])),
+        EndTime_ = make_datetime(case(toint(EndTimeP_[0]) > 31, toint(EndTimeP_[0]), toint(EndTimeP_[3])), case(toint(EndTimeP_[0]) > 31, toint(EndTimeP_[2]), tostring(EndTimeP_[1]) == "." or toint(EndTimeP_[0]) > 12, toint(EndTimeP_[2]), toint(EndTimeP_[0])), case(toint(EndTimeP_[0]) > 31, toint(EndTimeP_[3]), tostring(EndTimeP_[1]) == "." or toint(EndTimeP_[0]) > 12, toint(EndTimeP_[0]), toint(EndTimeP_[2])), iff(isempty(tostring(EndTimeP_[7])), toint(EndTimeP_[4]), toint(EndTimeP_[4]) % 12 + iff(toupper(tostring(EndTimeP_[7])) == "PM", 12, 0)), toint(EndTimeP_[5]), toint(EndTimeP_[6])),
+        RenewTime_ = make_datetime(case(toint(RenewTimeP_[0]) > 31, toint(RenewTimeP_[0]), toint(RenewTimeP_[3])), case(toint(RenewTimeP_[0]) > 31, toint(RenewTimeP_[2]), tostring(RenewTimeP_[1]) == "." or toint(RenewTimeP_[0]) > 12, toint(RenewTimeP_[2]), toint(RenewTimeP_[0])), case(toint(RenewTimeP_[0]) > 31, toint(RenewTimeP_[3]), tostring(RenewTimeP_[1]) == "." or toint(RenewTimeP_[0]) > 12, toint(RenewTimeP_[0]), toint(RenewTimeP_[2])), iff(isempty(tostring(RenewTimeP_[7])), toint(RenewTimeP_[4]), toint(RenewTimeP_[4]) % 12 + iff(toupper(tostring(RenewTimeP_[7])) == "PM", 12, 0)), toint(RenewTimeP_[5]), toint(RenewTimeP_[6]))
+    | extend
+        StartTime = iff(StartTime_ < datetime(1971-01-01), datetime(null), StartTime_),
+        EndTime = iff(EndTime_ < datetime(1971-01-01), datetime(null), EndTime_),
+        RenewTime = iff(RenewTime_ < datetime(1971-01-01), datetime(null), RenewTime_)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -65,6 +81,9 @@
         StartTime,
         EndTime,
         RenewTime,
+        StartTimeText,
+        EndTimeText,
+        RenewTimeText,
         KdcCalled,
         Lifetime,
         LifetimeYears,
@@ -86,7 +105,7 @@
 
 //ARTIFACT: Windows.Kerberos.GoldenTicketTriage/SessionTickets
 //NOTE: same columns as CacheTickets (klist -li per interactive logon session)
-//NOTE: Timestamp = collection time (no parseable event time in output)
+//NOTE: Timestamp = StartTime (ticket start); klist times are LOCAL wall-clock time of the host (no zone) and locale-formatted: parsed for M/d/yyyy (d/M/yyyy when the first part > 12), d.M.yyyy, yyyy-MM-dd with optional AM/PM; dd/MM vs MM/dd with both <= 12 is read as MM/dd (en-US). Raw strings in *Text
 .create table WindowsKerberosGoldenTicketTriageSessionTickets (
     Timestamp: datetime,
     Hostname: string,
@@ -96,9 +115,12 @@
     TicketType: string,
     LogonIdHex: string,
     EncType: string,
-    StartTime: string,
-    EndTime: string,
-    RenewTime: string,
+    StartTime: datetime,
+    EndTime: datetime,
+    RenewTime: datetime,
+    StartTimeText: string,
+    EndTimeText: string,
+    RenewTimeText: string,
     KdcCalled: string,
     Lifetime: string,
     LifetimeYears: int,
@@ -126,9 +148,9 @@
         TicketType = tostring(RawData.TicketType),
         LogonIdHex = tostring(RawData.LogonIdHex),
         EncType = tostring(RawData.EncType),
-        StartTime = tostring(RawData.StartTime),
-        EndTime = tostring(RawData.EndTime),
-        RenewTime = tostring(RawData.RenewTime),
+        StartTimeText = tostring(RawData.StartTime),
+        EndTimeText = tostring(RawData.EndTime),
+        RenewTimeText = tostring(RawData.RenewTime),
         KdcCalled = tostring(RawData.KdcCalled),
         Lifetime = tostring(RawData.Lifetime),
         LifetimeYears = toint(RawData.LifetimeYears),
@@ -139,6 +161,19 @@
         TicketFlags = tostring(RawData.TicketFlags),
         TicketIndex = toint(RawData.TicketIndex),
         Source = tostring(RawData.Source)
+    | extend
+        StartTimeP_ = extract_all(@"^\s*(\d{1,4})([./-])(\d{1,2})[./-](\d{1,4})[T\s]+(\d{1,2}):(\d\d):(\d\d)\s*([AaPp][Mm])?", tostring(RawData.StartTime))[0],
+        EndTimeP_ = extract_all(@"^\s*(\d{1,4})([./-])(\d{1,2})[./-](\d{1,4})[T\s]+(\d{1,2}):(\d\d):(\d\d)\s*([AaPp][Mm])?", tostring(RawData.EndTime))[0],
+        RenewTimeP_ = extract_all(@"^\s*(\d{1,4})([./-])(\d{1,2})[./-](\d{1,4})[T\s]+(\d{1,2}):(\d\d):(\d\d)\s*([AaPp][Mm])?", tostring(RawData.RenewTime))[0]
+    | extend
+        StartTime_ = make_datetime(case(toint(StartTimeP_[0]) > 31, toint(StartTimeP_[0]), toint(StartTimeP_[3])), case(toint(StartTimeP_[0]) > 31, toint(StartTimeP_[2]), tostring(StartTimeP_[1]) == "." or toint(StartTimeP_[0]) > 12, toint(StartTimeP_[2]), toint(StartTimeP_[0])), case(toint(StartTimeP_[0]) > 31, toint(StartTimeP_[3]), tostring(StartTimeP_[1]) == "." or toint(StartTimeP_[0]) > 12, toint(StartTimeP_[0]), toint(StartTimeP_[2])), iff(isempty(tostring(StartTimeP_[7])), toint(StartTimeP_[4]), toint(StartTimeP_[4]) % 12 + iff(toupper(tostring(StartTimeP_[7])) == "PM", 12, 0)), toint(StartTimeP_[5]), toint(StartTimeP_[6])),
+        EndTime_ = make_datetime(case(toint(EndTimeP_[0]) > 31, toint(EndTimeP_[0]), toint(EndTimeP_[3])), case(toint(EndTimeP_[0]) > 31, toint(EndTimeP_[2]), tostring(EndTimeP_[1]) == "." or toint(EndTimeP_[0]) > 12, toint(EndTimeP_[2]), toint(EndTimeP_[0])), case(toint(EndTimeP_[0]) > 31, toint(EndTimeP_[3]), tostring(EndTimeP_[1]) == "." or toint(EndTimeP_[0]) > 12, toint(EndTimeP_[0]), toint(EndTimeP_[2])), iff(isempty(tostring(EndTimeP_[7])), toint(EndTimeP_[4]), toint(EndTimeP_[4]) % 12 + iff(toupper(tostring(EndTimeP_[7])) == "PM", 12, 0)), toint(EndTimeP_[5]), toint(EndTimeP_[6])),
+        RenewTime_ = make_datetime(case(toint(RenewTimeP_[0]) > 31, toint(RenewTimeP_[0]), toint(RenewTimeP_[3])), case(toint(RenewTimeP_[0]) > 31, toint(RenewTimeP_[2]), tostring(RenewTimeP_[1]) == "." or toint(RenewTimeP_[0]) > 12, toint(RenewTimeP_[2]), toint(RenewTimeP_[0])), case(toint(RenewTimeP_[0]) > 31, toint(RenewTimeP_[3]), tostring(RenewTimeP_[1]) == "." or toint(RenewTimeP_[0]) > 12, toint(RenewTimeP_[0]), toint(RenewTimeP_[2])), iff(isempty(tostring(RenewTimeP_[7])), toint(RenewTimeP_[4]), toint(RenewTimeP_[4]) % 12 + iff(toupper(tostring(RenewTimeP_[7])) == "PM", 12, 0)), toint(RenewTimeP_[5]), toint(RenewTimeP_[6]))
+    | extend
+        StartTime = iff(StartTime_ < datetime(1971-01-01), datetime(null), StartTime_),
+        EndTime = iff(EndTime_ < datetime(1971-01-01), datetime(null), EndTime_),
+        RenewTime = iff(RenewTime_ < datetime(1971-01-01), datetime(null), RenewTime_)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -151,6 +186,9 @@
         StartTime,
         EndTime,
         RenewTime,
+        StartTimeText,
+        EndTimeText,
+        RenewTimeText,
         KdcCalled,
         Lifetime,
         LifetimeYears,

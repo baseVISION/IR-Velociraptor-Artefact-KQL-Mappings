@@ -1,11 +1,14 @@
-//ARTIFACT: Windows.Forensics.Bam
+//ARTIFACT: Windows.Forensics.Bam, Windows.Packs.LateralMovement/BAM
+//NOTE: Timestamp = last execution (BAM); Exe is the raw BAM value name: a \Device\HarddiskVolumeN\... path (VolumePath = the part after the volume, join with `OSPath endswith VolumePath`) or a package family name for UWP apps; User is empty for SIDs no longer known to the host (e.g. deleted accounts) - UserSID is the reliable key
 .create table WindowsForensicsBam (
     Timestamp: datetime,
     Hostname: string,
+    User: string,
+    UserSID: string,
+    ProcessName: string,
+    Exe: string,
+    VolumePath: string,
     BamTime: datetime,
-    UserName: string,
-    SID: string,
-    Binary: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -15,20 +18,26 @@
 
 .create-or-alter function RouteWindowsForensicsBam() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Forensics.Bam"
+    | where Artifact in ("Windows.Forensics.Bam", "Windows.Packs.LateralMovement/BAM")
     | extend
-        BamTime = todatetime(RawData.Bam_time),
-        UserName = tostring(RawData.UserName),
-        SID = tostring(RawData.SID),
-        Binary = tostring(RawData.Binary)
-    | extend Timestamp = BamTime
+        BamTime_ = todatetime(RawData.Bam_time),
+        User = iff(gettype(RawData.UserName) == "string", tostring(RawData.UserName), ""),
+        UserSID = tostring(RawData.SID),
+        Exe = tostring(RawData.Binary)
+    | extend
+        BamTime = iff(BamTime_ < datetime(1971-01-01), datetime(null), BamTime_),
+        ProcessName = tostring(split(replace_string(Exe, '\\', '/'), '/')[-1]),
+        VolumePath = extract(@'^\\Device\\HarddiskVolume\d+(\\.*)$', 1, Exe)
+    | extend Timestamp = coalesce(BamTime, Timestamp)
     | project
         Timestamp,
         Hostname,
+        User,
+        UserSID,
+        ProcessName,
+        Exe,
+        VolumePath,
         BamTime,
-        UserName,
-        SID,
-        Binary,
         Artifact,
         Organization,
         ClientId,
@@ -36,4 +45,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsBam policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBam()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsBam policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsBam()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

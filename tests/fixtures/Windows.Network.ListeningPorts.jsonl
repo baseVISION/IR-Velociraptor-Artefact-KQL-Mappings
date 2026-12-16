@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Network.ListeningPorts", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Pid": 4321, "Name": "vrtest.exe", "Port": 4444, "Protocol": "TCP", "Family": "IPv4", "Address": "0.0.0.0"}}

@@ -1,10 +1,12 @@
 //ARTIFACT: Windows.Attack.Prefetch
+//NOTE: legacy listing of C:\Windows\Prefetch\* (only names and mtimes; Windows.Forensics.Prefetch has run counts/times); ProcessName = executable name from the .pf name; Timestamp = .pf mtime (~ last run)
 .create table WindowsAttackPrefetch (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    ModTime: datetime,
-    Modified: datetime,
+    ProcessName: string,
+    FileName: string,
+    OSPath: string,
+    Mtime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -15,22 +17,26 @@
 .create-or-alter function RouteWindowsAttackPrefetch() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Attack.Prefetch"
-    | extend 
-        Name = tostring(RawData.Name),
-        ModTime = todatetime(RawData.ModTime),
-        Modified = todatetime(RawData.modified)
-    | extend Timestamp = ModTime
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        ModTime,
-        Modified,
+    | extend
+        FileName = tostring(RawData.Name),
+        Mtime = coalesce(todatetime(RawData.ModTime), todatetime(RawData.modified))
+    | extend
+        ProcessName = extract(@"^(.+)-[0-9A-Fa-f]{8}\.pf$", 1, FileName),
+        OSPath = strcat(@"C:\Windows\Prefetch\", FileName),
+        Mtime = iff(Mtime < datetime(1971-01-01), datetime(null), Mtime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        FileName,
+        OSPath,
+        Mtime,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table WindowsAttackPrefetch policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteWindowsAttackPrefetch()","IsTransactional":false}]'
+.alter table WindowsAttackPrefetch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAttackPrefetch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

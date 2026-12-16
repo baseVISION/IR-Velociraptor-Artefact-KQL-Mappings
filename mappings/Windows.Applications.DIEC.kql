@@ -3,7 +3,7 @@
 .create table WindowsApplicationsDIEC (
     Timestamp: datetime,
     Hostname: string,
-    FullPath: string,
+    OSPath: string,
     Detects: dynamic,
     PEInfo: dynamic,
     Entropy: real,
@@ -20,7 +20,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.DIEC"
     | extend
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Detects = RawData.Detects,
         PEInfo = RawData.PEInfo,
         Entropy = todouble(RawData.Entropy),
@@ -29,7 +29,7 @@
     | project
         Timestamp,
         Hostname,
-        FullPath,
+        OSPath,
         Detects,
         PEInfo,
         Entropy,
@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsDIEC policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDIEC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsDIEC policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDIEC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

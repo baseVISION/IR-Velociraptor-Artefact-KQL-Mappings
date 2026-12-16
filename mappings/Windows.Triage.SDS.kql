@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Triage.SDS
-//NOTE: upload status of the $Secure:$SDS stream (and $S* index streams) of MFT entry 9; Timestamp = collection time (no event time in output)
+//NOTE: upload status of the $Secure:$SDS stream (and $S* index streams) of MFT entry 9 (AttributeId = NTFS attribute id); Timestamp = collection time (no event time in output)
 .create table WindowsTriageSDS (
     Timestamp: datetime,
     Hostname: string,
@@ -7,7 +7,7 @@
     Inode: string,
     Type: string,
     TypeId: int,
-    Id: long,
+    AttributeId: long,
     Size: long,
     Resident: bool,
     UploadPath: string,
@@ -30,7 +30,7 @@
         Inode = tostring(RawData.Inode),
         Type = tostring(RawData.Type),
         TypeId = toint(RawData.TypeId),
-        Id = tolong(RawData.Id),
+        AttributeId = tolong(RawData.Id),
         Size = tolong(RawData.Size),
         Resident = tobool(RawData.Resident),
         UploadPath = tostring(RawData.Upload.Path),
@@ -45,7 +45,7 @@
         Inode,
         Type,
         TypeId,
-        Id,
+        AttributeId,
         Size,
         Resident,
         UploadPath,
@@ -60,5 +60,4 @@
         IngestionTime
 }
 
-.alter table WindowsTriageSDS policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageSDS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTriageSDS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageSDS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

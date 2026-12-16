@@ -49,5 +49,47 @@
         IngestionTime
 }
 
-.alter table MacOSNetworkDHCP policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkDHCP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSNetworkDHCP policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkDHCP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: MacOS.Network.DHCP/Upload
+//NOTE: lease plist uploads (only with UploadFiles=Y); Timestamp = collection time (no event time in output)
+.create table MacOSNetworkDHCPUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteMacOSNetworkDHCPUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "MacOS.Network.DHCP/Upload"
+    | extend
+        OSPath = tostring(RawData.DHCPLeaseFile.Path),
+        Size = tolong(RawData.DHCPLeaseFile.Size),
+        SHA256 = tostring(RawData.DHCPLeaseFile.sha256),
+        MD5 = tostring(RawData.DHCPLeaseFile.md5),
+        Upload = RawData.DHCPLeaseFile
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table MacOSNetworkDHCPUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkDHCPUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -66,5 +66,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemDLLs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemDLLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemDLLs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemDLLs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

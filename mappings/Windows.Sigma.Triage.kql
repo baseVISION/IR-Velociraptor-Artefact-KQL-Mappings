@@ -1,18 +1,23 @@
 //ARTIFACT: Windows.Sigma.Triage
 //NOTE: sigma() match on live VQL log sources (pslist, modules, netstat, services, schtasks, prefetch, USN, WMI, IIS, glob); Timestamp = source time (process CreateTime, file Mtime, prefetch mtime...), collection time for sources without one (services, schtasks, vql/*)
 //NOTE: wrapper: SELECT * FROM Artifact.Windows.Sigma.BaseVQL() with a bundled rule set; Source = inner artifact name
-//NOTE: EID/RecordID are always null for these VQL sources and are not mapped; Image/CommandLine/User come from _Event.EventData (empty for services/schtasks/IIS matches, whose fields are only in the Debug output)
+//NOTE: EID/RecordID are always null for these VQL sources and are not mapped; Exe/CommandLine/User come from _Event.EventData (empty for services/schtasks/IIS matches, whose fields are only in the Debug output)
 //NOTE: ExtraFields only filled with Debug=Y (then the full sigma row incl. _Rule/_Match is emitted)
+//NOTE: Rule = sigma rule title; Exe/CommandLine/User = EventData.Image/CommandLine/User; OSPath = EventData.OSPath (file/USN/prefetch sources) or ModulePath (image_load); SHA256 = ModuleSHA256 for image_load, else the process/file SHA256; RemoteAddress/RemotePort = EventData.RemoteIP/RemotePort (netstat source)
 .create table WindowsSigmaTriage (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
     Channel: string,
     Computer: string,
-    Image: string,
+    Exe: string,
     CommandLine: string,
     User: string,
+    OSPath: string,
+    SHA256: string,
+    RemoteAddress: string,
+    RemotePort: int,
     Details: dynamic,
     EventTimestamp: datetime,
     Event: dynamic,
@@ -30,13 +35,17 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Sigma.Triage"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
-        Image = tostring(RawData._Event.EventData.Image),
+        Exe = tostring(RawData._Event.EventData.Image),
         CommandLine = tostring(RawData._Event.EventData.CommandLine),
         User = tostring(RawData._Event.EventData.User),
+        OSPath = tostring(coalesce(RawData._Event.EventData.OSPath, RawData._Event.EventData.ModulePath)),
+        SHA256 = tostring(coalesce(RawData._Event.EventData.ModuleSHA256, RawData._Event.EventData.SHA256)),
+        RemoteAddress = tostring(RawData._Event.EventData.RemoteIP),
+        RemotePort = toint(RawData._Event.EventData.RemotePort),
         Details = RawData.Details,
         EventTimestamp = todatetime(RawData.Timestamp),
         Event = RawData._Event,
@@ -47,13 +56,17 @@
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
         Channel,
         Computer,
-        Image,
+        Exe,
         CommandLine,
         User,
+        OSPath,
+        SHA256,
+        RemoteAddress,
+        RemotePort,
         Details,
         EventTimestamp,
         Event,

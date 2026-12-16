@@ -4,14 +4,14 @@
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    url_visited: string,
+    URL: string,
     Title: string,
     visit_time: datetime,
     visit_count: long,
-    typed: long,
-    hidden: int,
+    Typed: long,
+    Hidden: int,
     rev_host: string,
-    description: string,
+    Description: string,
     place_id: long,
     OSPath: string,
     Artifact: string,
@@ -26,14 +26,14 @@
     | where Artifact == "Windows.Applications.Firefox.History"
     | extend
         User = tostring(RawData.User),
-        url_visited = tostring(RawData.url_visited),
+        URL = tostring(RawData.url_visited),
         Title = tostring(RawData["title"]),
-        visit_time = todatetime(RawData.visit_time),
+        visit_time = iff(todatetime(RawData.visit_time) < datetime(1971-01-01), datetime(null), todatetime(RawData.visit_time)),
         visit_count = tolong(RawData.visit_count),
-        typed = tolong(RawData.typed),
-        hidden = toint(RawData.hidden),
+        Typed = tolong(RawData.typed),
+        Hidden = toint(RawData.hidden),
         rev_host = tostring(RawData.rev_host),
-        description = tostring(RawData.description),
+        Description = tostring(RawData.description),
         place_id = tolong(RawData.place_id),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(visit_time, Timestamp)
@@ -41,14 +41,14 @@
         Timestamp,
         Hostname,
         User,
-        url_visited,
+        URL,
         Title,
         visit_time,
         visit_count,
-        typed,
-        hidden,
+        Typed,
+        Hidden,
         rev_host,
-        description,
+        Description,
         place_id,
         OSPath,
         Artifact,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsFirefoxHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFirefoxHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsFirefoxHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFirefoxHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

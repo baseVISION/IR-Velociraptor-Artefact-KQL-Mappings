@@ -1,12 +1,12 @@
 //ARTIFACT: Windows.Carving.SquirrelWaffle
-//NOTE: file scan (TargetFileGlob -> FullPath) or process scan (Pid/ProcessName/CommandLine/Exe); DecodedConfigs = decoded C2 URL / blocklist text; upstream process mode reads Strings[0].Base from proc_yara (emits String since 0.7.x) and returns no rows until fixed
+//NOTE: file scan (TargetFileGlob -> OSPath = artifact field FullPath; Rule = artifact field YaraRule) or process scan (Pid/ProcessName/CommandLine/Exe); DecodedConfigs = decoded C2 URL / blocklist text; upstream process mode reads Strings[0].Base from proc_yara (emits String since 0.7.x) and returns no rows until fixed
 //NOTE: Timestamp = collection time (no event time in output)
 .create table WindowsCarvingSquirrelWaffle (
     Timestamp: datetime,
     Hostname: string,
-    YaraRule: string,
+    Rule: string,
     DecodedConfigs: string,
-    FullPath: string,
+    OSPath: string,
     Pid: long,
     ProcessName: string,
     CommandLine: string,
@@ -22,9 +22,9 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Carving.SquirrelWaffle"
     | extend
-        YaraRule = tostring(RawData.YaraRule),
+        Rule = tostring(RawData.YaraRule),
         DecodedConfigs = tostring(RawData.DecodedConfigs),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Pid = tolong(RawData.Pid),
         ProcessName = tostring(RawData.ProcessName),
         CommandLine = tostring(RawData.CommandLine),
@@ -32,9 +32,9 @@
     | project
         Timestamp,
         Hostname,
-        YaraRule,
+        Rule,
         DecodedConfigs,
-        FullPath,
+        OSPath,
         Pid,
         ProcessName,
         CommandLine,

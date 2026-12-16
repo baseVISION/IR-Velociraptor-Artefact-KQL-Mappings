@@ -8,7 +8,7 @@
     EAValue: string,
     EAValueLength: long,
     EAFlags: long,
-    MFTID: long,
+    MFTId: long,
     SICreated: datetime,
     SIModified: datetime,
     SIMFTModified: datetime,
@@ -33,7 +33,7 @@
         EAValue = tostring(RawData.EA.Value),
         EAValueLength = tolong(RawData.EA.ValueLength),
         EAFlags = tolong(RawData.EA.Flags),
-        MFTID = tolong(RawData.NtfsMetadata.MFTID),
+        MFTId = tolong(RawData.NtfsMetadata.MFTID),
         SICreated = todatetime(RawData.NtfsMetadata.SI_Times.CreateTime),
         SIModified = todatetime(RawData.NtfsMetadata.SI_Times.FileModifiedTime),
         SIMFTModified = todatetime(RawData.NtfsMetadata.SI_Times.MFTModifiedTime),
@@ -51,7 +51,7 @@
         EAValue,
         EAValueLength,
         EAFlags,
-        MFTID,
+        MFTId,
         SICreated,
         SIModified,
         SIMFTModified,
@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table WindowsNTFSExtendedAttributes policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSExtendedAttributes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsNTFSExtendedAttributes policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSExtendedAttributes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

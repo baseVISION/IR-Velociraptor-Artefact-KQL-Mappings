@@ -1,16 +1,16 @@
 //ARTIFACT: Linux.Sigma.EBPFBase
 //NOTE: sigma() match on live eBPF events (watch_ebpf); Timestamp = eBPF System.Timestamp; EventName = the artifact's EID column (eBPF event name, e.g. sched_process_exec)
-//NOTE: Exe/CommandLine/User = process tracker info (EventData.ProcInfo, falls back to the event: argv, pathname, numeric UserID); ExtraFields only filled with Debug=Y
+//NOTE: Rule = sigma rule title. Exe/CommandLine/User = process tracker info (EventData.ProcInfo); for short-lived processes without tracker entry they fall back to the event: Exe = cmdpath/pathname (sched_process_exec only, elsewhere pathname is the target file), CommandLine = argv joined, User = numeric UserID. Enrichment/Source/ExtraFields only filled with Debug=Y
 .create table LinuxSigmaEBPFBase (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
     EventName: string,
     Channel: string,
     Computer: string,
     ProcessName: string,
-    ProcessId: long,
+    Pid: long,
     Exe: string,
     CommandLine: string,
     User: string,
@@ -31,16 +31,16 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Sigma.EBPFBase"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
         EventName = tostring(RawData.EID),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
         ProcessName = tostring(RawData._Event.System.ProcessName),
-        ProcessId = tolong(RawData._Event.System.ProcessID),
-        Exe = tostring(RawData._Event.EventData.ProcInfo.Exe),
-        CommandLine = tostring(RawData._Event.EventData.ProcInfo.CommandLine),
-        User = tostring(RawData._Event.EventData.ProcInfo.Username),
+        Pid = tolong(RawData._Event.System.ProcessID),
+        Exe = coalesce(tostring(RawData._Event.EventData.ProcInfo.Exe), iff(tostring(RawData.EID) == "sched_process_exec", coalesce(tostring(RawData._Event.EventData.cmdpath), tostring(RawData._Event.EventData.pathname)), "")),
+        CommandLine = coalesce(tostring(RawData._Event.EventData.ProcInfo.CommandLine), strcat_array(RawData._Event.EventData.argv, " ")),
+        User = coalesce(tostring(RawData._Event.EventData.ProcInfo.Username), tostring(RawData._Event.System.UserID)),
         Details = RawData.Details,
         EventTimestamp = iff(gettype(RawData.Timestamp) == "string", todatetime(RawData.Timestamp), unixtime_nanoseconds_todatetime(tolong(RawData.Timestamp))),
         Event = RawData._Event,
@@ -51,13 +51,13 @@
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
         EventName,
         Channel,
         Computer,
         ProcessName,
-        ProcessId,
+        Pid,
         Exe,
         CommandLine,
         User,

@@ -34,5 +34,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemMan policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemMan()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemMan policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemMan()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

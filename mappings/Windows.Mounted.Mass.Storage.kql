@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsMountedMassStorage policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMountedMassStorage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsMountedMassStorage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMountedMassStorage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

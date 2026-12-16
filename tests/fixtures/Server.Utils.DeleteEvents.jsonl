@@ -1,0 +1,2 @@
+{"_artifact": "Server.Utils.DeleteEvents", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Error"], "_collection_time": true, "row": {"Type": "EventFile", "VFSPath": "/clients/C.1234567890abcdef/monitoring/Windows.Events.ProcessCreation/2026-12-14.json", "Error": ""}}
+{"_artifact": "Server.Utils.DeleteEvents", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Error"], "_collection_time": true, "row": {"Type": "EventQueryLogFile", "VFSPath": "/server_artifact_logs/Server.Monitor.Health/2026-12-14.json", "Error": ""}}

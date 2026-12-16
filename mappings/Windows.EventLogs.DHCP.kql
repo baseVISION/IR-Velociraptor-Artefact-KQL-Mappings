@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsDHCP policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsDHCP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsDHCP policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsDHCP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

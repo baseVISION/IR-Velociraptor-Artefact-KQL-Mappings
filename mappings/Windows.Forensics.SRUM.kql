@@ -1,14 +1,16 @@
 //ARTIFACT: Windows.Forensics.SRUM/Execution Stats
+//NOTE: Timestamp = SRUM record time (TimeStamp, hourly flush), not the process start; App = \Device\HarddiskVolumeN path or package/service name, ProcessName = its last path element
 .create table WindowsForensicsSRUMExecutionStats (
     Timestamp: datetime,
     Hostname: string,
-    ID: long,
-    App: string,
-    UserSid: string,
     User: string,
+    UserSID: string,
+    App: string,
+    ProcessName: string,
     EndTime: datetime,
     DurationMS: long,
-    NetworkBytesRaw: string,
+    NetworkBytesRaw: long,
+    SRUMId: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,25 +21,31 @@
 .create-or-alter function RouteWindowsForensicsSRUMExecutionStats() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.SRUM/Execution Stats"
-    | extend 
-        Timestamp = todatetime(RawData.TimeStamp),
-        ID = tolong(RawData.ID),
-        App = tostring(RawData.App),
-        UserSid = tostring(RawData.UserSid),
+    | extend
         User = tostring(RawData.User),
-        EndTime = todatetime(RawData.EndTime),
+        UserSID = tostring(RawData.UserSid),
+        App = tostring(RawData.App),
+        TimeStamp_ = todatetime(RawData.TimeStamp),
+        EndTime_ = todatetime(RawData.EndTime),
         DurationMS = tolong(RawData.DurationMS),
-        NetworkBytesRaw = tostring(RawData.NetworkBytesRaw)
-    | project 
+        NetworkBytesRaw = tolong(RawData.NetworkBytesRaw),
+        SRUMId = tolong(RawData.ID)
+    | extend
+        ProcessName = tostring(split(App, '\\')[-1]),
+        TimeStamp_ = iff(TimeStamp_ < datetime(1971-01-01), datetime(null), TimeStamp_),
+        EndTime = iff(EndTime_ < datetime(1971-01-01), datetime(null), EndTime_)
+    | extend Timestamp = coalesce(TimeStamp_, Timestamp)
+    | project
         Timestamp,
         Hostname,
-        ID,
-        App,
-        UserSid,
         User,
+        UserSID,
+        App,
+        ProcessName,
         EndTime,
         DurationMS,
         NetworkBytesRaw,
+        SRUMId,
         Artifact,
         Organization,
         ClientId,
@@ -45,31 +53,33 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsSRUMExecutionStats policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMExecutionStats()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsSRUMExecutionStats policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMExecutionStats()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.SRUM/Application Resource Usage
+//NOTE: Timestamp = SRUM record time (TimeStamp, hourly flush), not the process start; App = \Device\HarddiskVolumeN path or package/service name, ProcessName = its last path element
 .create table WindowsForensicsSRUMApplicationResourceUsage (
     Timestamp: datetime,
     Hostname: string,
-    App: string,
-    UserSid: string,
     User: string,
-    SRUMId: string,
-    ForegroundCycleTime: string,
-    BackgroundCycleTime: string,
-    FaceTime: string,
-    ForegroundContextSwitches: string,
-    BackgroundContextSwitches: string,
-    ForegroundBytesRead: string,
-    ForegroundBytesWritten: string,
-    ForegroundNumReadOperations: string,
-    ForegroundNumWriteOperations: string,
-    ForegroundNumberOfFlushes: string,
-    BackgroundBytesRead: string,
-    BackgroundBytesWritten: string,
-    BackgroundNumReadOperations: string,
-    BackgroundNumWriteOperations: string,
-    BackgroundNumberOfFlushes: string,
+    UserSID: string,
+    App: string,
+    ProcessName: string,
+    ForegroundCycleTime: long,
+    BackgroundCycleTime: long,
+    FaceTime: long,
+    ForegroundContextSwitches: long,
+    BackgroundContextSwitches: long,
+    ForegroundBytesRead: long,
+    ForegroundBytesWritten: long,
+    ForegroundNumReadOperations: long,
+    ForegroundNumWriteOperations: long,
+    ForegroundNumberOfFlushes: long,
+    BackgroundBytesRead: long,
+    BackgroundBytesWritten: long,
+    BackgroundNumReadOperations: long,
+    BackgroundNumWriteOperations: long,
+    BackgroundNumberOfFlushes: long,
+    SRUMId: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -80,34 +90,38 @@
 .create-or-alter function RouteWindowsForensicsSRUMApplicationResourceUsage() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.SRUM/Application Resource Usage"
-    | extend 
-        Timestamp = todatetime(RawData.TimeStamp),
-        App = tostring(RawData.App),
-        UserSid = tostring(RawData.UserSid),
+    | extend
         User = tostring(RawData.User),
-        SRUMId = tostring(RawData.SRUMId),
-        ForegroundCycleTime = tostring(RawData.ForegroundCycleTime),
-        BackgroundCycleTime = tostring(RawData.BackgroundCycleTime),
-        FaceTime = tostring(RawData.FaceTime),
-        ForegroundContextSwitches = tostring(RawData.ForegroundContextSwitches),
-        BackgroundContextSwitches = tostring(RawData.BackgroundContextSwitches),
-        ForegroundBytesRead = tostring(RawData.ForegroundBytesRead),
-        ForegroundBytesWritten = tostring(RawData.ForegroundBytesWritten),
-        ForegroundNumReadOperations = tostring(RawData.ForegroundNumReadOperations),
-        ForegroundNumWriteOperations = tostring(RawData.ForegroundNumWriteOperations),
-        ForegroundNumberOfFlushes = tostring(RawData.ForegroundNumberOfFlushes),
-        BackgroundBytesRead = tostring(RawData.BackgroundBytesRead),
-        BackgroundBytesWritten = tostring(RawData.BackgroundBytesWritten),
-        BackgroundNumReadOperations = tostring(RawData.BackgroundNumReadOperations),
-        BackgroundNumWriteOperations = tostring(RawData.BackgroundNumWriteOperations),
-        BackgroundNumberOfFlushes = tostring(RawData.BackgroundNumberOfFlushes)
-    | project 
+        UserSID = tostring(RawData.UserSid),
+        App = tostring(RawData.App),
+        TimeStamp_ = todatetime(RawData.TimeStamp),
+        ForegroundCycleTime = tolong(RawData.ForegroundCycleTime),
+        BackgroundCycleTime = tolong(RawData.BackgroundCycleTime),
+        FaceTime = tolong(RawData.FaceTime),
+        ForegroundContextSwitches = tolong(RawData.ForegroundContextSwitches),
+        BackgroundContextSwitches = tolong(RawData.BackgroundContextSwitches),
+        ForegroundBytesRead = tolong(RawData.ForegroundBytesRead),
+        ForegroundBytesWritten = tolong(RawData.ForegroundBytesWritten),
+        ForegroundNumReadOperations = tolong(RawData.ForegroundNumReadOperations),
+        ForegroundNumWriteOperations = tolong(RawData.ForegroundNumWriteOperations),
+        ForegroundNumberOfFlushes = tolong(RawData.ForegroundNumberOfFlushes),
+        BackgroundBytesRead = tolong(RawData.BackgroundBytesRead),
+        BackgroundBytesWritten = tolong(RawData.BackgroundBytesWritten),
+        BackgroundNumReadOperations = tolong(RawData.BackgroundNumReadOperations),
+        BackgroundNumWriteOperations = tolong(RawData.BackgroundNumWriteOperations),
+        BackgroundNumberOfFlushes = tolong(RawData.BackgroundNumberOfFlushes),
+        SRUMId = tolong(RawData.SRUMId)
+    | extend
+        ProcessName = tostring(split(App, '\\')[-1]),
+        TimeStamp_ = iff(TimeStamp_ < datetime(1971-01-01), datetime(null), TimeStamp_)
+    | extend Timestamp = coalesce(TimeStamp_, Timestamp)
+    | project
         Timestamp,
         Hostname,
-        App,
-        UserSid,
         User,
-        SRUMId,
+        UserSID,
+        App,
+        ProcessName,
         ForegroundCycleTime,
         BackgroundCycleTime,
         FaceTime,
@@ -123,6 +137,7 @@
         BackgroundNumReadOperations,
         BackgroundNumWriteOperations,
         BackgroundNumberOfFlushes,
+        SRUMId,
         Artifact,
         Organization,
         ClientId,
@@ -130,22 +145,26 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsSRUMApplicationResourceUsage policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMApplicationResourceUsage()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsSRUMApplicationResourceUsage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMApplicationResourceUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.SRUM/Network Usage
+//NOTE: Timestamp = SRUM record time (TimeStamp, hourly flush), not the process start; App = \Device\HarddiskVolumeN path or package/service name, ProcessName = its last path element
+//NOTE: InterfaceType = IfType from the top 16 bits of InterfaceLuid (6 Ethernet, 71 WiFi, 243/244 mobile broadband)
 .create table WindowsForensicsSRUMNetworkUsage (
     Timestamp: datetime,
     Hostname: string,
-    App: string,
-    UserSid: string,
     User: string,
-    SRUMId: string,
-    UserId: string,
-    InterfaceLuid: string,
-    BytesSent: string,
-    BytesRecvd: string,
-    L2ProfileId: string,
-    L2ProfileFlags: string,
+    UserSID: string,
+    App: string,
+    ProcessName: string,
+    BytesSent: long,
+    BytesRecvd: long,
+    InterfaceLuid: long,
+    InterfaceType: long,
+    UserId: long,
+    L2ProfileId: long,
+    L2ProfileFlags: long,
+    SRUMId: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -156,31 +175,38 @@
 .create-or-alter function RouteWindowsForensicsSRUMNetworkUsage() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.SRUM/Network Usage"
-    | extend 
-        Timestamp = todatetime(RawData.TimeStamp),
-        App = tostring(RawData.App),
-        UserSid = tostring(RawData.UserSid),
+    | extend
         User = tostring(RawData.User),
-        SRUMId = tostring(RawData.SRUMId),
-        UserId = tostring(RawData.UserId),
-        InterfaceLuid = tostring(RawData.InterfaceLuid),
-        BytesSent = tostring(RawData.BytesSent),
-        BytesRecvd = tostring(RawData.BytesRecvd),
-        L2ProfileId = tostring(RawData.L2ProfileId),
-        L2ProfileFlags = tostring(RawData.L2ProfileFlags)
-    | project 
+        UserSID = tostring(RawData.UserSid),
+        App = tostring(RawData.App),
+        TimeStamp_ = todatetime(RawData.TimeStamp),
+        BytesSent = tolong(RawData.BytesSent),
+        BytesRecvd = tolong(RawData.BytesRecvd),
+        InterfaceLuid = tolong(RawData.InterfaceLuid),
+        UserId = tolong(RawData.UserId),
+        L2ProfileId = tolong(RawData.L2ProfileId),
+        L2ProfileFlags = tolong(RawData.L2ProfileFlags),
+        SRUMId = tolong(RawData.SRUMId)
+    | extend
+        ProcessName = tostring(split(App, '\\')[-1]),
+        TimeStamp_ = iff(TimeStamp_ < datetime(1971-01-01), datetime(null), TimeStamp_),
+        InterfaceType = binary_shift_right(InterfaceLuid, 48)
+    | extend Timestamp = coalesce(TimeStamp_, Timestamp)
+    | project
         Timestamp,
         Hostname,
-        App,
-        UserSid,
         User,
-        SRUMId,
-        UserId,
-        InterfaceLuid,
+        UserSID,
+        App,
+        ProcessName,
         BytesSent,
         BytesRecvd,
+        InterfaceLuid,
+        InterfaceType,
+        UserId,
         L2ProfileId,
         L2ProfileFlags,
+        SRUMId,
         Artifact,
         Organization,
         ClientId,
@@ -188,19 +214,23 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsSRUMNetworkUsage policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMNetworkUsage()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsSRUMNetworkUsage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMNetworkUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.SRUM/Network Connections
+//NOTE: Timestamp = SRUM record time (TimeStamp, hourly flush), not the process start; App = \Device\HarddiskVolumeN path or package/service name, ProcessName = its last path element; ConnectedTime in seconds
+//NOTE: InterfaceType = IfType from the top 16 bits of InterfaceLuid (6 Ethernet, 71 WiFi, 243/244 mobile broadband)
 .create table WindowsForensicsSRUMNetworkConnections (
     Timestamp: datetime,
     Hostname: string,
-    App: string,
-    UserSid: string,
     User: string,
-    SRUMId: string,
+    UserSID: string,
+    App: string,
+    ProcessName: string,
     StartTime: datetime,
-    InterfaceLuid: string,
-    ConnectedTime: string,
+    ConnectedTime: long,
+    InterfaceLuid: long,
+    InterfaceType: long,
+    SRUMId: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -211,25 +241,33 @@
 .create-or-alter function RouteWindowsForensicsSRUMNetworkConnections() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.SRUM/Network Connections"
-    | extend 
-        Timestamp = todatetime(RawData.TimeStamp),
-        App = tostring(RawData.App),
-        UserSid = tostring(RawData.UserSid),
+    | extend
         User = tostring(RawData.User),
-        SRUMId = tostring(RawData.SRUMId),
-        StartTime = todatetime(RawData.StartTime),
-        InterfaceLuid = tostring(RawData.InterfaceLuid),
-        ConnectedTime = tostring(RawData.ConnectedTime)
-    | project 
+        UserSID = tostring(RawData.UserSid),
+        App = tostring(RawData.App),
+        TimeStamp_ = todatetime(RawData.TimeStamp),
+        StartTime_ = todatetime(RawData.StartTime),
+        ConnectedTime = tolong(RawData.ConnectedTime),
+        InterfaceLuid = tolong(RawData.InterfaceLuid),
+        SRUMId = tolong(RawData.SRUMId)
+    | extend
+        ProcessName = tostring(split(App, '\\')[-1]),
+        TimeStamp_ = iff(TimeStamp_ < datetime(1971-01-01), datetime(null), TimeStamp_),
+        StartTime = iff(StartTime_ < datetime(1971-01-01), datetime(null), StartTime_),
+        InterfaceType = binary_shift_right(InterfaceLuid, 48)
+    | extend Timestamp = coalesce(TimeStamp_, Timestamp)
+    | project
         Timestamp,
         Hostname,
-        App,
-        UserSid,
         User,
-        SRUMId,
+        UserSID,
+        App,
+        ProcessName,
         StartTime,
-        InterfaceLuid,
         ConnectedTime,
+        InterfaceLuid,
+        InterfaceType,
+        SRUMId,
         Artifact,
         Organization,
         ClientId,
@@ -237,14 +275,15 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsSRUMNetworkConnections policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMNetworkConnections()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsSRUMNetworkConnections policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMNetworkConnections()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
-//NOTE: only when Tables contains 'SruDbIdMapTable' (not in the default Tables list); Timestamp = TimeStamp parsed from the id string (like the other SRUM tables)
 //ARTIFACT: Windows.Forensics.SRUM/SruDbIdMapTable
+//NOTE: only when Tables contains 'SruDbIdMapTable' (not in the default Tables list); Timestamp = TimeStamp parsed from the id string
+//NOTE: upstream keeps only package ids with an embedded timestamp (IdType 0, TimeStamp > TimeAfter is false for null), so classic exe paths / SIDs never appear here
 .create table WindowsForensicsSRUMSruDbIdMapTable (
     Timestamp: datetime,
     Hostname: string,
-    Path: string,
+    OSPath: string,
     PackageName: string,
     PackageId: string,
     InstanceID: string,
@@ -262,18 +301,21 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.SRUM/SruDbIdMapTable"
     | extend
-        Path = tostring(RawData.Path),
+        OSPath = tostring(RawData.Path),
         PackageName = tostring(RawData.PackageName),
         PackageId = tostring(RawData.PackageId),
         InstanceID = tostring(RawData.InstanceID),
         Args = tostring(RawData.Args),
         IdIndex = tolong(RawData.IdIndex),
-        IdType = tolong(RawData.IdType)
-    | extend Timestamp = coalesce(todatetime(RawData.TimeStamp), Timestamp)
+        IdType = tolong(RawData.IdType),
+        TimeStamp_ = todatetime(RawData.TimeStamp)
+    | extend
+        TimeStamp_ = iff(TimeStamp_ < datetime(1971-01-01), datetime(null), TimeStamp_)
+    | extend Timestamp = coalesce(TimeStamp_, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Path,
+        OSPath,
         PackageName,
         PackageId,
         InstanceID,
@@ -288,3 +330,46 @@
 }
 
 .alter table WindowsForensicsSRUMSruDbIdMapTable policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMSruDbIdMapTable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//ARTIFACT: Windows.Forensics.SRUM/Upload
+//NOTE: only with Upload=Y (ExtensiveHunt); upload of srudb.dat; Timestamp = collection time (no event time in output)
+.create table WindowsForensicsSRUMUpload (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsForensicsSRUMUpload() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Forensics.SRUM/Upload"
+    | extend
+        OSPath = tostring(RawData.Upload.Path),
+        Size = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsForensicsSRUMUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSRUMUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

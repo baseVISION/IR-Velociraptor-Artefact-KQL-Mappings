@@ -1,5 +1,5 @@
 //ARTIFACT: Generic.Forensic.Timeline
-//NOTE: bodyfile-style file listing; both sources (ntfs / file accessor) are unnamed and share the Artifact value; Md5 is always 0 upstream (not mapped); Inode = MFT id (ntfs) or Sys.Ino (file), Uid/Gid 0 on Windows; Timestamp = Mtime
+//NOTE: bodyfile-style file listing; both sources (ntfs / file accessor) are unnamed and share the Artifact value; Md5 is always 0 upstream (not mapped); Inode = MFT id string (ntfs, e.g. 1234-128-0) or Sys.Ino (file), as string, Uid/Gid 0 on Windows; Timestamp = Mtime
 .create table GenericForensicTimeline (
     Timestamp: datetime,
     Hostname: string,
@@ -9,9 +9,9 @@
     Atime: datetime,
     Ctime: datetime,
     Mode: string,
-    Inode: long,
-    Uid: long,
-    Gid: long,
+    Inode: string,
+    Uid: string,
+    Gid: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,9 +29,9 @@
         Atime = todatetime(RawData.Atime),
         Ctime = todatetime(RawData.Ctime),
         Mode = tostring(RawData.Mode),
-        Inode = tolong(RawData.Inode),
-        Uid = tolong(RawData.Uid),
-        Gid = tolong(RawData.Gid)
+        Inode = tostring(RawData.Inode),
+        Uid = tostring(RawData.Uid),
+        Gid = tostring(RawData.Gid)
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table GenericForensicTimeline policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicTimeline()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericForensicTimeline policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicTimeline()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

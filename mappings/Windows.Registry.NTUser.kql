@@ -1,18 +1,22 @@
 //ARTIFACT: Windows.Registry.NTUser
+//NOTE: One row per registry value under KeyGlob in each user's NTUSER.DAT (raw_reg). OSPath is the serialized pathspec; KeyPath/ValueName/HivePath are parsed from it. Timestamp = KeyMtime (LastWrite of the key holding the value)
 .create table WindowsRegistryNTUser (
     Timestamp: datetime,
     Hostname: string,
-    Mtime: datetime,
-    Username: string,
-    UUID: string,
+    User: string,
+    UserSID: string,
+    KeyPath: string,
+    ValueName: string,
+    DataType: string,
+    DataValue: string,
+    DataLen: long,
+    KeyMtime: datetime,
+    HivePath: string,
     OSPath: string,
     Description: string,
     Directory: string,
     Uid: string,
     Gid: string,
-    DataType: string,
-    DataLen: long,
-    DataValue: string,
     Data: dynamic,
     Artifact: string,
     Organization: string,
@@ -24,34 +28,41 @@
 .create-or-alter function RouteWindowsRegistryNTUser() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.NTUser"
-    | extend 
-        Mtime = todatetime(RawData.Mtime),
-        Username = tostring(RawData.Username),
-        UUID = tostring(RawData.UUID),
+    | extend PathSpec_ = parse_json(tostring(RawData.OSPath))
+    | extend
+        User = tostring(RawData.Username),
+        UserSID = tostring(RawData.UUID),
+        KeyPath = coalesce(tostring(PathSpec_.Path), tostring(RawData.OSPath)),
+        DataType = tostring(RawData.Data["type"]),
+        DataValue = tostring(RawData.Data.value),
+        DataLen = tolong(RawData.Data.data_len),
+        KeyMtime = todatetime(RawData.Mtime),
+        HivePath = tostring(PathSpec_.DelegatePath),
         OSPath = tostring(RawData.OSPath),
         Description = tostring(RawData.Description),
         Directory = tostring(RawData.Directory),
         Uid = tostring(RawData.Uid),
         Gid = tostring(RawData.Gid),
-        DataType = tostring(RawData.Data.type),
-        DataLen = tolong(RawData.Data.data_len),
-        DataValue = tostring(RawData.Data.value),
         Data = RawData.Data
-    | extend Timestamp = Mtime
-    | project 
-        Timestamp, 
-        Hostname, 
-        Mtime,
-        Username,
-        UUID,
+    | extend ValueName = extract(@"[^\\/]+$", 0, KeyPath)
+    | extend Timestamp = coalesce(KeyMtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        UserSID,
+        KeyPath,
+        ValueName,
+        DataType,
+        DataValue,
+        DataLen,
+        KeyMtime,
+        HivePath,
         OSPath,
         Description,
         Directory,
         Uid,
         Gid,
-        DataType,
-        DataLen,
-        DataValue,
         Data,
         Artifact,
         Organization,
@@ -60,4 +71,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryNTUser policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUser()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsRegistryNTUser policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUser()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsServicesHijacking policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsServicesHijacking()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsServicesHijacking policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsServicesHijacking()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

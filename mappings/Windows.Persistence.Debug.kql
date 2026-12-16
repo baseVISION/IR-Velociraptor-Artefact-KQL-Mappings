@@ -1,4 +1,4 @@
-//ARTIFACT: Windows.Persistence.Debug
+//ARTIFACT: Windows.Persistence.Debug, Windows.Packs.Persistence/Debug Bootstraping
 //NOTE: IFEO keys with a Debugger value; Timestamp = LastWrite time of the IFEO key
 .create table WindowsPersistenceDebug (
     Timestamp: datetime,
@@ -16,7 +16,7 @@
 
 .create-or-alter function RouteWindowsPersistenceDebug() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Persistence.Debug"
+    | where Artifact in ("Windows.Persistence.Debug", "Windows.Packs.Persistence/Debug Bootstraping")
     | extend
         Program = tostring(RawData.Program),
         Debugger = tostring(RawData.Debugger),
@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsPersistenceDebug policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceDebug()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsPersistenceDebug policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceDebug()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

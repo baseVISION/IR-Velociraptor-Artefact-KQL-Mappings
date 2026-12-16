@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsPst policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsPst()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsPst policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsPst()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

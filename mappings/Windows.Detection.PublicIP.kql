@@ -3,9 +3,9 @@
 .create table WindowsDetectionPublicIP (
     Timestamp: datetime,
     Hostname: string,
-    EventID: long,
+    EventID: int,
     Description: string,
-    UserName: string,
+    User: string,
     DomainName: string,
     SourceIP: string,
     LogonType: string,
@@ -26,9 +26,9 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.PublicIP"
     | extend
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         Description = tostring(RawData.Description),
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         DomainName = tostring(RawData.DomainName),
         SourceIP = tostring(RawData.SourceIP),
         LogonType = tostring(RawData.LogonType),
@@ -44,7 +44,7 @@
         Hostname,
         EventID,
         Description,
-        UserName,
+        User,
         DomainName,
         SourceIP,
         LogonType,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionPublicIP policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPublicIP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionPublicIP policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPublicIP()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

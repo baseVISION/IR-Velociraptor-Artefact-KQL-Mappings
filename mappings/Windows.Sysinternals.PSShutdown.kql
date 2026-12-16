@@ -1,13 +1,14 @@
 //ARTIFACT: Windows.Sysinternals.PSShutdown
-//NOTE: response action: result of running psshutdown64.exe (Command = argv); Timestamp = collection time (no event time in output) = time the response action ran
+//NOTE: response action: result of running psshutdown64.exe (Command = argv joined with spaces, empty args dropped; Argv = argv list); Timestamp = collection time (no event time in output) = time the response action ran
 .create table WindowsSysinternalsPSShutdown (
     Timestamp: datetime,
     Hostname: string,
-    Command: dynamic,
-    ReturnCode: int,
+    Command: string,
+    ReturnCode: long,
     Complete: bool,
     Stdout: string,
     Stderr: string,
+    Argv: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,11 +20,12 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Sysinternals.PSShutdown"
     | extend
-        Command = RawData.command,
-        ReturnCode = toint(RawData.ReturnCode),
+        Command = trim(" ", replace_regex(strcat_array(RawData.command, " "), @" {2,}", " ")),
+        ReturnCode = tolong(RawData.ReturnCode),
         Complete = tobool(RawData.Complete),
         Stdout = tostring(RawData.Stdout),
-        Stderr = tostring(RawData.Stderr)
+        Stderr = tostring(RawData.Stderr),
+        Argv = RawData.command
     | project
         Timestamp,
         Hostname,
@@ -32,6 +34,7 @@
         Complete,
         Stdout,
         Stderr,
+        Argv,
         Artifact,
         Organization,
         ClientId,
@@ -39,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysinternalsPSShutdown policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsPSShutdown()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysinternalsPSShutdown policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsPSShutdown()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,19 +1,15 @@
 //ARTIFACT: Linux.System.BashLogout
+//NOTE: Timestamp = .bash_logout mtime. User from /home/<user>/ (root for /root/). Upload/SHA256/MD5 only with UploadFiles=Y. The default glob /home/*/.bash_logout misses /root/.bash_logout and /etc/bash.bash_logout (set BashLogoutGlob for case collections); Content starts at the first line beginning with [a-z] (comment header and lines like 'PATH=' before it are dropped by the artifact).
 .create table LinuxSystemBashLogout (
     Timestamp: datetime,
     Hostname: string,
+    User: string,
     OSPath: string,
-    Mtime: datetime,
-    UploadPath: string,
-    UploadSize: long,
-    UploadId: long,
-    StoredSize: long,
-    Sha256: string,
-    Md5: string,
-    StoredName: string,
-    Components: dynamic,
-    Accessor: string,
     Content: string,
+    Mtime: datetime,
+    SHA256: string,
+    MD5: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -26,33 +22,25 @@
     | where Artifact == "Linux.System.BashLogout"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        Mtime = todatetime(RawData.Mtime),
-        UploadPath = tostring(RawData.Upload.Path),
-        UploadSize = tolong(RawData.Upload.Size),
-        UploadId = tolong(RawData.Upload.UploadId),
-        StoredSize = tolong(RawData.Upload.StoredSize),
-        Sha256 = tostring(RawData.Upload.sha256),
-        Md5 = tostring(RawData.Upload.md5),
-        StoredName = tostring(RawData.Upload.StoredName),
-        Components = RawData.Upload.Components,
-        Accessor = tostring(RawData.Upload.Accessor),
-        Content = tostring(RawData.Content)
-    | extend Timestamp = Mtime
+        Content = tostring(RawData.Content),
+        Mtime_ = todatetime(RawData.Mtime),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        Upload = RawData.Upload
+    | extend
+        User = coalesce(extract(@'^/home/([^/]+)/', 1, OSPath), iff(OSPath startswith "/root/", "root", "")),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
+        User,
         OSPath,
-        Mtime,
-        UploadPath,
-        UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
-        StoredName,
-        Components,
-        Accessor,
         Content,
+        Mtime,
+        SHA256,
+        MD5,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -60,5 +48,4 @@
         IngestionTime
 }
 
-.alter table LinuxSystemBashLogout policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSystemBashLogout()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSystemBashLogout policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSystemBashLogout()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

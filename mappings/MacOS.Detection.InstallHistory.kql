@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table MacOSDetectionInstallHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionInstallHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSDetectionInstallHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionInstallHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

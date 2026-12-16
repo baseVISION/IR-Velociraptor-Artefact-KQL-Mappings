@@ -1,14 +1,17 @@
-//ARTIFACT: Generic.Network.InterfaceAddresses
+//ARTIFACT: Generic.Network.InterfaceAddresses, Windows.Network.InterfaceAddresses
+//NOTE: Windows.Network.InterfaceAddresses is an alias (same rows, other Artifact name, routed here too); Timestamp = collection time (no event time in output); PrefixLength = number of set bits of the hex Mask
 .create table GenericNetworkInterfaceAddresses (
     Timestamp: datetime,
     Hostname: string,
-    InterfaceIndex: int,
-    MTU: int,
-    Name: string,
-    HardwareAddr: string,
-    Flags: string,
+    InterfaceName: string,
     IP: string,
+    Family: string,
+    PrefixLength: int,
     Mask: string,
+    MacAddress: string,
+    Flags: string,
+    MTU: int,
+    InterfaceIndex: int,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -18,30 +21,35 @@
 
 .create-or-alter function RouteGenericNetworkInterfaceAddresses() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Network.InterfaceAddresses"
-    | extend 
-        InterfaceIndex = toint(RawData.Index),
-        MTU = toint(RawData.MTU),
-        Name = tostring(RawData.Name),
-        HardwareAddr = tostring(RawData.HardwareAddr),
-        Flags = tostring(RawData.Flags),
+    | where Artifact in ("Generic.Network.InterfaceAddresses", "Windows.Network.InterfaceAddresses")
+    | extend
+        InterfaceName = tostring(RawData.Name),
         IP = tostring(RawData.IP),
-        Mask = tostring(RawData.Mask)
-    | project 
-        Timestamp, 
-        Hostname, 
-        InterfaceIndex,
-        MTU,
-        Name,
-        HardwareAddr,
-        Flags,
+        Mask = tolower(tostring(RawData.Mask)),
+        MacAddress = tostring(RawData.HardwareAddr),
+        Flags = tostring(RawData.Flags),
+        MTU = toint(RawData.MTU),
+        InterfaceIndex = toint(RawData.Index)
+    | extend
+        Family = case(isempty(IP), "", IP has ":", "ipv6", "ipv4"),
+        PrefixLength = iff(isempty(Mask), int(null), toint(countof(Mask, "f") * 4 + countof(Mask, "e") * 3 + countof(Mask, "c") * 2 + countof(Mask, "8")))
+    | project
+        Timestamp,
+        Hostname,
+        InterfaceName,
         IP,
+        Family,
+        PrefixLength,
         Mask,
+        MacAddress,
+        Flags,
+        MTU,
+        InterfaceIndex,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericNetworkInterfaceAddresses policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericNetworkInterfaceAddresses()","IsTransactional":false}]'
+.alter table GenericNetworkInterfaceAddresses policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericNetworkInterfaceAddresses()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

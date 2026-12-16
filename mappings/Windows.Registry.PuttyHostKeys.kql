@@ -3,9 +3,9 @@
 .create table WindowsRegistryPuttyHostKeys (
     Timestamp: datetime,
     Hostname: string,
-    Username: string,
+    User: string,
     RemoteHost: string,
-    RemotePort: long,
+    RemotePort: int,
     HostKeyType: string,
     KeyName: string,
     KeyValue: string,
@@ -23,9 +23,9 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.PuttyHostKeys"
     | extend
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         RemoteHost = extract(@"^[^@]+@\d+:(.+)$", 1, tostring(RawData.KeyName)),
-        RemotePort = tolong(extract(@"^[^@]+@(\d+):", 1, tostring(RawData.KeyName))),
+        RemotePort = toint(extract(@"^[^@]+@(\d+):", 1, tostring(RawData.KeyName))),
         HostKeyType = extract(@"^([^@]+)@", 1, tostring(RawData.KeyName)),
         KeyName = tostring(RawData.KeyName),
         KeyValue = tostring(RawData.KeyValue),
@@ -36,7 +36,7 @@
     | project
         Timestamp,
         Hostname,
-        Username,
+        User,
         RemoteHost,
         RemotePort,
         HostKeyType,
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryPuttyHostKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPuttyHostKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryPuttyHostKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPuttyHostKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

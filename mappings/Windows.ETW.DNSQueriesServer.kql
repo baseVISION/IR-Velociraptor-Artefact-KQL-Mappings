@@ -1,20 +1,20 @@
 //ARTIFACT: Windows.ETW.DNSQueriesServer
-//NOTE: Timestamp = ETW event time (TimeStamp); Source = querying client IP, QNAME = queried name
+//NOTE: Timestamp = ETW event time (EventTime); EventID = ETW event id (256 = query received); SourceIP = querying client IP, QNAME = queried name
 .create table WindowsETWDNSQueriesServer (
     Timestamp: datetime,
     Hostname: string,
     QNAME: string,
     QTYPE: int,
-    Source: string,
+    SourceIP: string,
     Port: int,
     TCP: int,
     InterfaceIP: string,
-    ID: int,
+    EventID: int,
     RD: int,
     XID: long,
     Flags: long,
     BufferSize: long,
-    TimeStamp: datetime,
+    EventTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -28,32 +28,32 @@
     | extend
         QNAME = tostring(RawData.QNAME),
         QTYPE = toint(RawData.QTYPE),
-        Source = tostring(RawData.Source),
+        SourceIP = tostring(RawData.Source),
         Port = toint(RawData.Port),
         TCP = toint(RawData.TCP),
         InterfaceIP = tostring(RawData.InterfaceIP),
-        ID = toint(RawData.ID),
+        EventID = toint(RawData.ID),
         RD = toint(RawData.RD),
         XID = tolong(RawData.XID),
         Flags = tolong(RawData.Flags),
         BufferSize = tolong(RawData.BufferSize),
-        TimeStamp = todatetime(RawData.TimeStamp)
-    | extend Timestamp = coalesce(TimeStamp, Timestamp)
+        EventTime = todatetime(RawData.TimeStamp)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         QNAME,
         QTYPE,
-        Source,
+        SourceIP,
         Port,
         TCP,
         InterfaceIP,
-        ID,
+        EventID,
         RD,
         XID,
         Flags,
         BufferSize,
-        TimeStamp,
+        EventTime,
         Artifact,
         Organization,
         ClientId,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWDNSQueriesServer policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDNSQueriesServer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWDNSQueriesServer policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDNSQueriesServer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

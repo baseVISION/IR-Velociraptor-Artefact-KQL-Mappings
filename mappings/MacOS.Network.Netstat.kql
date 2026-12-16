@@ -1,22 +1,26 @@
 //ARTIFACT: MacOS.Network.Netstat
-//NOTE: Timestamp = collection time (no event time in output); process fields extracted from ProcInfo (process tracker), ProcessCreateTime = process start
+//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: the artifact does not select FamilyString, Family is derived from the address (unix socket paths -> SocketPath, Family=unix)
+//NOTE: process columns from ProcInfo (process tracker); ChildrenTree only with AlsoCollectFullProcessTree
 .create table MacOSNetworkNetstat (
     Timestamp: datetime,
     Hostname: string,
+    Family: string,
+    Protocol: string,
+    Status: string,
+    LocalAddress: string,
+    LocalPort: int,
+    RemoteAddress: string,
+    RemotePort: int,
+    SocketPath: string,
     Pid: long,
+    Ppid: long,
     ProcessName: string,
-    Username: string,
     Exe: string,
     CommandLine: string,
-    Laddr: string,
-    Lport: long,
-    Raddr: string,
-    Rport: long,
-    Status: string,
-    Type: string,
-    CallChain: string,
-    Ppid: long,
+    User: string,
     ProcessCreateTime: datetime,
+    CallChain: string,
     ProcInfo: dynamic,
     ChildrenTree: dynamic,
     Artifact: string,
@@ -30,39 +34,48 @@
     RawVelociraptorEvents
     | where Artifact == "MacOS.Network.Netstat"
     | extend
+        L_ = tostring(RawData.Laddr),
+        R_ = tostring(RawData.Raddr)
+    | extend
+        IsUnix_ = L_ startswith "/" or L_ startswith "@" or R_ startswith "/" or R_ startswith "@" or false,
+        LocalAddress = iff(L_ startswith "/" or L_ startswith "@", "", L_),
+        RemoteAddress = iff(R_ startswith "/" or R_ startswith "@", "", R_),
+        SocketPath = iff(L_ startswith "/" or L_ startswith "@", L_, iff(R_ startswith "/" or R_ startswith "@", R_, ""))
+    | extend
+        Family = case(IsUnix_, "unix", L_ contains ":" or R_ contains ":", "ipv6", isnotempty(L_), "ipv4", "unix"),
+        Protocol = tostring(RawData.Type),
+        Status = tostring(RawData.Status),
+        LocalPort = toint(RawData.Lport),
+        RemotePort = toint(RawData.Rport),
         Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.ProcInfo.Ppid),
         ProcessName = tostring(RawData.ProcInfo.Name),
-        Username = tostring(RawData.ProcInfo.Username),
         Exe = tostring(RawData.ProcInfo.Exe),
         CommandLine = tostring(RawData.ProcInfo.CommandLine),
-        Laddr = tostring(RawData.Laddr),
-        Lport = tolong(RawData.Lport),
-        Raddr = tostring(RawData.Raddr),
-        Rport = tolong(RawData.Rport),
-        Status = tostring(RawData.Status),
-        Type = tostring(RawData.Type),
-        CallChain = tostring(RawData.CallChain),
-        Ppid = tolong(RawData.ProcInfo.Ppid),
+        User = tostring(RawData.ProcInfo.Username),
         ProcessCreateTime = todatetime(RawData.ProcInfo.CreateTime),
+        CallChain = tostring(RawData.CallChain),
         ProcInfo = RawData.ProcInfo,
         ChildrenTree = RawData.ChildrenTree
     | project
         Timestamp,
         Hostname,
+        Family,
+        Protocol,
+        Status,
+        LocalAddress,
+        LocalPort,
+        RemoteAddress,
+        RemotePort,
+        SocketPath,
         Pid,
+        Ppid,
         ProcessName,
-        Username,
         Exe,
         CommandLine,
-        Laddr,
-        Lport,
-        Raddr,
-        Rport,
-        Status,
-        Type,
-        CallChain,
-        Ppid,
+        User,
         ProcessCreateTime,
+        CallChain,
         ProcInfo,
         ChildrenTree,
         Artifact,
@@ -72,5 +85,4 @@
         IngestionTime
 }
 
-.alter table MacOSNetworkNetstat policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkNetstat()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSNetworkNetstat policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkNetstat()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

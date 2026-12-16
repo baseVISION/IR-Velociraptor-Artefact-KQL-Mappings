@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryHVCI policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHVCI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryHVCI policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHVCI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,16 +1,17 @@
 //ARTIFACT: Windows.Network.ArpCache
+//NOTE: one row per (neighbour, local IP of the interface): upstream joins each neighbour with every address of the interface - dedupe with summarize by RemoteAddress, RemoteMacAddress; MACs normalised to lower case aa:bb:..; Family = ipv4/ipv6; Timestamp = collection time (no event time in output)
 .create table WindowsNetworkArpCache (
     Timestamp: datetime,
     Hostname: string,
-    AddressFamily: string,
-    Store: string,
-    State: string,
-    InterfaceIndex: int,
-    LocalAddress: string,
-    HardwareAddr: string,
     RemoteAddress: string,
+    RemoteMacAddress: string,
+    State: string,
+    Store: string,
+    Family: string,
+    InterfaceIndex: int,
     InterfaceAlias: string,
-    RemoteMACAddress: string,
+    LocalAddress: string,
+    LocalMacAddress: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,28 +22,28 @@
 .create-or-alter function RouteWindowsNetworkArpCache() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Network.ArpCache"
-    | extend 
-        AddressFamily = tostring(RawData.AddressFamily),
-        Store = tostring(RawData.Store),
-        State = tostring(RawData.State),
-        InterfaceIndex = toint(RawData.InterfaceIndex),
-        LocalAddress = tostring(RawData.LocalAddress),
-        HardwareAddr = tostring(RawData.HardwareAddr),
+    | extend
         RemoteAddress = tostring(RawData.RemoteAddress),
+        RemoteMacAddress = tolower(replace_string(tostring(RawData.RemoteMACAddress), '-', ':')),
+        State = tostring(RawData.State),
+        Store = tostring(RawData.Store),
+        Family = tolower(tostring(RawData.AddressFamily)),
+        InterfaceIndex = toint(RawData.InterfaceIndex),
         InterfaceAlias = tostring(RawData.InterfaceAlias),
-        RemoteMACAddress = tostring(RawData.RemoteMACAddress)
-    | project 
-        Timestamp, 
-        Hostname, 
-        AddressFamily,
-        Store,
-        State,
-        InterfaceIndex,
-        LocalAddress,
-        HardwareAddr,
+        LocalAddress = tostring(RawData.LocalAddress),
+        LocalMacAddress = tolower(replace_string(tostring(RawData.HardwareAddr), '-', ':'))
+    | project
+        Timestamp,
+        Hostname,
         RemoteAddress,
+        RemoteMacAddress,
+        State,
+        Store,
+        Family,
+        InterfaceIndex,
         InterfaceAlias,
-        RemoteMACAddress,
+        LocalAddress,
+        LocalMacAddress,
         Artifact,
         Organization,
         ClientId,
@@ -50,4 +51,4 @@
         IngestionTime
 }
 
-.alter table WindowsNetworkArpCache policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkArpCache()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsNetworkArpCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkArpCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

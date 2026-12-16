@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Binary: string,
-    FullPath: string,
+    OSPath: string,
     Drive: string,
     Artifact: string,
     Organization: string,
@@ -18,13 +18,13 @@
     | where Artifact == "Windows.Forensics.RecentFileCache"
     | extend
         Binary = tostring(RawData.Binary),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Drive = tostring(RawData.Drive)
     | project
         Timestamp,
         Hostname,
         Binary,
-        FullPath,
+        OSPath,
         Drive,
         Artifact,
         Organization,
@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsRecentFileCache policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecentFileCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsRecentFileCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecentFileCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

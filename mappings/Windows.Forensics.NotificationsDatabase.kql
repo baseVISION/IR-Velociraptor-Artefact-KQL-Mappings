@@ -11,7 +11,7 @@
     Tag: string,
     NotificationGroup: string,
     ExpiryTime: datetime,
-    Id: long,
+    ID: long,
     HandlerId: long,
     DataVersion: long,
     HandlerInfo: dynamic,
@@ -34,7 +34,7 @@
         Tag = tostring(RawData.Tag),
         NotificationGroup = tostring(RawData["Group"]),
         ExpiryTime = todatetime(RawData.ExpiryTime),
-        Id = tolong(RawData.Id),
+        ID = tolong(RawData.Id),
         HandlerId = tolong(RawData.HandlerId),
         DataVersion = tolong(RawData.DataVersion),
         HandlerInfo = RawData.HandlerInfo
@@ -50,7 +50,7 @@
         Tag,
         NotificationGroup,
         ExpiryTime,
-        Id,
+        ID,
         HandlerId,
         DataVersion,
         HandlerInfo,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsNotificationsDatabase policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotificationsDatabase()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsNotificationsDatabase policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsNotificationsDatabase()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

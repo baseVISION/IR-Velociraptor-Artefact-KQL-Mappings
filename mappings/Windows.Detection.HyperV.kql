@@ -5,9 +5,9 @@
     Hostname: string,
     OSPath: string,
     DefaultLocation: bool,
-    ProcName: string,
-    ProcPid: long,
-    Username: string,
+    ProcessName: string,
+    Pid: long,
+    User: string,
     CommandLine: string,
     Exe: string,
     HandleName: string,
@@ -30,9 +30,9 @@
     | extend
         OSPath = tostring(RawData["__OSPath"]),
         DefaultLocation = tobool(RawData.DefaultLocation),
-        ProcName = tostring(RawData.ProcName),
-        ProcPid = tolong(RawData.ProcPid),
-        Username = tostring(RawData.Username),
+        ProcessName = tostring(RawData.ProcName),
+        Pid = tolong(RawData.ProcPid),
+        User = tostring(RawData.Username),
         CommandLine = tostring(RawData.CommandLine),
         Exe = tostring(RawData.Exe),
         HandleName = tostring(RawData.HandleName),
@@ -48,9 +48,9 @@
         Hostname,
         OSPath,
         DefaultLocation,
-        ProcName,
-        ProcPid,
-        Username,
+        ProcessName,
+        Pid,
+        User,
         CommandLine,
         Exe,
         HandleName,
@@ -67,8 +67,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionHyperV policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperV()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionHyperV policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperV()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.HyperV/Microsoft-Windows-Hyper-V-VMMS-Admin, Windows.Detection.HyperV/Microsoft_Windows_Hyper_V_VMMS_Admin
 //NOTE: Hyper-V-VMMS-Admin events naming a VM; Timestamp = EventTime
@@ -76,11 +75,11 @@
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    EventID: long,
-    VmName: string,
+    EventID: int,
+    VMName: string,
     VmId: string,
     Message: string,
-    Username: string,
+    User: string,
     UserSID: string,
     Provider: string,
     OSPath: string,
@@ -96,11 +95,11 @@
     | where Artifact in ("Windows.Detection.HyperV/Microsoft-Windows-Hyper-V-VMMS-Admin", "Windows.Detection.HyperV/Microsoft_Windows_Hyper_V_VMMS_Admin")
     | extend
         EventTime = todatetime(RawData.EventTime),
-        EventID = tolong(RawData.EventID),
-        VmName = tostring(RawData.VmName),
+        EventID = toint(RawData.EventID),
+        VMName = tostring(RawData.VmName),
         VmId = tostring(RawData.VmId),
         Message = tostring(RawData.Message),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         UserSID = tostring(RawData.UserSID),
         Provider = tostring(RawData.Provider),
         OSPath = tostring(RawData.OSPath)
@@ -110,10 +109,10 @@
         Hostname,
         EventTime,
         EventID,
-        VmName,
+        VMName,
         VmId,
         Message,
-        Username,
+        User,
         UserSID,
         Provider,
         OSPath,
@@ -124,8 +123,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionHyperVVMMSAdmin policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperVVMMSAdmin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionHyperVVMMSAdmin policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperVVMMSAdmin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.HyperV/Microsoft-Windows-VHDMP-Operational, Windows.Detection.HyperV/Microsoft_Windows_VHDMP_Operational
 //NOTE: VHDMP-Operational events for .vhd(x)/.avhdx files; Timestamp = EventTime
@@ -133,9 +131,9 @@
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    EventID: long,
+    EventID: int,
     VhdFileName: string,
-    Username: string,
+    User: string,
     UserSID: string,
     Message: string,
     Provider: string,
@@ -152,9 +150,9 @@
     | where Artifact in ("Windows.Detection.HyperV/Microsoft-Windows-VHDMP-Operational", "Windows.Detection.HyperV/Microsoft_Windows_VHDMP_Operational")
     | extend
         EventTime = todatetime(RawData.EventTime),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         VhdFileName = tostring(RawData.VhdFileName),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         UserSID = tostring(RawData.UserSID),
         Message = tostring(RawData.Message),
         Provider = tostring(RawData.Provider),
@@ -166,7 +164,7 @@
         EventTime,
         EventID,
         VhdFileName,
-        Username,
+        User,
         UserSID,
         Message,
         Provider,
@@ -178,5 +176,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionHyperVVHDMPOperational policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperVVHDMPOperational()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionHyperVVHDMPOperational policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHyperVVHDMPOperational()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

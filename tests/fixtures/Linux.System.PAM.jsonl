@@ -1,1 +1,3 @@
-{"_artifact": "Linux.System.PAM", "row": {"Mtime": "2026-10-16T00:00:00Z", "OSPath": "/etc/pam.d/anaconda", "Record": "auth       sufficient  pam_permit.so"}}
+{"_artifact": "Linux.System.PAM", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["ModuleArgs", "Include"], "row": {"Mtime": "2026-10-16T00:00:00Z", "OSPath": "/etc/pam.d/anaconda", "Record": "auth       sufficient  pam_permit.so"}}
+{"_artifact": "Linux.System.PAM", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Include"], "row": {"Mtime": "2026-12-14T09:12:44Z", "OSPath": "/etc/pam.d/sshd", "Record": "-session optional pam_exec.so seteuid /usr/local/bin/vrtest.sh"}}
+{"_artifact": "Linux.System.PAM", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["PamType", "Control", "Module", "ModuleArgs"], "row": {"Mtime": "2026-11-02T07:30:00Z", "OSPath": "/etc/pam.d/login", "Record": "@include common-auth"}}

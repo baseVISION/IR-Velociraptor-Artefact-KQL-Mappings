@@ -1,12 +1,13 @@
 //ARTIFACT: Generic.Detection.Yara.Zip
-//NOTE: YARA hit in a member of a (nested) zip; Container = the zip on disk, FilePath = member path inside it, hashes of the member; ContainerUpload only with UploadHits=Y; Timestamp = Mtime of the zip member
+//NOTE: YARA hit in a member of a (nested) zip; ContainerPath = the zip on disk, OSPath = member path inside it, hashes of the member; ContainerUpload only with UploadHits=Y; Timestamp = Mtime of the zip member
 .create table GenericDetectionYaraZip (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
-    Container: string,
+    MetaDescription: string,
+    ContainerPath: string,
     ExtractedPath: string,
-    FilePath: string,
+    OSPath: string,
     SHA256: string,
     MD5: string,
     SHA1: string,
@@ -33,9 +34,10 @@
     | where Artifact == "Generic.Detection.Yara.Zip"
     | extend
         Rule = tostring(RawData.Rule),
-        Container = tostring(RawData.Container),
+        MetaDescription = tostring(RawData.Meta.description),
+        ContainerPath = tostring(RawData.Container),
         ExtractedPath = tostring(RawData.ExtractedPath),
-        FilePath = tostring(RawData.FilePath),
+        OSPath = tostring(RawData.FilePath),
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
         SHA1 = tostring(RawData.Hash.SHA1),
@@ -55,9 +57,10 @@
         Timestamp,
         Hostname,
         Rule,
-        Container,
+        MetaDescription,
+        ContainerPath,
         ExtractedPath,
-        FilePath,
+        OSPath,
         SHA256,
         MD5,
         SHA1,
@@ -79,5 +82,4 @@
         IngestionTime
 }
 
-.alter table GenericDetectionYaraZip policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraZip()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionYaraZip policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraZip()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

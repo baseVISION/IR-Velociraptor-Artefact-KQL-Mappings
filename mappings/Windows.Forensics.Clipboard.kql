@@ -1,17 +1,19 @@
 //ARTIFACT: Windows.Forensics.Clipboard
+//NOTE: Exchange artifact (ActivitiesCache.db ActivityOperation); sqlite times are epoch seconds (0 = not set -> empty); Timestamp = StartTime (when the data was copied), else LastModifiedOnClient/CreatedTime; OSPath/Mtime = the ActivitiesCache.db file
+//NOTE: copy vs paste (ActivityType/OperationType) and ExpirationTime are not emitted by the artifact (upstream gap)
 .create table WindowsForensicsClipboard (
     Timestamp: datetime,
     Hostname: string,
     User: string,
+    ClipboardPayload: string,
+    Payload: dynamic,
     StartTime: datetime,
     EndTime: datetime,
     CreatedTime: datetime,
     LastModifiedTime: datetime,
     LastModifiedOnClient: datetime,
+    OSPath: string,
     Mtime: datetime,
-    Path: string,
-    Payload: string,
-    ClipboardPayload: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,31 +24,31 @@
 .create-or-alter function RouteWindowsForensicsClipboard() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Clipboard"
-    | extend 
+    | extend
         User = tostring(RawData.User),
-        StartTime = todatetime(RawData.StartTime),
-        EndTime = todatetime(RawData.EndTime),
-        CreatedTime = todatetime(RawData.CreatedTime),
-        LastModifiedTime = todatetime(RawData.LastModifiedTime),
-        LastModifiedOnClient = todatetime(RawData.LastModifiedOnClient),
-        Mtime = todatetime(RawData.Mtime),
-        Path = tostring(RawData.Path),
-        Payload = tostring(RawData.Payload),
-        ClipboardPayload = tostring(RawData.ClipboardPayload)
-    | extend Timestamp = LastModifiedOnClient
-    | project 
-        Timestamp, 
-        Hostname, 
+        ClipboardPayload = tostring(RawData.ClipboardPayload),
+        Payload = iff(gettype(RawData.Payload) == "string", todynamic(tostring(RawData.Payload)), RawData.Payload),
+        StartTime = iff(tolong(RawData.StartTime) > 0, unixtime_seconds_todatetime(tolong(RawData.StartTime)), datetime(null)),
+        EndTime = iff(tolong(RawData.EndTime) > 0, unixtime_seconds_todatetime(tolong(RawData.EndTime)), datetime(null)),
+        CreatedTime = iff(tolong(RawData.CreatedTime) > 0, unixtime_seconds_todatetime(tolong(RawData.CreatedTime)), datetime(null)),
+        LastModifiedTime = iff(tolong(RawData.LastModifiedTime) > 0, unixtime_seconds_todatetime(tolong(RawData.LastModifiedTime)), datetime(null)),
+        LastModifiedOnClient = iff(tolong(RawData.LastModifiedOnClient) > 0, unixtime_seconds_todatetime(tolong(RawData.LastModifiedOnClient)), datetime(null)),
+        OSPath = tostring(RawData.Path),
+        Mtime = todatetime(RawData.Mtime)
+    | extend Timestamp = coalesce(StartTime, LastModifiedOnClient, CreatedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         User,
+        ClipboardPayload,
+        Payload,
         StartTime,
         EndTime,
         CreatedTime,
         LastModifiedTime,
         LastModifiedOnClient,
+        OSPath,
         Mtime,
-        Path,
-        Payload,
-        ClipboardPayload,
         Artifact,
         Organization,
         ClientId,
@@ -54,4 +56,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsClipboard policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsClipboard()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsClipboard policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsClipboard()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -21,7 +21,7 @@
     Headers: dynamic,
     BodyStatus: string,
     Body: string,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -52,7 +52,7 @@
         Headers = RawData.Headers,
         BodyStatus = tostring(RawData.BodyStatus),
         Body = tostring(RawData.Body),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(LastUsed, ResponseTime, CreationTime, Timestamp)
     | project
@@ -76,7 +76,7 @@
         Headers,
         BodyStatus,
         Body,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,

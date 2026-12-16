@@ -1,15 +1,20 @@
 //ARTIFACT: Windows.NTFS.Timestomp
+//NOTE: Timestamp = Btime ($SI Created0x10, dates < 1971 = null); FNBtime = $FN Created0x30; names aligned with WindowsNTFSMFT. Suspicious* = null when the artifact reports 'N/A' (not a PE / test not enabled). SuspiciousShimcache/SuspiciousI30 only with ShimcacheTest/I30Test; Shimcache, I30, PE (OutputPEInfo) and Upload (UploadHits) are kept in ExtraFields. OSPath normalised from \\.\C:\... to C:\... as in WindowsForensicsUsn.
 .create table WindowsNTFSTimestomp (
     Timestamp: datetime,
     Hostname: string,
-    SI_Created0x10: datetime,
-    FN_Created0x30: datetime,
     OSPath: string,
-    SIltFN: bool,
+    Btime: datetime,
+    FNBtime: datetime,
+    SI_Lt_FN: bool,
     USecZeros: bool,
-    SuspiciousCompileTime: string,
+    SuspiciousCompileTime: bool,
+    SuspiciousShimcache: bool,
+    SuspiciousI30: bool,
     InUse: bool,
+    Magic: string,
     NtfsMetadata: dynamic,
+    ExtraFields: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,26 +26,37 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.NTFS.Timestomp"
     | extend
-        SI_Created0x10 = todatetime(RawData.CreatedTimestamps.["Created0x10"]),
-        FN_Created0x30 = todatetime(RawData.CreatedTimestamps.["Created0x30"]),
-        SIltFN = tobool(RawData.["SI<FN"]),
+        OSPath = replace_regex(tostring(RawData.OSPath), @'^\\\\\.\\([A-Za-z]:)', @'\1'),
+        Btime_ = todatetime(RawData.CreatedTimestamps.Created0x10),
+        FNBtime_ = todatetime(RawData.CreatedTimestamps.Created0x30),
+        SI_Lt_FN = tobool(RawData["SI<FN"]),
         USecZeros = tobool(RawData.USecZeros),
-        SuspiciousCompileTime = tostring(RawData.SuspiciousCompileTime),
-        OSPath = tostring(RawData.OSPath),
+        SuspiciousCompileTime = iff(tostring(RawData.SuspiciousCompileTime) in ("N/A", ""), bool(null), tobool(RawData.SuspiciousCompileTime)),
+        SuspiciousShimcache = iff(tostring(RawData.SuspiciousShimcache) in ("N/A", ""), bool(null), tobool(RawData.SuspiciousShimcache)),
+        SuspiciousI30 = iff(tostring(RawData.SuspiciousI30) in ("N/A", ""), bool(null), tobool(RawData.SuspiciousI30)),
         InUse = tobool(RawData.InUse),
-        NtfsMetadata = RawData.NtfsMetadata
-    | extend Timestamp = SI_Created0x10
+        Magic = tostring(RawData.Magic),
+        NtfsMetadata = RawData.NtfsMetadata,
+        ExtraFields = bag_pack("Shimcache", RawData.Shimcache, "I30", RawData.I30, "PE", RawData.PE, "Upload", RawData.Upload)
+    | extend
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        FNBtime = iff(FNBtime_ < datetime(1971-01-01), datetime(null), FNBtime_)
+    | extend Timestamp = coalesce(Btime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        SI_Created0x10,
-        FN_Created0x30,
         OSPath,
-        SIltFN,
+        Btime,
+        FNBtime,
+        SI_Lt_FN,
         USecZeros,
         SuspiciousCompileTime,
+        SuspiciousShimcache,
+        SuspiciousI30,
         InUse,
+        Magic,
         NtfsMetadata,
+        ExtraFields,
         Artifact,
         Organization,
         ClientId,
@@ -48,4 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsNTFSTimestomp policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSTimestomp()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsNTFSTimestomp policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSTimestomp()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

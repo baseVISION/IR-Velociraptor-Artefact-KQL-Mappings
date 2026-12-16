@@ -1,17 +1,19 @@
 //ARTIFACT: Linux.Sys.LastUserLogin
+//NOTE: Timestamp = LoginTime; SourceIP = ut_host when it is an IP literal, else the artifact's IPv4 decode of ut_addr_v6 (wrong for IPv6 logins), empty for 0.0.0.0 (local/console)
 .create table LinuxSysLastUserLogin (
     Timestamp: datetime,
     Hostname: string,
-    OSPath: string,
+    User: string,
+    SourceIP: string,
+    RemoteHostname: string,
     LoginType: string,
-    LoginID: string,
-    LoginPID: long,
-    LoginHost: string,
-    LoginUser: string,
-    LoginIpAddr: string,
-    LoginTerminal: string,
+    Terminal: string,
+    TerminalId: string,
+    Pid: long,
     LoginTime: datetime,
     LogoutTime: datetime,
+    SessionDuration: timespan,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -25,29 +27,38 @@
     | extend 
         OSPath = tostring(RawData.OSPath),
         LoginType = tostring(RawData.login_Type),
-        LoginID = tostring(RawData.login_ID),
-        LoginPID = tolong(RawData.login_PID),
-        LoginHost = tostring(RawData.login_Host),
-        LoginUser = tostring(RawData.login_User),
-        LoginIpAddr = tostring(RawData.login_IpAddr),
-        LoginTerminal = tostring(RawData.login_Terminal),
-        LoginTime = todatetime(RawData.login_time),
-        LogoutTime = todatetime(RawData.logout_time)
+        TerminalId = tostring(RawData.login_ID),
+        Pid = tolong(RawData.login_PID),
+        RemoteHostname = tostring(RawData.login_Host),
+        User = tostring(RawData.login_User),
+        IpAddr_ = tostring(RawData.login_IpAddr),
+        Terminal = tostring(RawData.login_Terminal),
+        LoginTime_ = todatetime(RawData.login_time),
+        LogoutTime_ = todatetime(RawData.logout_time)
     | extend
-        Timestamp = LoginTime
+        SourceIP = case(
+            isnotnull(parse_ipv4(RemoteHostname)) or isnotempty(parse_ipv6(RemoteHostname)), RemoteHostname,
+            IpAddr_ == "0.0.0.0", "",
+            IpAddr_),
+        LoginTime = iff(LoginTime_ < datetime(1971-01-01), datetime(null), LoginTime_),
+        LogoutTime = iff(LogoutTime_ < datetime(1971-01-01), datetime(null), LogoutTime_)
+    | extend
+        SessionDuration = LogoutTime - LoginTime,
+        Timestamp = coalesce(LoginTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        OSPath,
+        User,
+        SourceIP,
+        RemoteHostname,
         LoginType,
-        LoginID,
-        LoginPID,
-        LoginHost,
-        LoginUser,
-        LoginIpAddr,
-        LoginTerminal,
+        Terminal,
+        TerminalId,
+        Pid,
         LoginTime,
         LogoutTime,
+        SessionDuration,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -55,5 +66,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysLastUserLogin policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLastUserLogin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysLastUserLogin policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLastUserLogin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

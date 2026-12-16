@@ -1,0 +1,1 @@
+{"_artifact": "Windows.Sys.Interfaces", "_source": "synthetic from artifact definition v0.77.4 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Name": "Ethernet0", "Details": {"Description": "Intel(R) 82574L Gigabit Network Connection", "MAC": "00-00-5E-00-53-01", "IP": "192.0.2.10", "Gateway": "192.0.2.1", "DNS": "192.0.2.53", "DHCP": "192.0.2.1"}}}

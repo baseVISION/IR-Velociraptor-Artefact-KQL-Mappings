@@ -8,7 +8,7 @@
     AppName: string,
     AppPath: string,
     SHA1: string,
-    OriginalFilename: string,
+    OriginalFileName: string,
     FriendlyEventName: string,
     ApplicationIdentity: string,
     ReportFileName: string,
@@ -29,7 +29,7 @@
         AppName = tostring(RawData["Report.AppName"]),
         AppPath = tostring(RawData["Report.AppPath"]),
         SHA1 = tostring(RawData.SHA1),
-        OriginalFilename = tostring(RawData["Report.OriginalFilename"]),
+        OriginalFileName = tostring(RawData["Report.OriginalFilename"]),
         FriendlyEventName = tostring(RawData["Report.FriendlyEventName"]),
         ApplicationIdentity = tostring(RawData["Report.ApplicationIdentity"]),
         ReportFileName = tostring(RawData.ReportFileName),
@@ -43,7 +43,7 @@
         AppName,
         AppPath,
         SHA1,
-        OriginalFilename,
+        OriginalFileName,
         FriendlyEventName,
         ApplicationIdentity,
         ReportFileName,
@@ -55,8 +55,7 @@
         IngestionTime
 }
 
-.alter table WindowsSystemWindowsErrorReportingAppCrashReport policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingAppCrashReport()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemWindowsErrorReportingAppCrashReport policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingAppCrashReport()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.System.WindowsErrorReporting/WERInternalMetadata
 //NOTE: WER *InternalMetadata.xml: crashing process and its parent; EventTime = row field 'timestamp' (ReportInformation CreationTime); Timestamp = report creation time
@@ -67,7 +66,7 @@
     ImageName: string,
     Pid: long,
     ParentImageName: string,
-    ParentPid: long,
+    Ppid: long,
     EventType: string,
     Parameter0: string,
     OSPath: string,
@@ -87,7 +86,7 @@
         ImageName = tostring(RawData.ImageName),
         Pid = tolong(RawData.Pid),
         ParentImageName = tostring(RawData.ParentImageName),
-        ParentPid = tolong(RawData.ParentPid),
+        Ppid = tolong(RawData.ParentPid),
         EventType = tostring(RawData.EventType),
         Parameter0 = tostring(RawData.Parameter0),
         OSPath = tostring(RawData.OSPath),
@@ -100,7 +99,7 @@
         ImageName,
         Pid,
         ParentImageName,
-        ParentPid,
+        Ppid,
         EventType,
         Parameter0,
         OSPath,
@@ -112,8 +111,7 @@
         IngestionTime
 }
 
-.alter table WindowsSystemWindowsErrorReportingWERInternalMetadata policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingWERInternalMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemWindowsErrorReportingWERInternalMetadata policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingWERInternalMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.System.WindowsErrorReporting/WERProcessTree
 //NOTE: rows of the CSV files in the WER report folders (parse_csv: columns = CSV header, varies; no file path / time in the output) kept as ExtraFields; Timestamp = collection time (no event time in output)
@@ -144,5 +142,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemWindowsErrorReportingWERProcessTree policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingWERProcessTree()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemWindowsErrorReportingWERProcessTree policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWindowsErrorReportingWERProcessTree()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -9,7 +9,7 @@
     Stderr: string,
     UploadPath: string,
     UploadSize: long,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -28,7 +28,7 @@
         Stderr = tostring(RawData.Stderr),
         UploadPath = tostring(RawData.Upload.Path),
         UploadSize = tolong(RawData.Upload.Size),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | project
         Timestamp,
@@ -39,7 +39,7 @@
         Stderr,
         UploadPath,
         UploadSize,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -48,5 +48,4 @@
         IngestionTime
 }
 
-.alter table LinuxVolatilityCreateProfile policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxVolatilityCreateProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxVolatilityCreateProfile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxVolatilityCreateProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

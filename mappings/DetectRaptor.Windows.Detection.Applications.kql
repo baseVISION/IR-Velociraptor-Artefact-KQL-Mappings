@@ -1,21 +1,23 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.Applications
+//NOTE: Rule = IOC Category (e.g. 'RMM - <tool>', 'VPN'); Timestamp = uninstall key last write, else InstallDate (registry yyyyMMdd, day precision, InstallDateRaw keeps the string)
 .create table DetectRaptorWindowsDetectionApplications (
     Timestamp: datetime,
     Hostname: string,
+    Rule: string,
     DisplayName: string,
-    Publisher: string,
     DisplayVersion: string,
-    Category: string,
+    Publisher: string,
     InstallLocation: string,
-    InstallDate: string,
-    InstallSource: string,
-    Language: string,
     UninstallString: string,
-    KeyLastWriteTimestamp: datetime,
-    KeyPath: string,
+    InstallDate: datetime,
+    InstallSource: string,
     KeyName: string,
+    KeyPath: string,
+    KeyLastWriteTimestamp: datetime,
+    Language: string,
     Regex: string,
     Comment: string,
+    InstallDateRaw: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -26,39 +28,44 @@
 .create-or-alter function RouteDetectRaptorWindowsDetectionApplications() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.Applications"
-    | extend 
-        Category = tostring(RawData.Category),
-        KeyName = tostring(RawData.KeyName),
-        KeyLastWriteTimestamp = todatetime(RawData.KeyLastWriteTimestamp),
+    | extend
+        InstallDateRaw = tostring(RawData.InstallDate),
+        KeyLastWriteTimestamp_ = todatetime(RawData.KeyLastWriteTimestamp)
+    | extend
+        Rule = tostring(RawData.Category),
         DisplayName = tostring(RawData.DisplayName),
         DisplayVersion = tostring(RawData.DisplayVersion),
         Publisher = tostring(RawData.Publisher),
         InstallLocation = tostring(RawData.InstallLocation),
-        InstallSource = tostring(RawData.InstallSource),
-        InstallDate = tostring(RawData.InstallDate),
-        Language = tostring(RawData.Language),
         UninstallString = tostring(RawData.UninstallString),
+        InstallDate = iff(InstallDateRaw matches regex @"^\d{8}$", make_datetime(toint(substring(InstallDateRaw, 0, 4)), toint(substring(InstallDateRaw, 4, 2)), toint(substring(InstallDateRaw, 6, 2))), datetime(null)),
+        InstallSource = tostring(RawData.InstallSource),
+        KeyName = tostring(RawData.KeyName),
         KeyPath = tostring(RawData.KeyPath),
+        KeyLastWriteTimestamp = iff(KeyLastWriteTimestamp_ < datetime(1971-01-01), datetime(null), KeyLastWriteTimestamp_),
+        Language = tostring(RawData.Language),
         Regex = tostring(RawData.Regex),
-        Comment = tostring(RawData.Comment)
-    | extend Timestamp = KeyLastWriteTimestamp
-    | project 
-        Timestamp, 
-        Hostname, 
+        Comment = tostring(RawData.Comment),
+        InstallDateRaw = tostring(RawData.InstallDate)
+    | extend Timestamp = coalesce(KeyLastWriteTimestamp, InstallDate, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
         DisplayName,
-        Publisher,
         DisplayVersion,
-        Category,
+        Publisher,
         InstallLocation,
+        UninstallString,
         InstallDate,
         InstallSource,
-        Language,
-        UninstallString,
-        KeyLastWriteTimestamp,
-        KeyPath,
         KeyName,
+        KeyPath,
+        KeyLastWriteTimestamp,
+        Language,
         Regex,
         Comment,
+        InstallDateRaw,
         Artifact,
         Organization,
         ClientId,
@@ -66,4 +73,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionApplications policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionApplications()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionApplications policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionApplications()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

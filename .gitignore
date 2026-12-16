@@ -1,6 +1,7 @@
 # Sample data files
 samples.txt
 *.txt
+!coverage/validated_artifacts.txt
 docs/
 
 # Generated analysis kql files
@@ -17,3 +18,6 @@ __pycache__/
 
 # Lab/dev ADX connection (see helper_scripts/lab_config.py)
 .adx-lab.json
+
+# baseline-gen binary: build it from source (go build -trimpath -o baseline-gen .)
+cmd/baseline-gen/baseline-gen

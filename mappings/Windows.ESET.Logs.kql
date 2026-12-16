@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.ESET.Logs/Antivirus
-//NOTE: ESET Log Collector XML; Timestamp = ESET event time (EventTime, from RawData.Timestamp)
+//NOTE: ESET Log Collector XML (times "yyyy-MM-dd HH:mm:ss" without zone, read as UTC); Timestamp = ESET event time (EventTime, from RawData.Timestamp)
 .create table WindowsESETLogsAntivirus (
     Timestamp: datetime,
     Hostname: string,
@@ -12,10 +12,10 @@
     User: string,
     Scanner: string,
     Information: string,
-    Firstseen: string,
+    FirstSeen: datetime,
     Level: string,
     Log: string,
-    ID: string,
+    ID: long,
     DeletedInLog: string,
     Artifact: string,
     Organization: string,
@@ -37,10 +37,10 @@
         User = tostring(RawData.User),
         Scanner = tostring(RawData.Scanner),
         Information = tostring(RawData.Information),
-        Firstseen = tostring(RawData.Firstseen),
+        FirstSeen = todatetime(RawData.Firstseen),
         Level = tostring(RawData.Level),
         Log = tostring(RawData.Log),
-        ID = tostring(RawData.ID),
+        ID = tolong(RawData.ID),
         DeletedInLog = tostring(RawData.DeletedInLog)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -55,7 +55,7 @@
         User,
         Scanner,
         Information,
-        Firstseen,
+        FirstSeen,
         Level,
         Log,
         ID,
@@ -67,16 +67,15 @@
         IngestionTime
 }
 
-.alter table WindowsESETLogsAntivirus policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsAntivirus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsESETLogsAntivirus policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsAntivirus()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.ESET.Logs/HIPS
-//NOTE: ESET Log Collector XML; Timestamp = ESET event time (EventTime, from RawData.Timestamp)
+//NOTE: ESET Log Collector XML (times "yyyy-MM-dd HH:mm:ss" without zone, read as UTC); Timestamp = ESET event time (EventTime, from RawData.Timestamp)
 .create table WindowsESETLogsHIPS (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    RuleName: string,
+    Rule: string,
     Action: string,
     Application: string,
     ApplicationSHA1: string,
@@ -84,7 +83,7 @@
     TargetSHA1: string,
     Level: string,
     Log: string,
-    ID: string,
+    ID: long,
     DeletedInLog: string,
     Artifact: string,
     Organization: string,
@@ -98,7 +97,7 @@
     | where Artifact == "Windows.ESET.Logs/HIPS"
     | extend
         EventTime = todatetime(RawData.Timestamp),
-        RuleName = tostring(RawData.RuleName),
+        Rule = tostring(RawData.RuleName),
         Action = tostring(RawData.Action),
         Application = tostring(RawData.Application),
         ApplicationSHA1 = tostring(RawData.ApplicationSHA1),
@@ -106,14 +105,14 @@
         TargetSHA1 = tostring(RawData.TargetSHA1),
         Level = tostring(RawData.Level),
         Log = tostring(RawData.Log),
-        ID = tostring(RawData.ID),
+        ID = tolong(RawData.ID),
         DeletedInLog = tostring(RawData.DeletedInLog)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         EventTime,
-        RuleName,
+        Rule,
         Action,
         Application,
         ApplicationSHA1,
@@ -130,17 +129,16 @@
         IngestionTime
 }
 
-.alter table WindowsESETLogsHIPS policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsHIPS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsESETLogsHIPS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsHIPS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.ESET.Logs/Firewall
-//NOTE: ESET Log Collector XML; Timestamp = ESET event time (EventTime, from RawData.Timestamp)
+//NOTE: ESET Log Collector XML (times "yyyy-MM-dd HH:mm:ss" without zone, read as UTC); Timestamp = ESET event time (EventTime, from RawData.Timestamp)
 .create table WindowsESETLogsFirewall (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    Event: string,
-    RuleName: string,
+    EventDescription: string,
+    Rule: string,
     Action: string,
     Source: string,
     Target: string,
@@ -150,7 +148,7 @@
     User: string,
     Level: string,
     Log: string,
-    ID: string,
+    ID: long,
     DeletedInLog: string,
     Artifact: string,
     Organization: string,
@@ -164,8 +162,8 @@
     | where Artifact == "Windows.ESET.Logs/Firewall"
     | extend
         EventTime = todatetime(RawData.Timestamp),
-        Event = tostring(RawData.Event),
-        RuleName = tostring(RawData.RuleName),
+        EventDescription = tostring(RawData.Event),
+        Rule = tostring(RawData.RuleName),
         Action = tostring(RawData.Action),
         Source = tostring(RawData.Source),
         Target = tostring(RawData.Target),
@@ -175,15 +173,15 @@
         User = tostring(RawData.User),
         Level = tostring(RawData.Level),
         Log = tostring(RawData.Log),
-        ID = tostring(RawData.ID),
+        ID = tolong(RawData.ID),
         DeletedInLog = tostring(RawData.DeletedInLog)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         EventTime,
-        Event,
-        RuleName,
+        EventDescription,
+        Rule,
         Action,
         Source,
         Target,
@@ -202,11 +200,10 @@
         IngestionTime
 }
 
-.alter table WindowsESETLogsFirewall policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsESETLogsFirewall policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsFirewall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.ESET.Logs/FilteredWebsites
-//NOTE: ESET Log Collector XML; Timestamp = ESET event time (EventTime, from RawData.Timestamp)
+//NOTE: ESET Log Collector XML (times "yyyy-MM-dd HH:mm:ss" without zone, read as UTC); Timestamp = ESET event time (EventTime, from RawData.Timestamp); RemoteAddress = IP address of the filtered web site (IPAddress field)
 .create table WindowsESETLogsFilteredWebsites (
     Timestamp: datetime,
     Hostname: string,
@@ -214,13 +211,13 @@
     URL: string,
     Action: string,
     Threat: string,
-    IPAddress: string,
+    RemoteAddress: string,
     Application: string,
     SHA1: string,
     User: string,
     Level: string,
     Log: string,
-    ID: string,
+    ID: long,
     DeletedInLog: string,
     Artifact: string,
     Organization: string,
@@ -237,13 +234,13 @@
         URL = tostring(RawData.URL),
         Action = tostring(RawData.Action),
         Threat = tostring(RawData.Threat),
-        IPAddress = tostring(RawData.IPAddress),
+        RemoteAddress = tostring(RawData.IPAddress),
         Application = tostring(RawData.Application),
         SHA1 = tostring(RawData.SHA1),
         User = tostring(RawData.User),
         Level = tostring(RawData.Level),
         Log = tostring(RawData.Log),
-        ID = tostring(RawData.ID),
+        ID = tolong(RawData.ID),
         DeletedInLog = tostring(RawData.DeletedInLog)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -253,7 +250,7 @@
         URL,
         Action,
         Threat,
-        IPAddress,
+        RemoteAddress,
         Application,
         SHA1,
         User,
@@ -268,11 +265,10 @@
         IngestionTime
 }
 
-.alter table WindowsESETLogsFilteredWebsites policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsFilteredWebsites()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsESETLogsFilteredWebsites policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsFilteredWebsites()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.ESET.Logs/BlockedFiles
-//NOTE: ESET Log Collector XML; Timestamp = ESET event time (EventTime, from RawData.Timestamp)
+//NOTE: ESET Log Collector XML (times "yyyy-MM-dd HH:mm:ss" without zone, read as UTC); Timestamp = ESET event time (EventTime, from RawData.Timestamp)
 .create table WindowsESETLogsBlockedFiles (
     Timestamp: datetime,
     Hostname: string,
@@ -283,10 +279,10 @@
     Application: string,
     SHA1: string,
     User: string,
-    FirstSeen: string,
+    FirstSeen: datetime,
     Level: string,
     Log: string,
-    ID: string,
+    ID: long,
     DeletedInLog: string,
     Artifact: string,
     Organization: string,
@@ -306,10 +302,10 @@
         Application = tostring(RawData.Application),
         SHA1 = tostring(RawData.SHA1),
         User = tostring(RawData.User),
-        FirstSeen = tostring(RawData.FirstSeen),
+        FirstSeen = todatetime(RawData.FirstSeen),
         Level = tostring(RawData.Level),
         Log = tostring(RawData.Log),
-        ID = tostring(RawData.ID),
+        ID = tolong(RawData.ID),
         DeletedInLog = tostring(RawData.DeletedInLog)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -334,11 +330,10 @@
         IngestionTime
 }
 
-.alter table WindowsESETLogsBlockedFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsBlockedFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsESETLogsBlockedFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsBlockedFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.ESET.Logs/DeviceControl
-//NOTE: ESET Log Collector XML; Timestamp = ESET event time (EventTime, from RawData.Timestamp)
+//NOTE: ESET Log Collector XML (times "yyyy-MM-dd HH:mm:ss" without zone, read as UTC); Timestamp = ESET event time (EventTime, from RawData.Timestamp)
 .create table WindowsESETLogsDeviceControl (
     Timestamp: datetime,
     Hostname: string,
@@ -346,14 +341,14 @@
     Device: string,
     Action: string,
     User: string,
-    SID: string,
+    UserSID: string,
     GroupName: string,
     GroupSID: string,
     DeviceDetails: string,
     EventDetails: string,
     Level: string,
     Log: string,
-    ID: string,
+    ID: long,
     DeletedInLog: string,
     Artifact: string,
     Organization: string,
@@ -370,14 +365,14 @@
         Device = tostring(RawData.Device),
         Action = tostring(RawData.Action),
         User = tostring(RawData.User),
-        SID = tostring(RawData.SID),
+        UserSID = tostring(RawData.SID),
         GroupName = tostring(RawData.Group),
         GroupSID = tostring(RawData.GroupSID),
         DeviceDetails = tostring(RawData.DeviceDetails),
         EventDetails = tostring(RawData.EventDetails),
         Level = tostring(RawData.Level),
         Log = tostring(RawData.Log),
-        ID = tostring(RawData.ID),
+        ID = tolong(RawData.ID),
         DeletedInLog = tostring(RawData.DeletedInLog)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -387,7 +382,7 @@
         Device,
         Action,
         User,
-        SID,
+        UserSID,
         GroupName,
         GroupSID,
         DeviceDetails,
@@ -403,5 +398,4 @@
         IngestionTime
 }
 
-.alter table WindowsESETLogsDeviceControl policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsDeviceControl()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsESETLogsDeviceControl policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsESETLogsDeviceControl()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

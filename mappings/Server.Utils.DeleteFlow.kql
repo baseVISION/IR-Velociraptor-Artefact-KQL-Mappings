@@ -1,0 +1,44 @@
+//ARTIFACT: Server.Utils.DeleteFlow
+//NOTE: audit trail of deleted collections; Timestamp = time of the deletion (collection time of this server flow)
+//NOTE: DeletedClientId/DeletedFlowId are taken from VFSPath (/clients/<ClientId>/collections/<FlowId>/...)
+.create table ServerUtilsDeleteFlow (
+    Timestamp: datetime,
+    Hostname: string,
+    DeletedClientId: string,
+    DeletedFlowId: string,
+    Type: string,
+    VFSPath: string,
+    Error: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteServerUtilsDeleteFlow() {
+    RawVelociraptorEvents
+    | where Artifact == "Server.Utils.DeleteFlow"
+    | extend
+        Type = tostring(RawData.Type),
+        VFSPath = tostring(RawData.VFSPath),
+        Error = tostring(RawData.Error)
+    | extend
+        DeletedClientId = extract(@"/clients/(C\.[0-9a-zA-Z-]+|server)", 1, VFSPath),
+        DeletedFlowId = extract(@"/(F\.[0-9A-Z]+)", 1, VFSPath)
+    | project
+        Timestamp,
+        Hostname,
+        DeletedClientId,
+        DeletedFlowId,
+        Type,
+        VFSPath,
+        Error,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table ServerUtilsDeleteFlow policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerUtilsDeleteFlow()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

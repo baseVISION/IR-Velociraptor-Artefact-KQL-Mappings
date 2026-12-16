@@ -1,13 +1,16 @@
 //ARTIFACT: MacOS.Forensics.AppleDoubleZip
-//NOTE: extended attributes from __MACOSX AppleDouble files inside zips (e.g. com.apple.quarantine = flags;hex epoch;agent;UUID, com.apple.metadata:kMDItemWhereFroms = download URLs)
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: extended attributes from __MACOSX AppleDouble files inside zips (e.g. com.apple.quarantine = flags;hex epoch;agent;UUID, com.apple.metadata:kMDItemWhereFroms = download URLs); XattrValue = the attribute value (string, or parsed bplist)
+//NOTE: Timestamp = QuarantineTime (download time of the zipped file, from com.apple.quarantine), collection time for the other attributes
 .create table MacOSForensicsAppleDoubleZip (
     Timestamp: datetime,
     Hostname: string,
     ZipFile: string,
     Member: string,
     Key: string,
-    Value: dynamic,
+    QuarantineTime: datetime,
+    QuarantineAgent: string,
+    WhereFroms: dynamic,
+    XattrValue: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,14 +25,24 @@
         ZipFile = tostring(RawData.ZipFile),
         Member = tostring(RawData.Member),
         Key = tostring(RawData.Key),
-        Value = RawData.Value
+        Quarantine_ = iff(tostring(RawData.Key) == "com.apple.quarantine", split(tostring(RawData.Value), ";"), dynamic(null)),
+        WhereFroms = iff(tostring(RawData.Key) has "kMDItemWhereFroms", RawData.Value, dynamic(null)),
+        XattrValue = RawData.Value
+    | extend
+        QuarantineTime = iff(isnotempty(tostring(Quarantine_[1])), unixtime_seconds_todatetime(tolong(strcat("0x", tostring(Quarantine_[1])))), datetime(null)),
+        QuarantineAgent = tostring(Quarantine_[2])
+    | extend QuarantineTime = iff(QuarantineTime < datetime(1971-01-01), datetime(null), QuarantineTime)
+    | extend Timestamp = coalesce(QuarantineTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         ZipFile,
         Member,
         Key,
-        Value,
+        QuarantineTime,
+        QuarantineAgent,
+        WhereFroms,
+        XattrValue,
         Artifact,
         Organization,
         ClientId,
@@ -37,5 +50,4 @@
         IngestionTime
 }
 
-.alter table MacOSForensicsAppleDoubleZip policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSForensicsAppleDoubleZip()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSForensicsAppleDoubleZip policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSForensicsAppleDoubleZip()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

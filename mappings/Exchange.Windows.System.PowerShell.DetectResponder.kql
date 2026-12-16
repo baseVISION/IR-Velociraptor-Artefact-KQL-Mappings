@@ -8,7 +8,7 @@
     Domain: string,
     Stdout: string,
     Stderr: string,
-    ReturnCode: int,
+    ReturnCode: long,
     Complete: bool,
     Artifact: string,
     Organization: string,
@@ -26,7 +26,7 @@
         Domain = tostring(trim(@"\s+", extract(@"Domain: ([^\r\n]*)", 1, tostring(RawData.Stdout)))),
         Stdout = tostring(RawData.Stdout),
         Stderr = tostring(RawData.Stderr),
-        ReturnCode = toint(RawData.ReturnCode),
+        ReturnCode = tolong(RawData.ReturnCode),
         Complete = tobool(RawData.Complete)
     | project
         Timestamp,
@@ -45,5 +45,4 @@
         IngestionTime
 }
 
-.alter table ExchangeWindowsSystemPowerShellDetectResponder policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteExchangeWindowsSystemPowerShellDetectResponder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table ExchangeWindowsSystemPowerShellDetectResponder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteExchangeWindowsSystemPowerShellDetectResponder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

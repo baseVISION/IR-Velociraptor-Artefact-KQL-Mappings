@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     DevicePath: string,
     YaraString: string,
     HitOffset: long,
@@ -25,6 +26,7 @@
     | where Artifact == "Windows.Detection.Yara.Device"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         DevicePath = tostring(RawData.DevicePath),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
@@ -38,6 +40,7 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         DevicePath,
         YaraString,
         HitOffset,
@@ -54,5 +57,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionYaraDevice policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraDevice()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionYaraDevice policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraDevice()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

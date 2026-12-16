@@ -1,9 +1,9 @@
 //ARTIFACT: Windows.System.CatFiles
-//NOTE: Timestamp = collection time (no event time in output); one row per hash in the catalog's certificate trust list
+//NOTE: Timestamp = collection time (no event time in output); one row per hash in the catalog's certificate trust list; CatalogHash = Authenticode (PE image) digest from the CTL, SHA1 or SHA256 depending on the catalog, not the plain file hash
 .create table WindowsSystemCatFiles (
     Timestamp: datetime,
     Hostname: string,
-    Hash: string,
+    CatalogHash: string,
     Name: string,
     Signer: string,
     Artifact: string,
@@ -17,13 +17,13 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.CatFiles"
     | extend 
-        Hash = tostring(RawData.Hash),
+        CatalogHash = tostring(RawData.Hash),
         Name = tostring(RawData.Name),
         Signer = tostring(RawData.Signer)
     | project
         Timestamp,
         Hostname,
-        Hash,
+        CatalogHash,
         Name,
         Signer,
         Artifact,
@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemCatFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCatFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemCatFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCatFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

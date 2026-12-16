@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsSearchVSS policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchVSS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSearchVSS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchVSS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

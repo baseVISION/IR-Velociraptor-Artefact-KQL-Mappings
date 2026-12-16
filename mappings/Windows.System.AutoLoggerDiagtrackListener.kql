@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemAutoLoggerDiagtrackListener policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAutoLoggerDiagtrackListener()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemAutoLoggerDiagtrackListener policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAutoLoggerDiagtrackListener()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

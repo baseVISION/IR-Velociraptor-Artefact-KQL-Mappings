@@ -1,14 +1,14 @@
 //ARTIFACT: Windows.Search.SMBFileFinder
-//NOTE: Timestamp = file MTime on the remote share; OSPath includes server and share; Keywords only with YaraRule, Hash/Upload only when enabled; credentials (Username/Password parameters) are not part of the output
+//NOTE: Timestamp = file Mtime on the remote share; OSPath includes server and share; Keywords only with YaraRule, Hash/Upload only when enabled; credentials (Username/Password parameters) are not part of the output
 .create table WindowsSearchSMBFileFinder (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
     Size: long,
-    MTime: datetime,
-    ATime: datetime,
-    CTime: datetime,
-    BTime: datetime,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
     Keywords: string,
     MD5: string,
     SHA1: string,
@@ -31,10 +31,10 @@
     | extend 
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
-        MTime = todatetime(RawData.MTime),
-        ATime = todatetime(RawData.ATime),
-        CTime = todatetime(RawData.CTime),
-        BTime = todatetime(RawData.BTime),
+        Mtime = todatetime(RawData.MTime),
+        Atime = todatetime(RawData.ATime),
+        Ctime = todatetime(RawData.CTime),
+        Btime = todatetime(RawData.BTime),
         Keywords = tostring(RawData.Keywords),
         MD5 = tostring(RawData.Hash.MD5),
         SHA1 = tostring(RawData.Hash.SHA1),
@@ -44,16 +44,16 @@
         Inode = tostring(RawData.Inode),
         Upload = RawData.Upload,
         Data = RawData.Data
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
         Size,
-        MTime,
-        ATime,
-        CTime,
-        BTime,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
         Keywords,
         MD5,
         SHA1,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsSearchSMBFileFinder policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchSMBFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSearchSMBFileFinder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchSMBFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

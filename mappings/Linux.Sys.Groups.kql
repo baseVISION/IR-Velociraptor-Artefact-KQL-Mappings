@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Group: string,
-    GID: long,
+    Gid: string,
     Members: dynamic,
     Artifact: string,
     Organization: string,
@@ -18,13 +18,13 @@
     | where Artifact == "Linux.Sys.Groups"
     | extend 
         Group = tostring(RawData.Group),
-        GID = tolong(RawData.GID),
+        Gid = tostring(RawData.GID),
         Members = RawData.Members
     | project
         Timestamp,
         Hostname,
         Group,
-        GID,
+        Gid,
         Members,
         Artifact,
         Organization,
@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysGroups policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysGroups()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysGroups policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysGroups()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

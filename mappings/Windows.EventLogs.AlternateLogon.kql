@@ -1,5 +1,5 @@
-//ARTIFACT: Windows.EventLogs.AlternateLogon
-//NOTE: Security 4648 (logon with explicit credentials); Timestamp = EventTime; LogonTime = raw epoch float of the event
+//ARTIFACT: Windows.EventLogs.AlternateLogon, Windows.Packs.LateralMovement/AlternateLogon
+//NOTE: Security 4648 (logon with explicit credentials); Timestamp = EventTime; LogonTime = the same event time with sub-second precision (artifact emits the raw SystemTime float); SourceIP/SourcePort = EventData.IpAddress/IpPort ("-" for local -> empty/null)
 .create table WindowsEventLogsAlternateLogon (
     Timestamp: datetime,
     Hostname: string,
@@ -8,8 +8,8 @@
     SubjectUserName: string,
     SubjectUserSid: string,
     ProcessName: string,
-    IpAddress: string,
-    Port: string,
+    SourceIP: string,
+    SourcePort: int,
     EventTime: datetime,
     LogonTime: datetime,
     Artifact: string,
@@ -21,15 +21,15 @@
 
 .create-or-alter function RouteWindowsEventLogsAlternateLogon() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.EventLogs.AlternateLogon"
+    | where Artifact in ("Windows.EventLogs.AlternateLogon", "Windows.Packs.LateralMovement/AlternateLogon")
     | extend
         TargetUserName = tostring(RawData.TargetUserName),
         TargetServerName = tostring(RawData.TargetServerName),
         SubjectUserName = tostring(RawData.SubjectUserName),
         SubjectUserSid = tostring(RawData.SubjectUserSid),
         ProcessName = tostring(RawData.ProcessName),
-        IpAddress = tostring(RawData.IpAddress),
-        Port = tostring(RawData.Port),
+        SourceIP = tostring(RawData.IpAddress),
+        SourcePort = toint(RawData.Port),
         EventTime = todatetime(RawData.EventTime),
         LogonTime = unixtime_milliseconds_todatetime(todouble(RawData.LogonTime) * 1000)
     | extend Timestamp = coalesce(EventTime, Timestamp)
@@ -41,8 +41,8 @@
         SubjectUserName,
         SubjectUserSid,
         ProcessName,
-        IpAddress,
-        Port,
+        SourceIP,
+        SourcePort,
         EventTime,
         LogonTime,
         Artifact,
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsAlternateLogon policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsAlternateLogon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsAlternateLogon policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsAlternateLogon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

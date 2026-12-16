@@ -1,5 +1,6 @@
 //ARTIFACT: Windows.Sys.BitLocker
-//NOTE: SECRET: RecoveryPassword (top level and in KeyProtector[]) is deliberately not mapped, KeyProtector is copied without it - the recovery keys stay only in RawData; Get-BitLockerVolume | ConvertTo-Json (Windows PowerShell 5.1: enums as numbers, e.g. VolumeStatus 1 = FullyEncrypted, ProtectionStatus 1 = On); only volumes with a recovery password; Timestamp = collection time (no event time in output)
+//NOTE: Get-BitLockerVolume | ConvertTo-Json (Windows PowerShell 5.1 serialises enums as numbers); VolumeStatus/ProtectionStatus/LockStatus/EncryptionMethod/VolumeType are translated to the enum names (unknown values stay the number); only volumes with a recovery password are emitted
+//NOTE: SECRET: RecoveryPassword = BitLocker recovery key(s) of the volume (all protectors, space separated); KeyProtector keeps the full list incl. RecoveryPassword; Timestamp = collection time (no event time in output)
 .create table WindowsSysBitLocker (
     Timestamp: datetime,
     Hostname: string,
@@ -10,6 +11,7 @@
     EncryptionMethod: string,
     EncryptionPercentage: real,
     VolumeType: string,
+    RecoveryPassword: string,
     CapacityGB: real,
     AutoUnlockEnabled: string,
     AutoUnlockKeyStored: string,
@@ -25,23 +27,29 @@
 )
 
 .create-or-alter function RouteWindowsSysBitLocker() {
+    let VolumeStatusNames = dynamic({"0": "FullyDecrypted", "1": "FullyEncrypted", "2": "EncryptionInProgress", "3": "DecryptionInProgress", "4": "EncryptionSuspended", "5": "DecryptionSuspended"});
+    let ProtectionStatusNames = dynamic({"0": "Off", "1": "On", "2": "Unknown"});
+    let LockStatusNames = dynamic({"0": "Unlocked", "1": "Locked"});
+    let EncryptionMethodNames = dynamic({"0": "None", "1": "Aes128Diffuser", "2": "Aes256Diffuser", "3": "Aes128", "4": "Aes256", "5": "Hardware", "6": "XtsAes128", "7": "XtsAes256"});
+    let VolumeTypeNames = dynamic({"0": "OperatingSystem", "1": "Data"});
     RawVelociraptorEvents
     | where Artifact == "Windows.Sys.BitLocker"
     | extend
         MountPoint = tostring(RawData.MountPoint),
-        VolumeStatus = tostring(RawData.VolumeStatus),
-        ProtectionStatus = tostring(RawData.ProtectionStatus),
-        LockStatus = tostring(RawData.LockStatus),
-        EncryptionMethod = tostring(RawData.EncryptionMethod),
+        VolumeStatus = coalesce(tostring(VolumeStatusNames[tostring(RawData.VolumeStatus)]), tostring(RawData.VolumeStatus)),
+        ProtectionStatus = coalesce(tostring(ProtectionStatusNames[tostring(RawData.ProtectionStatus)]), tostring(RawData.ProtectionStatus)),
+        LockStatus = coalesce(tostring(LockStatusNames[tostring(RawData.LockStatus)]), tostring(RawData.LockStatus)),
+        EncryptionMethod = coalesce(tostring(EncryptionMethodNames[tostring(RawData.EncryptionMethod)]), tostring(RawData.EncryptionMethod)),
         EncryptionPercentage = todouble(RawData.EncryptionPercentage),
-        VolumeType = tostring(RawData.VolumeType),
+        VolumeType = coalesce(tostring(VolumeTypeNames[tostring(RawData.VolumeType)]), tostring(RawData.VolumeType)),
+        RecoveryPassword = trim(@"\s+", tostring(RawData.RecoveryPassword)),
         CapacityGB = todouble(RawData.CapacityGB),
         AutoUnlockEnabled = tostring(RawData.AutoUnlockEnabled),
         AutoUnlockKeyStored = tostring(RawData.AutoUnlockKeyStored),
         MetadataVersion = toint(RawData.MetadataVersion),
         WipePercentage = todouble(RawData.WipePercentage),
-        ComputerName = tostring(RawData.ComputerName)
-    | mv-apply kp = RawData.KeyProtector to typeof(dynamic) on (summarize KeyProtector = make_list(bag_remove_keys(kp, dynamic(["RecoveryPassword"]))))
+        ComputerName = tostring(RawData.ComputerName),
+        KeyProtector = RawData.KeyProtector
     | project
         Timestamp,
         Hostname,
@@ -52,6 +60,7 @@
         EncryptionMethod,
         EncryptionPercentage,
         VolumeType,
+        RecoveryPassword,
         CapacityGB,
         AutoUnlockEnabled,
         AutoUnlockKeyStored,
@@ -66,5 +75,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysBitLocker policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysBitLocker()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysBitLocker policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysBitLocker()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

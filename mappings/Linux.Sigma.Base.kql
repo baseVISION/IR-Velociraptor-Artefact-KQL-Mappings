@@ -1,21 +1,29 @@
 //ARTIFACT: Linux.Sigma.Base
-//NOTE: sigma() match on Linux log files (auth.log/secure/syslog lines, auditd); always emits the full sigma row (Rule/Match + source fields), auditd fields stay in ExtraFields
-//NOTE: Timestamp = auditd event time; syslog lines carry no parsed time upstream, so the time is taken from an ISO-8601 line prefix (rsyslog default on Ubuntu 24.04+/Debian 12+), else collection time
+//NOTE: sigma() match on Linux log files (auth.log/secure/syslog lines, auditd audit.log via parse_auditd); Rule = sigma rule title; correlation-rule hits carry _Correlations instead of _Match (both in Match)
+//NOTE: auditd hits: Exe/CommandLine/Pid/Ppid/Uid from Process/User ids (numeric, names are not resolved), RemoteAddress/RemotePort from Dest, TargetFilename from File.path; empty for syslog hits. Full auditd record stays in ExtraFields
+//NOTE: Timestamp = auditd event time; syslog lines carry no parsed time upstream, so the time is parsed from the line: ISO-8601 prefix (rsyslog default on Ubuntu 24.04+/Debian 12+) or classic 'Mon dd HH:MM:SS' (host local time, year from IngestionTime, previous year if in the future); else collection time
 .create table LinuxSigmaBase (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
     Channel: string,
     Computer: string,
     Line: string,
     Details: dynamic,
-    RuleId: string,
+    Exe: string,
+    CommandLine: string,
+    Pid: long,
+    Ppid: long,
+    Uid: string,
+    RemoteAddress: string,
+    RemotePort: int,
+    TargetFilename: string,
+    RuleID: string,
     RuleDescription: string,
     RuleTags: dynamic,
     EventTimestamp: datetime,
     Match: dynamic,
-    Source: string,
     ExtraFields: dynamic,
     Artifact: string,
     Organization: string,
@@ -28,35 +36,56 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Sigma.Base"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
         Line = tostring(RawData.Line),
         Details = RawData.Details,
-        RuleId = tostring(RawData._Rule.Id),
+        Exe = tostring(RawData.Process.exe),
+        CommandLine = tostring(RawData.Process["title"]),
+        Pid = tolong(RawData.Process.pid),
+        Ppid = tolong(RawData.Process.ppid),
+        Uid = tostring(RawData.User.ids.uid),
+        RemoteAddress = tostring(RawData.Dest.ip),
+        RemotePort = toint(RawData.Dest.port),
+        TargetFilename = tostring(RawData.File.path),
+        RuleID = tostring(RawData._Rule.Id),
         RuleDescription = tostring(RawData._Rule.Description),
         RuleTags = RawData._Rule.Tags,
-        EventTimestamp = coalesce(todatetime(RawData.Timestamp), todatetime(extract(@"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)", 1, tostring(RawData.Line)))),
-        Match = RawData._Match,
-        Source = tostring(RawData._Source),
-        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "Level", "Title", "Details", "Line", "_Rule", "_Match", "_Source"]))
+        Match = iff(isnull(RawData._Match), RawData._Correlations, RawData._Match),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Timestamp", "Computer", "Channel", "Level", "Title", "Details", "Line", "_Rule", "_Match", "_Correlations"]))
+    | extend
+        Iso_ = extract(@"^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?)", 1, Line),
+        EvtRaw_ = todatetime(RawData.Timestamp),
+        Sys_ = extract_all(@"^(\w{3})\s+(\d{1,2})\s+(\d\d:\d\d:\d\d)", Line)
+    | extend SysMon_ = indexof("JanFebMarAprMayJunJulAugSepOctNovDec", tostring(Sys_[0][0]))
+    | extend SysTime_ = iff(SysMon_ >= 0 and SysMon_ % 3 == 0, make_datetime(getyear(IngestionTime), SysMon_ / 3 + 1, toint(Sys_[0][1])) + totimespan(tostring(Sys_[0][2])), datetime(null))
+    | extend EventTimestamp = coalesce(EvtRaw_, todatetime(Iso_), iff(SysTime_ > IngestionTime + 1d, datetime_add("year", -1, SysTime_), SysTime_))
+    | extend EventTimestamp = iff(EventTimestamp < datetime(1971-01-01), datetime(null), EventTimestamp)
     | extend Timestamp = coalesce(EventTimestamp, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
         Channel,
         Computer,
         Line,
         Details,
-        RuleId,
+        Exe,
+        CommandLine,
+        Pid,
+        Ppid,
+        Uid,
+        RemoteAddress,
+        RemotePort,
+        TargetFilename,
+        RuleID,
         RuleDescription,
         RuleTags,
         EventTimestamp,
         Match,
-        Source,
         ExtraFields,
         Artifact,
         Organization,

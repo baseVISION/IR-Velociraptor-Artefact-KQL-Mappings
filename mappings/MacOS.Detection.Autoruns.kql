@@ -37,17 +37,16 @@
         IngestionTime
 }
 
-.alter table MacOSDetectionAutorunsSandboxedLoginitems policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsSandboxedLoginitems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSDetectionAutorunsSandboxedLoginitems policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsSandboxedLoginitems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: MacOS.Detection.Autoruns/crontabs
-//NOTE: one row per crontab entry; User = crontab file name; Event = @reboot style entries; Timestamp = crontab file Mtime
+//NOTE: one row per crontab entry; User = crontab file name; CronEvent = @reboot style entries (upstream Event); Timestamp = crontab file Mtime
 .create table MacOSDetectionAutorunsCrontabs (
     Timestamp: datetime,
     Hostname: string,
     User: string,
     Command: string,
-    Event: string,
+    CronEvent: string,
     Minute: string,
     Hour: string,
     DayOfMonth: string,
@@ -69,7 +68,7 @@
     | extend
         User = tostring(RawData.User),
         Command = tostring(RawData.Command),
-        Event = tostring(RawData.Event),
+        CronEvent = tostring(RawData.Event),
         Minute = tostring(RawData.Minute),
         Hour = tostring(RawData.Hour),
         DayOfMonth = tostring(RawData.DayOfMonth),
@@ -84,7 +83,7 @@
         Hostname,
         User,
         Command,
-        Event,
+        CronEvent,
         Minute,
         Hour,
         DayOfMonth,
@@ -100,16 +99,17 @@
         IngestionTime
 }
 
-.alter table MacOSDetectionAutorunsCrontabs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsCrontabs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSDetectionAutorunsCrontabs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsCrontabs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: MacOS.Detection.Autoruns/LaunchAgentsDaemons
-//NOTE: LaunchAgents/LaunchDaemons plists; Program = Program or ProgramArguments[0], hashes of that program; Timestamp = plist Mtime
+//NOTE: LaunchAgents/LaunchDaemons plists; Program = Program or ProgramArguments[0], hashes of that program; User = owner of a per-user LaunchAgent (/Users/<user>/Library/LaunchAgents), empty for system-wide plists; Type = LaunchAgent / LaunchDaemon; Timestamp = plist Mtime
 .create table MacOSDetectionAutorunsLaunchAgentsDaemons (
     Timestamp: datetime,
     Hostname: string,
     Program: string,
     Label: string,
+    User: string,
+    Type: string,
     ProgramArguments: dynamic,
     RunAtLoad: bool,
     SHA256: string,
@@ -131,6 +131,8 @@
     | extend
         Program = tostring(RawData.Program),
         Label = tostring(RawData.LaunchdConfig.Label),
+        User = extract(@'^/(?:Users|private/var)/([^/]+)/Library/LaunchAgents/', 1, tostring(RawData.OSPath)),
+        Type = iff(tostring(RawData.OSPath) has 'LaunchDaemons', 'LaunchDaemon', 'LaunchAgent'),
         ProgramArguments = RawData.LaunchdConfig.ProgramArguments,
         RunAtLoad = tobool(RawData.LaunchdConfig.RunAtLoad),
         SHA256 = tostring(RawData.Hash.SHA256),
@@ -145,6 +147,8 @@
         Hostname,
         Program,
         Label,
+        User,
+        Type,
         ProgramArguments,
         RunAtLoad,
         SHA256,
@@ -160,8 +164,7 @@
         IngestionTime
 }
 
-.alter table MacOSDetectionAutorunsLaunchAgentsDaemons policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsLaunchAgentsDaemons()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSDetectionAutorunsLaunchAgentsDaemons policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsLaunchAgentsDaemons()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: MacOS.Detection.Autoruns/ScriptingAdditions, MacOS.Detection.Autoruns/StartupItems, MacOS.Detection.Autoruns/MiscItems
 //NOTE: ScriptingAdditions, StartupItems and MiscItems (periodic, rc, emond) share this table (SourceView); Timestamp = file Mtime
@@ -202,14 +205,14 @@
         IngestionTime
 }
 
-.alter table MacOSDetectionAutorunsFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSDetectionAutorunsFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: MacOS.Detection.Autoruns/LoginItems
-//NOTE: com.apple.loginitems.plist per user; Timestamp = plist Mtime
+//NOTE: com.apple.loginitems.plist per user (User from the path); Timestamp = plist Mtime
 .create table MacOSDetectionAutorunsLoginItems (
     Timestamp: datetime,
     Hostname: string,
+    User: string,
     OSPath: string,
     Mtime: datetime,
     LoginItemConfig: dynamic,
@@ -225,6 +228,7 @@
     RawVelociraptorEvents
     | where Artifact == "MacOS.Detection.Autoruns/LoginItems"
     | extend
+        User = extract(@'^/Users/([^/]+)/', 1, tostring(RawData.OSPath)),
         OSPath = tostring(RawData.OSPath),
         Mtime = todatetime(RawData.Mtime),
         LoginItemConfig = RawData.LoginItemConfig,
@@ -233,6 +237,7 @@
     | project
         Timestamp,
         Hostname,
+        User,
         OSPath,
         Mtime,
         LoginItemConfig,
@@ -244,5 +249,4 @@
         IngestionTime
 }
 
-.alter table MacOSDetectionAutorunsLoginItems policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsLoginItems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSDetectionAutorunsLoginItems policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSDetectionAutorunsLoginItems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

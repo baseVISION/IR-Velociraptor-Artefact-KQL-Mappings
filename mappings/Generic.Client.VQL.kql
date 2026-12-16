@@ -1,23 +1,26 @@
-//ARTIFACT: Generic.Client.VQL
+//ARTIFACT: Generic.Client.VQL, Generic.Client.VQL/Overview
+//NOTE: the main source returns the rows of an arbitrary responder-supplied VQL Command (SELECT _SessionId, * FROM query(Command)); the typed columns cover glob()/hash()-shaped output, everything else stays in ExtraFields. Join SessionId with GenericClientVQLOverview to see which Command produced the rows
+//NOTE: Timestamp = Mtime if the query returns one (file listing), else the query's own Timestamp column, else collection time
 .create table GenericClientVQL (
     Timestamp: datetime,
     Hostname: string,
+    SessionId: string,
     OSPath: string,
-    Path: string,
-    Name: string,
+    FileName: string,
     Size: long,
-    Mode: int,
-    IsDir: bool,
-    IsLink: bool,
-    MD5: string,
-    SHA1: string,
     SHA256: string,
+    SHA1: string,
+    MD5: string,
     Mtime: datetime,
     Atime: datetime,
     Ctime: datetime,
     Btime: datetime,
-    Globs: dynamic,
+    FileMode: long,
+    IsDir: bool,
+    IsLink: bool,
     Data: dynamic,
+    Globs: dynamic,
+    ExtraFields: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,42 +32,51 @@
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.VQL"
     | extend
+        SessionId = tostring(RawData._SessionId),
         OSPath = tostring(RawData.OSPath),
-        Path = tostring(RawData.Path),
-        Name = tostring(RawData.Name),
+        FileName = tostring(RawData.Name),
         Size = tolong(RawData.Size),
-        Mtime = todatetime(RawData.Mtime),
-        Atime = todatetime(RawData.Atime),
-        Ctime = todatetime(RawData.Ctime),
-        Btime = todatetime(RawData.Btime),
-        MD5 = tostring(RawData.MD5),
-        SHA1 = tostring(RawData.SHA1),
-        SHA256 = tostring(RawData.SHA256),
-        Mode = toint(RawData.Mode),
+        SHA256 = coalesce(tostring(RawData.SHA256), tostring(RawData.Hash.SHA256)),
+        SHA1 = coalesce(tostring(RawData.SHA1), tostring(RawData.Hash.SHA1)),
+        MD5 = coalesce(tostring(RawData.MD5), tostring(RawData.Hash.MD5)),
+        Mtime_ = todatetime(RawData.Mtime),
+        Atime_ = todatetime(RawData.Atime),
+        Ctime_ = todatetime(RawData.Ctime),
+        Btime_ = todatetime(RawData.Btime),
+        EventTime_ = todatetime(RawData["Timestamp"]),
+        FileMode = tolong(RawData.Mode),
         IsDir = tobool(RawData.IsDir),
         IsLink = tobool(RawData.IsLink),
+        Data = RawData.Data,
         Globs = RawData.Globs,
-        Data = RawData.Data
-    | extend Timestamp = Mtime
+        ExtraFields = bag_remove_keys(RawData, dynamic(["_SessionId", "OSPath", "Name", "Size", "SHA256", "SHA1", "MD5", "Hash", "Mtime", "Atime", "Ctime", "Btime", "Mode", "IsDir", "IsLink", "Data", "Globs"]))
+    | extend
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        EventTime_ = iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_)
+    | extend Timestamp = coalesce(Mtime, EventTime_, Timestamp)
     | project
         Timestamp,
         Hostname,
+        SessionId,
         OSPath,
-        Path,
-        Name,
+        FileName,
         Size,
-        Mode,
-        IsDir,
-        IsLink,
-        MD5,
-        SHA1,
         SHA256,
+        SHA1,
+        MD5,
         Mtime,
         Atime,
         Ctime,
         Btime,
-        Globs,
+        FileMode,
+        IsDir,
+        IsLink,
         Data,
+        Globs,
+        ExtraFields,
         Artifact,
         Organization,
         ClientId,
@@ -72,4 +84,39 @@
         IngestionTime
 }
 
-.alter table GenericClientVQL policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteGenericClientVQL()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table GenericClientVQL policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientVQL()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: audit trail: which VQL Command a responder ran on the host (one row per collection); Timestamp = time the query started
+.create table GenericClientVQLOverview (
+    Timestamp: datetime,
+    Hostname: string,
+    Command: string,
+    SessionId: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteGenericClientVQLOverview() {
+    RawVelociraptorEvents
+    | where Artifact == "Generic.Client.VQL/Overview"
+    | extend
+        Command = tostring(RawData.Command),
+        SessionId = tostring(RawData._SessionId),
+        EventTime_ = todatetime(RawData["Timestamp"])
+    | extend Timestamp = coalesce(iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Command,
+        SessionId,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table GenericClientVQLOverview policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientVQLOverview()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

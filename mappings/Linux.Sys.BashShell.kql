@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysBashShell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysBashShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysBashShell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysBashShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

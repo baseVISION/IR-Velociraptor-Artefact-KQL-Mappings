@@ -1,12 +1,14 @@
 //ARTIFACT: Windows.Forensics.PartitionTable
+//NOTE: Timestamp = collection time (no event time in output); Name = GPT label or MBR partition type (the GPT type GUID is not emitted); Size = EndOffset - StartOffset in bytes, SizeHuman = the artifact's humanized Size string
 .create table WindowsForensicsPartitionTable (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
-    Size: string,
+    Magic: string,
     StartOffset: long,
     EndOffset: long,
-    Magic: string,
+    Size: long,
+    SizeHuman: string,
     TopLevelDirectory: dynamic,
     PartitionPath: string,
     Artifact: string,
@@ -21,20 +23,22 @@
     | where Artifact == "Windows.Forensics.PartitionTable"
     | extend
         Name = tostring(RawData.name),
-        Size = tostring(RawData.Size),
+        Magic = tostring(RawData.Magic),
         StartOffset = tolong(RawData.StartOffset),
         EndOffset = tolong(RawData.EndOffset),
-        Magic = tostring(RawData.Magic),
+        SizeHuman = tostring(RawData.Size),
         TopLevelDirectory = RawData.TopLevelDirectory,
         PartitionPath = tostring(RawData._PartitionPath)
+    | extend Size = EndOffset - StartOffset
     | project
         Timestamp,
         Hostname,
         Name,
-        Size,
+        Magic,
         StartOffset,
         EndOffset,
-        Magic,
+        Size,
+        SizeHuman,
         TopLevelDirectory,
         PartitionPath,
         Artifact,
@@ -44,4 +48,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsPartitionTable policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsPartitionTable()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsPartitionTable policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsPartitionTable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

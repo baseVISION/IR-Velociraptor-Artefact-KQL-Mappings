@@ -1,9 +1,13 @@
 //ARTIFACT: Server.Utils.DeleteEvents
+//NOTE: deleted event files (server-side anti-forensics trail); TargetClientId/TargetArtifact/EventDay parsed from VFSPath (/clients/<id>/monitoring[_logs]/<artifact>/<day>.json or /server_artifact[s|_logs]/<artifact>/<day>.json -> TargetClientId "server"); dry runs (ReallyDoIt=N) produce the same rows; Error empty on success; Timestamp = collection time
 .create table ServerUtilsDeleteEvents (
     Timestamp: datetime,
     Hostname: string,
     Type: string,
     VFSPath: string,
+    TargetClientId: string,
+    TargetArtifact: string,
+    EventDay: datetime,
     Error: string,
     Artifact: string,
     Organization: string,
@@ -15,21 +19,28 @@
 .create-or-alter function RouteServerUtilsDeleteEvents() {
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.DeleteEvents"
-    | extend 
-        Type = tostring(RawData.Type),
+    | extend
+        Type = tostring(RawData["Type"]),
         VFSPath = tostring(RawData.VFSPath),
         Error = tostring(RawData.Error)
-    | project 
-        Timestamp, 
-        Hostname, 
+    | extend
+        TargetClientId = iff(VFSPath startswith "/server_artifact", "server", extract(@"/clients/(C\.[0-9a-fA-F]+|server)/", 1, VFSPath)),
+        TargetArtifact = extract(@"/(?:monitoring|monitoring_logs|server_artifacts|server_artifact_logs)/([^/]+)/", 1, VFSPath),
+        EventDay = todatetime(extract(@"/(\d{4}-\d{2}-\d{2})\.json", 1, VFSPath))
+    | project
+        Timestamp,
+        Hostname,
         Type,
         VFSPath,
+        TargetClientId,
+        TargetArtifact,
+        EventDay,
         Error,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table ServerUtilsDeleteEvents policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteServerUtilsDeleteEvents()","IsTransactional":false}]'
+.alter table ServerUtilsDeleteEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerUtilsDeleteEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,14 +1,14 @@
 //ARTIFACT: Windows.Search.WSLFileFinder
-//NOTE: Rows of Linux.Search.FileFinder run inside each WSL ext4.vhdx (raw_ext4 accessor); OSPath = path inside the distro, VHDXPath = disk image on the Windows host; Timestamp = MTime
+//NOTE: Rows of Linux.Search.FileFinder run inside each WSL ext4.vhdx (raw_ext4 accessor); OSPath = path inside the distro, VHDXPath = disk image on the Windows host; Timestamp = Mtime
 .create table WindowsSearchWSLFileFinder (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
     VHDXPath: string,
     Size: long,
-    MTime: datetime,
-    ATime: datetime,
-    CTime: datetime,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
     Keywords: string,
     MD5: string,
     SHA1: string,
@@ -30,9 +30,9 @@
         OSPath = tostring(RawData.OSPath),
         VHDXPath = tostring(RawData.VHDXPath),
         Size = tolong(RawData.Size),
-        MTime = todatetime(RawData.MTime),
-        ATime = todatetime(RawData.ATime),
-        CTime = todatetime(RawData.CTime),
+        Mtime = todatetime(RawData.MTime),
+        Atime = todatetime(RawData.ATime),
+        Ctime = todatetime(RawData.CTime),
         Keywords = tostring(RawData.Keywords),
         MD5 = tostring(RawData.Hash.MD5),
         SHA1 = tostring(RawData.Hash.SHA1),
@@ -40,16 +40,16 @@
         Mode = tostring(RawData.Mode),
         Inode = tostring(RawData.Inode),
         Upload = RawData.Upload
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
         VHDXPath,
         Size,
-        MTime,
-        ATime,
-        CTime,
+        Mtime,
+        Atime,
+        Ctime,
         Keywords,
         MD5,
         SHA1,
@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsSearchWSLFileFinder policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchWSLFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSearchWSLFileFinder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSearchWSLFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

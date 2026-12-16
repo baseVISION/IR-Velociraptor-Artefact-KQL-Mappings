@@ -1,11 +1,11 @@
-//ARTIFACT: Windows.Registry.AppCompatCache
+//ARTIFACT: Windows.Registry.AppCompatCache, Windows.Packs.LateralMovement/ShimCache
 //NOTE: Timestamp = shimcache entry LastModified (file mtime of the binary, NOT the execution time); ExecutionFlag 1 = executed (Win10+ only, null on Win7/8 where the artifact emits "N/A"); Position 0 = most recent entry
 .create table WindowsRegistryAppCompatCache (
     Timestamp: datetime,
     Hostname: string,
     Path: string,
     ExecutionFlag: int,
-    Position: int,
+    Position: long,
     ModificationTime: datetime,
     Artifact: string,
     Organization: string,
@@ -16,11 +16,11 @@
 
 .create-or-alter function RouteWindowsRegistryAppCompatCache() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Registry.AppCompatCache"
+    | where Artifact in ("Windows.Registry.AppCompatCache", "Windows.Packs.LateralMovement/ShimCache")
     | extend
         Path = tostring(RawData.Path),
         ExecutionFlag = toint(RawData.ExecutionFlag),
-        Position = toint(RawData.Position),
+        Position = tolong(RawData.Position),
         ModificationTime = todatetime(RawData.ModificationTime)
     | extend Timestamp = coalesce(ModificationTime, Timestamp)
     | project

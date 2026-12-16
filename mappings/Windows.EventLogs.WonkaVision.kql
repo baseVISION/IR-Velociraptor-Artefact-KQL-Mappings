@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsWonkaVision policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsWonkaVision()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsWonkaVision policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsWonkaVision()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

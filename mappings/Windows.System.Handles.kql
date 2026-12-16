@@ -3,7 +3,7 @@
 .create table WindowsSystemHandles (
     Timestamp: datetime,
     Hostname: string,
-    ProcPid: long,
+    Pid: long,
     ProcName: string,
     Type: string,
     Name: string,
@@ -21,7 +21,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.Handles"
     | extend 
-        ProcPid = tolong(RawData.ProcPid),
+        Pid = tolong(RawData.ProcPid),
         ProcName = tostring(RawData.ProcName),
         Type = tostring(RawData["Type"]),
         Name = tostring(RawData.Name),
@@ -31,7 +31,7 @@
     | project
         Timestamp,
         Hostname,
-        ProcPid,
+        Pid,
         ProcName,
         Type,
         Name,
@@ -45,5 +45,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemHandles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemHandles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

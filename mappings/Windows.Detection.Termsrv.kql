@@ -5,7 +5,7 @@
     Hostname: string,
     Name: string,
     Pid: long,
-    YaraRule: string,
+    Rule: string,
     MappingName: string,
     AddressRange: string,
     Protection: string,
@@ -30,7 +30,7 @@
     | extend
         Name = tostring(RawData.Name),
         Pid = tolong(RawData.Pid),
-        YaraRule = tostring(RawData.YaraHit.Rule),
+        Rule = tostring(RawData.YaraHit.Rule),
         MappingName = tostring(RawData.MappingName),
         AddressRange = tostring(RawData.AddressRange),
         Protection = tostring(RawData.Protection),
@@ -48,7 +48,7 @@
         Hostname,
         Name,
         Pid,
-        YaraRule,
+        Rule,
         MappingName,
         AddressRange,
         Protection,
@@ -67,8 +67,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionTermsrvVAD policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionTermsrvVAD policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.Termsrv/Yara.NTFS
 //NOTE: patched termsrv.dll on disk; Timestamp = file ModTime
@@ -124,11 +123,10 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionTermsrvYaraNTFS policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvYaraNTFS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionTermsrvYaraNTFS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvYaraNTFS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.Termsrv/Services
-//NOTE: TermService with unexpected/untrusted ServiceDll; Timestamp = service Created
+//NOTE: TermService with unexpected/untrusted ServiceDll; Timestamp = last write of the TermService service key (upstream calls it Created); the Parameters\ServiceDll key time is not collected, so it may predate the tampering
 .create table WindowsDetectionTermsrvServices (
     Timestamp: datetime,
     Hostname: string,
@@ -214,5 +212,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionTermsrvServices policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionTermsrvServices policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTermsrvServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     HitName: string,
     HitOffset: long,
     HitHexData: dynamic,
@@ -20,6 +21,7 @@
     | where Artifact == "Windows.Detection.Yara.PhysicalMemory"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         HitName = tostring(RawData.HitName),
         HitOffset = tolong(RawData.HitOffset),
         HitHexData = RawData.HitHexData,
@@ -28,6 +30,7 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         HitName,
         HitOffset,
         HitHexData,
@@ -39,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionYaraPhysicalMemory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraPhysicalMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionYaraPhysicalMemory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraPhysicalMemory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

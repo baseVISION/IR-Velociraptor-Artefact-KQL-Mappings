@@ -155,7 +155,7 @@
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -169,13 +169,13 @@
     | where Artifact == "Windows.Forensics.BITS/Upload"
     | extend
         OSPath = tostring(RawData.OSPath),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | project
         Timestamp,
         Hostname,
         OSPath,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,

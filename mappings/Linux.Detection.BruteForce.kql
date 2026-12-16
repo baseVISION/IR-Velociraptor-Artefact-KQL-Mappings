@@ -1,16 +1,16 @@
-//ARTIFACT: Linux.Detection.BruteForce/btmp.logs, Linux.Detection.BruteForce/wtmp.logs
-//DESCRIPTION: Detects brute force attacks from btmp (failed) and wtmp (successful) login logs
-//TABLE: LinuxDetectionBruteForce
-//NOTE: This artifact also has 3 additional text-based sources (hits_login, brute_force_attempts.log, red_zone_attempts.log)
-//      which are not mapped as they produce unstructured text output. Add separate mapping if needed.
+//ARTIFACT: Linux.Detection.BruteForce/btmp.logs, Linux.Detection.BruteForce/wtmp.logs, Linux.Detection.BruteForce/hits_login, Linux.Detection.BruteForce/brute_force_attempts.log, Linux.Detection.BruteForce/red_zone_attempts.log
+//DESCRIPTION: Detects brute force attacks from btmp (failed) and wtmp (successful) login logs (linforce.sh)
+//TABLE: LinuxDetectionBruteForce, LinuxDetectionBruteForceAlerts
+//NOTE: Timestamp = LoginTime (utmpdump time in UTC, written by linforce as YYYYmmddHHMMSS, microseconds dropped). linforce strips ':' so IPv6 source addresses arrive corrupted (2001:db8::5 -> 2001db85).
 
 .create-merge table LinuxDetectionBruteForce (
     Timestamp: datetime,
     Hostname: string,
-    IP: string,
-    Reps: string,
-    Date: string,
+    SourceIP: string,
     User: string,
+    LoginResult: string,
+    Attempts: long,
+    LoginTime: datetime,
     LogType: string,
     Artifact: string,
     Organization: string,
@@ -19,22 +19,27 @@
     IngestionTime: datetime
 ) 
 
-.create-or-alter function RouteLinuxDetectionBruteForcebtmplogs() {
+.create-or-alter function RouteLinuxDetectionBruteForce() {
     RawVelociraptorEvents
-    | where Artifact == "Linux.Detection.BruteForce/btmp.logs"
+    | where Artifact in ("Linux.Detection.BruteForce/btmp.logs", "Linux.Detection.BruteForce/wtmp.logs")
     | extend 
-        IP = tostring(RawData.IP),
-        Reps = tostring(RawData.Reps),
-        Date = tostring(RawData.Date),
+        SourceIP = tostring(RawData.IP),
         User = tostring(RawData.User),
-        LogType = "btmp"
+        Attempts = tolong(RawData.Reps),
+        Date_ = tostring(RawData.Date),
+        LogType = iff(Artifact endswith "/btmp.logs", "btmp", "wtmp")
+    | extend
+        LoginResult = iff(LogType == "btmp", "failed", "success"),
+        LoginTime = todatetime(strcat(substring(Date_, 0, 4), "-", substring(Date_, 4, 2), "-", substring(Date_, 6, 2), " ", substring(Date_, 8, 2), ":", substring(Date_, 10, 2), ":", substring(Date_, 12, 2)))
+    | extend Timestamp = coalesce(LoginTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        IP,
-        Reps,
-        Date,
+        SourceIP,
         User,
+        LoginResult,
+        Attempts,
+        LoginTime,
         LogType,
         Artifact,
         Organization,
@@ -43,23 +48,52 @@
         IngestionTime
 }
 
-.create-or-alter function RouteLinuxDetectionBruteForcewtmplogs() {
+.alter table LinuxDetectionBruteForce policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionBruteForce()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: Alerts = the text verdicts of linforce ([ALERT]/[WARN] lines of hits_login, attempt counters of brute_force_attempts.log / red_zone_attempts.log). Timestamp = time in the line ('date -ud', UTC). AttackType/Level are empty for the attempt counter lines.
+.create-merge table LinuxDetectionBruteForceAlerts (
+    Timestamp: datetime,
+    Hostname: string,
+    Level: string,
+    AttackType: string,
+    SourceIP: string,
+    User: string,
+    Attempts: long,
+    Line: string,
+    LogFile: string,
+    EventTime: datetime,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxDetectionBruteForceAlerts() {
     RawVelociraptorEvents
-    | where Artifact == "Linux.Detection.BruteForce/wtmp.logs"
-    | extend 
-        IP = tostring(RawData.IP),
-        Reps = tostring(RawData.Reps),
-        Date = tostring(RawData.Date),
-        User = tostring(RawData.User),
-        LogType = "wtmp"
+    | where Artifact in ("Linux.Detection.BruteForce/hits_login", "Linux.Detection.BruteForce/brute_force_attempts.log", "Linux.Detection.BruteForce/red_zone_attempts.log")
+    | extend Line = tostring(RawData.Line)
+    | extend m_ = extract_all(@' at \w{3} (\w{3}) +(\d+) (\d\d:\d\d:\d\d) UTC (\d{4})', Line)[0]
+    | extend
+        EventTime = todatetime(strcat(tostring(m_[1]), " ", tostring(m_[0]), " ", tostring(m_[3]), " ", tostring(m_[2]))),
+        Level = extract(@'^\[(\w+)\]', 1, Line),
+        AttackType = extract(@'Possible (.+?) attack', 1, Line),
+        SourceIP = extract(@'\b(?:IP|ip):? ([0-9A-Fa-f.:]+[0-9A-Fa-f])', 1, Line),
+        User = coalesce(extract(@"user '([^']+)'", 1, Line), extract(@"'([^']+)' user", 1, Line), extract(@'to user (\S+) at', 1, Line), extract(@'Last user tested: (\S+)', 1, Line)),
+        Attempts = tolong(extract(@'(\d+) attempts', 1, Line)),
+        LogFile = tostring(split(Artifact, "/")[1])
+    | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        IP,
-        Reps,
-        Date,
+        Level,
+        AttackType,
+        SourceIP,
         User,
-        LogType,
+        Attempts,
+        Line,
+        LogFile,
+        EventTime,
         Artifact,
         Organization,
         ClientId,
@@ -67,4 +101,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionBruteForce policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxDetectionBruteForcebtmplogs()","IsTransactional":false,"PropagateIngestionProperties":false},{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxDetectionBruteForcewtmplogs()","IsTransactional":false,"PropagateIngestionProperties":false}]'
+.alter table LinuxDetectionBruteForceAlerts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionBruteForceAlerts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

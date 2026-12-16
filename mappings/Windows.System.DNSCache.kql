@@ -6,7 +6,7 @@
     Name: string,
     Record: string,
     RecordType: string,
-    TTL: int,
+    TTL: long,
     QueryStatus: string,
     SectionType: string,
     RecordTypeCode: int,
@@ -26,7 +26,7 @@
         Name = tostring(RawData.Name),
         Record = tostring(RawData.Record),
         RecordType = tostring(RawData.RecordType),
-        TTL = toint(RawData.TTL),
+        TTL = tolong(RawData.TTL),
         QueryStatus = tostring(RawData.QueryStatus),
         SectionType = tostring(RawData.SectionType),
         RecordTypeCode = toint(RawData._RecordType),
@@ -51,5 +51,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemDNSCache policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemDNSCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemDNSCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemDNSCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

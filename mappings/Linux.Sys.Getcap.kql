@@ -1,15 +1,17 @@
 //ARTIFACT: Linux.Sys.Getcap
+//NOTE: Timestamp = Ctime (setcap writes the security.capability xattr, which changes ctime but not mtime), fallback Mtime; Btime is 0001 on Linux -> null
 .create table LinuxSysGetcap (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
+    FileName: string,
+    Capabilities: string,
+    ModeString: string,
+    Size: long,
     Mtime: datetime,
     Atime: datetime,
     Ctime: datetime,
     Btime: datetime,
-    Size: long,
-    Capabilities: string,
-    ModeString: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,25 +24,32 @@
     | where Artifact == "Linux.Sys.Getcap"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        Mtime = todatetime(RawData.Mtime),
-        Atime = todatetime(RawData.Atime),
-        Ctime = todatetime(RawData.Ctime),
-        Btime = todatetime(RawData.Btime),
+        Mtime_ = todatetime(RawData.Mtime),
+        Atime_ = todatetime(RawData.Atime),
+        Ctime_ = todatetime(RawData.Ctime),
+        Btime_ = todatetime(RawData.Btime),
         Size = tolong(RawData.Size),
         Capabilities = tostring(RawData.Capabilities),
         ModeString = tostring(RawData.ModeString)
-    | extend Timestamp = Mtime
+    | extend
+        FileName = extract(@"([^/]+)$", 1, OSPath),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_)
+    | extend Timestamp = coalesce(Ctime, Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
+        FileName,
+        Capabilities,
+        ModeString,
+        Size,
         Mtime,
         Atime,
         Ctime,
         Btime,
-        Size,
-        Capabilities,
-        ModeString,
         Artifact,
         Organization,
         ClientId,
@@ -48,5 +57,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysGetcap policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysGetcap()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysGetcap policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysGetcap()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -9,7 +9,7 @@
     Stdout: string,
     Stderr: string,
     EventTime: datetime,
-    ReturnCode: int,
+    ReturnCode: long,
     StdoutUpload: dynamic,
     StderrUpload: dynamic,
     Artifact: string,
@@ -28,7 +28,7 @@
         Stdout = tostring(RawData.Stdout),
         Stderr = tostring(RawData.Stderr),
         EventTime = todatetime(RawData.Timestamp),
-        ReturnCode = toint(RawData.ReturnCode),
+        ReturnCode = tolong(RawData.ReturnCode),
         StdoutUpload = RawData.StdoutUpload,
         StderrUpload = RawData.StderrUpload
     | extend Timestamp = coalesce(EventTime, Timestamp)
@@ -50,5 +50,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPowerShell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowerShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemPowerShell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowerShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

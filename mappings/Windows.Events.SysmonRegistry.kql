@@ -8,11 +8,11 @@
     EventType: string,
     TargetObject: string,
     Value: string,
-    Image: string,
+    Exe: string,
     User: string,
-    ProcessId: long,
+    Pid: long,
     ProcessGuid: string,
-    EventId: int,
+    EventID: int,
     DetectionRegex: string,
     EventTime: datetime,
     Detection: dynamic,
@@ -34,11 +34,11 @@
         EventType = tostring(RawData.EventType),
         TargetObject = tostring(RawData.TargetObject),
         Value = tostring(RawData.Value),
-        Image = tostring(RawData.ProcessInfo.Image),
+        Exe = tostring(RawData.ProcessInfo.Image),
         User = tostring(RawData.ProcessInfo.User),
-        ProcessId = tolong(RawData.ProcessInfo.ProcessId),
+        Pid = tolong(RawData.ProcessInfo.ProcessId),
         ProcessGuid = tostring(RawData.ProcessInfo.ProcessGuid),
-        EventId = toint(RawData.EventId),
+        EventID = toint(RawData.EventId),
         DetectionRegex = tostring(RawData.Detection.Regex),
         EventTime = todatetime(RawData.EventTime),
         Detection = RawData.Detection,
@@ -53,11 +53,11 @@
         EventType,
         TargetObject,
         Value,
-        Image,
+        Exe,
         User,
-        ProcessId,
+        Pid,
         ProcessGuid,
-        EventId,
+        EventID,
         DetectionRegex,
         EventTime,
         Detection,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsSysmonRegistry policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsSysmonRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsSysmonRegistry policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsSysmonRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

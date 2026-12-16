@@ -1,12 +1,15 @@
 //ARTIFACT: Windows.Registry.Sysinternals.Eulacheck/RegistryAPI, Windows.Registry.Sysinternals.Eulacheck/RawRegistry
-.create table WindowsRegistrySysinternalsEulacheckRegistryAPI (
+//NOTE: Timestamp = TimeAccepted = LastWrite of HKU\<user>\Software\Sysinternals\<Tool> (EULA accepted = first run of the tool by that user, or a later settings write); EulaAccepted = DWORD == 1
+//NOTE: RawRegistry mounts each NTUSER.DAT as HKEY_USERS\<profile folder> (not the SID), so the artifact's User is null there: User falls back to that folder name from Key; UserSID only for RegistryAPI rows
+.create table WindowsRegistrySysinternalsEulacheck (
     Timestamp: datetime,
     Hostname: string,
-    TimeAccepted: datetime,
     ProgramName: string,
     User: string,
+    UserSID: string,
+    TimeAccepted: datetime,
+    EulaAccepted: bool,
     Key: string,
-    EulaAccepted: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -14,23 +17,29 @@
     IngestionTime: datetime
 )
 
-.create-or-alter function RouteWindowsRegistrySysinternalsEulacheckRegistryAPI() {
+.create-or-alter function RouteWindowsRegistrySysinternalsEulacheck() {
     RawVelociraptorEvents
     | where Artifact in ("Windows.Registry.Sysinternals.Eulacheck/RegistryAPI", "Windows.Registry.Sysinternals.Eulacheck/RawRegistry")
     | extend
-        TimeAccepted = todatetime(RawData.TimeAccepted),
         ProgramName = tostring(RawData.ProgramName),
-        User = tostring(RawData.User),
         Key = tostring(RawData.Key),
-        EulaAccepted = tolong(RawData.EulaAccepted)
+        TimeAccepted = todatetime(RawData.TimeAccepted),
+        Eula_ = tolong(RawData.EulaAccepted)
+    | extend
+        UserSID = extract(@"^HKEY_USERS\\(S-1-[0-9-]+)\\", 1, Key),
+        EulaAccepted = iff(isnull(Eula_), bool(null), Eula_ == 1)
+    | extend
+        User = coalesce(tostring(RawData.User), iff(isempty(UserSID), extract(@"^HKEY_USERS\\([^\\]+)\\", 1, Key), "")),
+        Timestamp = coalesce(iff(TimeAccepted < datetime(1971-01-01), datetime(null), TimeAccepted), Timestamp)
     | project
         Timestamp,
         Hostname,
-        TimeAccepted,
         ProgramName,
         User,
-        Key,
+        UserSID,
+        TimeAccepted,
         EulaAccepted,
+        Key,
         Artifact,
         Organization,
         ClientId,
@@ -38,4 +47,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistrySysinternalsEulacheckRegistryAPI policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistrySysinternalsEulacheckRegistryAPI()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsRegistrySysinternalsEulacheck policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistrySysinternalsEulacheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

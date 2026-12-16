@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Result: string,
-    ReturnCode: int,
+    ReturnCode: long,
     Time: datetime,
     Artifact: string,
     Organization: string,
@@ -18,7 +18,7 @@
     | where Artifact == "MacOS.Remediation.Quarantine"
     | extend
         Result = tostring(RawData.Result),
-        ReturnCode = toint(RawData.ReturnCode),
+        ReturnCode = tolong(RawData.ReturnCode),
         Time = todatetime(RawData.Time)
     | extend Timestamp = coalesce(Time, Timestamp)
     | project

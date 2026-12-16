@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table BaseVISIONLinuxSysRpmPackages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteBaseVISIONLinuxSysRpmPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table BaseVISIONLinuxSysRpmPackages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteBaseVISIONLinuxSysRpmPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

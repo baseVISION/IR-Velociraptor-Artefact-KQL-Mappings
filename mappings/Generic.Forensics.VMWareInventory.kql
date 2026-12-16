@@ -1,5 +1,5 @@
 //ARTIFACT: Generic.Forensics.VMWareInventory/VMWare_Config_Audit
-//NOTE: one row per .vmx file; Config = all key/value pairs; Timestamp = mtime of the .vmx (last config change / VM use)
+//NOTE: one row per .vmx file; Config = all key/value pairs; Timestamp = mtime of the .vmx (last config change / VM use); HgfsDisabled = raw isolation.tools.hgfs.disable (FALSE = host-guest shared folders allowed); SharedFolder0HostPath = first host folder shared into the guest (more in Config.sharedFolderN.*)
 .create table GenericForensicsVMWareInventory (
     Timestamp: datetime,
     Hostname: string,
@@ -9,7 +9,8 @@
     LastModified: datetime,
     Ethernet0ConnectionType: string,
     Ethernet0MAC: string,
-    SharedFoldersEnabled: string,
+    HgfsDisabled: string,
+    SharedFolder0HostPath: string,
     VirtualHWVersion: string,
     MemSizeMB: long,
     NumvCPUs: int,
@@ -32,7 +33,8 @@
         LastModified = todatetime(RawData.LastModified),
         Ethernet0ConnectionType = tostring(RawData.Config["ethernet0.connectionType"]),
         Ethernet0MAC = coalesce(tostring(RawData.Config["ethernet0.generatedAddress"]), tostring(RawData.Config["ethernet0.address"])),
-        SharedFoldersEnabled = tostring(RawData.Config["isolation.tools.hgfs.disable"]),
+        HgfsDisabled = tostring(RawData.Config["isolation.tools.hgfs.disable"]),
+        SharedFolder0HostPath = tostring(RawData.Config["sharedFolder0.hostPath"]),
         VirtualHWVersion = tostring(RawData.Config["virtualHW.version"]),
         MemSizeMB = tolong(RawData.Config.memsize),
         NumvCPUs = toint(RawData.Config.numvcpus),
@@ -48,7 +50,8 @@
         LastModified,
         Ethernet0ConnectionType,
         Ethernet0MAC,
-        SharedFoldersEnabled,
+        HgfsDisabled,
+        SharedFolder0HostPath,
         VirtualHWVersion,
         MemSizeMB,
         NumvCPUs,
@@ -61,5 +64,4 @@
         IngestionTime
 }
 
-.alter table GenericForensicsVMWareInventory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicsVMWareInventory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericForensicsVMWareInventory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicsVMWareInventory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

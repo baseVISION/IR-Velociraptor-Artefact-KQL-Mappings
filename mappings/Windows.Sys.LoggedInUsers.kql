@@ -1,12 +1,13 @@
 //ARTIFACT: Windows.Sys.LoggedInUsers
-//NOTE: current logon sessions (WMI Win32_LogonSession) with process count; LogonTime = the row's own Timestamp field (session StartTime); Timestamp = logon session start
+//NOTE: current logon sessions (WMI Win32_LogonSession) with process count; LogonTime = the row's own Timestamp field (session StartTime); Timestamp = logon session start, else collection time
+//NOTE: upstream ParseTime() only handles negative UTC offsets: on hosts at UTC or east of it (Europe, Azure VMs) the field is null or 0001-01-01, so LogonTime is empty there
 .create table WindowsSysLoggedInUsers (
     Timestamp: datetime,
     Hostname: string,
     LogonName: string,
     Domain: string,
-    LogonType: int,
-    LogonID: string,
+    LogonType: string,
+    LogonId: string,
     AuthenticationPackage: string,
     ProcessCount: long,
     LogonTime: datetime,
@@ -23,11 +24,12 @@
     | extend
         LogonName = tostring(RawData.LogonName),
         Domain = tostring(RawData.Domain),
-        LogonType = toint(RawData.LogonType),
-        LogonID = tostring(RawData.LogonID),
+        LogonType = tostring(RawData.LogonType),
+        LogonId = tostring(RawData.LogonID),
         AuthenticationPackage = tostring(RawData.AuthenticationPackage),
         ProcessCount = tolong(RawData.ProcessCount),
-        LogonTime = todatetime(RawData.Timestamp)
+        LogonTime_ = todatetime(RawData.Timestamp)
+    | extend LogonTime = iff(LogonTime_ < datetime(1971-01-01), datetime(null), LogonTime_)
     | extend Timestamp = coalesce(LogonTime, Timestamp)
     | project
         Timestamp,
@@ -35,7 +37,7 @@
         LogonName,
         Domain,
         LogonType,
-        LogonID,
+        LogonId,
         AuthenticationPackage,
         ProcessCount,
         LogonTime,
@@ -46,5 +48,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysLoggedInUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysLoggedInUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysLoggedInUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysLoggedInUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

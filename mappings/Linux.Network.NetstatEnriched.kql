@@ -1,17 +1,27 @@
 //ARTIFACT: Linux.Network.NetstatEnriched
-//NOTE: Timestamp = collection time (no event time in output)
-
+//NOTE: Timestamp = collection time (connections() has no socket time on Linux)
+//NOTE: connections() also returns unix domain sockets: their path is in Laddr -> SocketPath, Family=unix, LocalAddress empty; the artifact does not select Family/Type, so Family is derived from the address and Protocol is empty
+//NOTE: process columns from ProcInfo (process tracker); CallChain is the ' -> ' joined parent chain
 .create table LinuxNetworkNetstatEnriched (
     Timestamp: datetime,
     Hostname: string,
-    Laddr: dynamic,
-    Lport: string,
-    Raddr: dynamic,
-    Rport: string,
-    Pid: long,
+    Family: string,
+    Protocol: string,
     Status: string,
+    LocalAddress: string,
+    LocalPort: int,
+    RemoteAddress: string,
+    RemotePort: int,
+    SocketPath: string,
+    Pid: long,
+    Ppid: long,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    User: string,
+    ProcessCreateTime: datetime,
+    CallChain: string,
     ProcInfo: dynamic,
-    CallChain: dynamic,
     ChildrenTree: dynamic,
     Artifact: string,
     Organization: string,
@@ -23,27 +33,50 @@
 .create-or-alter function RouteLinuxNetworkNetstatEnriched() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Network.NetstatEnriched"
-    | extend 
-        Laddr = RawData.Laddr,
-        Lport = tostring(RawData.Lport),
-        Raddr = RawData.Raddr,
-        Rport = tostring(RawData.Rport),
-        Pid = tolong(RawData.Pid),
+    | extend
+        L_ = tostring(RawData.Laddr),
+        R_ = tostring(RawData.Raddr)
+    | extend
+        IsUnix_ = L_ startswith "/" or L_ startswith "@" or R_ startswith "/" or R_ startswith "@" or isempty(tostring(RawData.Laddr)),
+        LocalAddress = iff(L_ startswith "/" or L_ startswith "@", "", L_),
+        RemoteAddress = iff(R_ startswith "/" or R_ startswith "@", "", R_),
+        SocketPath = iff(L_ startswith "/" or L_ startswith "@", L_, iff(R_ startswith "/" or R_ startswith "@", R_, ""))
+    | extend
+        Family = case(IsUnix_, "unix", L_ contains ":" or R_ contains ":", "ipv6", isnotempty(L_), "ipv4", "unix"),
+        Protocol = "",
         Status = tostring(RawData.Status),
+        LocalPort = toint(RawData.Lport),
+        RemotePort = toint(RawData.Rport),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.ProcInfo.Ppid),
+        ProcessName = tostring(RawData.ProcInfo.Name),
+        Exe = tostring(RawData.ProcInfo.Exe),
+        CommandLine = tostring(RawData.ProcInfo.CommandLine),
+        User = tostring(RawData.ProcInfo.Username),
+        ProcessCreateTime = todatetime(RawData.ProcInfo.CreateTime),
+        CallChain = tostring(RawData.CallChain),
         ProcInfo = RawData.ProcInfo,
-        CallChain = RawData.CallChain,
         ChildrenTree = RawData.ChildrenTree
     | project
         Timestamp,
         Hostname,
-        Laddr,
-        Lport,
-        Raddr,
-        Rport,
-        Pid,
+        Family,
+        Protocol,
         Status,
-        ProcInfo,
+        LocalAddress,
+        LocalPort,
+        RemoteAddress,
+        RemotePort,
+        SocketPath,
+        Pid,
+        Ppid,
+        ProcessName,
+        Exe,
+        CommandLine,
+        User,
+        ProcessCreateTime,
         CallChain,
+        ProcInfo,
         ChildrenTree,
         Artifact,
         Organization,
@@ -52,5 +85,4 @@
         IngestionTime
 }
 
-.alter table LinuxNetworkNetstatEnriched policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNetstatEnriched()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxNetworkNetstatEnriched policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxNetworkNetstatEnriched()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

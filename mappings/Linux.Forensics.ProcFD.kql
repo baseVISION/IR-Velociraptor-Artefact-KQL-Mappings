@@ -1,61 +1,57 @@
 //ARTIFACT: Linux.Forensics.ProcFD/DeletedFiles, Linux.Forensics.ProcFD/DeviceFiles, Linux.Forensics.ProcFD/RegularFiles, Linux.Forensics.ProcFD/Sockets
 //DESCRIPTION: Forensic analysis of process file descriptors
 //TABLE: LinuxForensicsProcFD
-
+//NOTE: Timestamp = collection time (/proc fd times are the procfs lookup time, not the open time - same as Linux.Detection.MemFD); Pid parsed from FdPath (/proc/<pid>/fd/<n>); CommandLine = /proc/<pid>/cmdline with NULs replaced; ProcessName = comm (max 15 chars)
+//NOTE: DeletedFiles rows duplicate RegularFiles rows (a deleted path still starts with '/'); filter FdType != "DeletedFiles" for counts, or use Deleted
 .create table LinuxForensicsProcFD (
     Timestamp: datetime,
     Hostname: string,
-    FDPath: string,
-    FDLink: string,
-    ProcessCmdLine: string,
-    Process: string,
-    LoginUID: string,
-    Mtime: datetime,
-    Atime: datetime,
-    Ctime: datetime,
-    Btime: datetime,
-    OctalMode: string,
-    StringMode: string,
-    FileType: string,
+    FdType: string,
+    Pid: long,
+    ProcessName: string,
+    CommandLine: string,
+    LoginUid: string,
+    OSPath: string,
+    Deleted: bool,
+    SocketInode: long,
+    FdLink: string,
+    FdPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
     FlowId: string,
     IngestionTime: datetime
-) 
+)
 
 .create-or-alter function RouteLinuxForensicsProcFD() {
     RawVelociraptorEvents
-    | where Artifact startswith "Linux.Forensics.ProcFD/"
-    | extend 
-        FDPath = tostring(RawData.FDPath),
-        FDLink = tostring(RawData.FDLink),
-        ProcessCmdLine = tostring(RawData.ProcessCmdLine),
-        Process = tostring(RawData.Process),
-        LoginUID = tostring(RawData.LoginUID),
-        Mtime = todatetime(RawData.Mtime),
-        Atime = todatetime(RawData.Atime),
-        Ctime = todatetime(RawData.Ctime),
-        Btime = todatetime(RawData.Btime),
-        OctalMode = tostring(RawData.OctalMode),
-        StringMode = tostring(RawData.StringMode),
-        FileType = tostring(split(Artifact, "/")[1])  // DeletedFiles, DeviceFiles, RegularFiles, Sockets
-    | extend Timestamp = Mtime
+    | where Artifact in ("Linux.Forensics.ProcFD/DeletedFiles", "Linux.Forensics.ProcFD/DeviceFiles", "Linux.Forensics.ProcFD/RegularFiles", "Linux.Forensics.ProcFD/Sockets")
+    | extend
+        FdType = tostring(split(Artifact, "/")[1]),
+        FdPath = tostring(RawData.FDPath),
+        FdLink = tostring(RawData.FDLink),
+        ProcessName = trim(@"\s+", tostring(RawData.Process)),
+        CommandLine = trim_end(@"\s+", replace_string(tostring(RawData.ProcessCmdLine), "\u0000", " ")),
+        LoginUid_ = trim(@"\s+", tostring(RawData.LoginUID))
+    | extend
+        Pid = tolong(extract(@"^/proc/(\d+)/", 1, FdPath)),
+        LoginUid = iff(LoginUid_ == "4294967295", "", LoginUid_),
+        OSPath = iff(FdLink startswith "/", trim_end(@" \(deleted\)", FdLink), ""),
+        Deleted = FdLink endswith " (deleted)",
+        SocketInode = tolong(extract(@"^socket:\[(\d+)\]", 1, FdLink))
     | project
         Timestamp,
         Hostname,
-        FDPath,
-        FDLink,
-        ProcessCmdLine,
-        Process,
-        LoginUID,
-        Mtime,
-        Atime,
-        Ctime,
-        Btime,
-        OctalMode,
-        StringMode,
-        FileType,
+        FdType,
+        Pid,
+        ProcessName,
+        CommandLine,
+        LoginUid,
+        OSPath,
+        Deleted,
+        SocketInode,
+        FdLink,
+        FdPath,
         Artifact,
         Organization,
         ClientId,
@@ -63,5 +59,4 @@
         IngestionTime
 }
 
-.alter table LinuxForensicsProcFD policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsProcFD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxForensicsProcFD policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsProcFD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

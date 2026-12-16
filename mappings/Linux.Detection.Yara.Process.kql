@@ -5,6 +5,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     ProcessName: string,
     Pid: long,
     CommandLine: string,
@@ -26,6 +27,7 @@
     | where Artifact == "Linux.Detection.Yara.Process"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         ProcessName = tostring(RawData.ProcessName),
         Pid = tolong(RawData.Pid),
         CommandLine = tostring(RawData.CommandLine),
@@ -39,6 +41,7 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         ProcessName,
         Pid,
         CommandLine,
@@ -55,5 +58,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionYaraProcess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionYaraProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionYaraProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionYaraProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

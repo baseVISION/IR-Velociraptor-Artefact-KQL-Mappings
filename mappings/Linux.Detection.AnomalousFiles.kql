@@ -2,17 +2,19 @@
 //DESCRIPTION: Detects anomalous files based on various criteria (SUID, hidden files, large files)
 //TABLE: LinuxDetectionAnomalousFiles
 //NOTE: Timestamp = collection time (no event time in output)
+//NOTE: HasSUID/HasSGID are computed from the Mode string (Go FileMode: type letters, then u=setuid, g=setgid). The artifact's own HasSUID is always false (regex on the FileMode number), so SUID-only files are NOT emitted - hunt SUID binaries with Linux.Sys.SUID. Host (Fqdn) is always null in the artifact and is not mapped.
 
 .create-merge table LinuxDetectionAnomalousFiles (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Size: long,
-    Host: string,
-    IsHidden: bool,
-    IsLarge: bool,
+    FileName: string,
     Mode: string,
     HasSUID: bool,
+    HasSGID: bool,
+    IsHidden: bool,
+    IsLarge: bool,
+    Size: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -25,22 +27,25 @@
     | where Artifact == "Linux.Detection.AnomalousFiles"
     | extend 
         OSPath = tostring(RawData.OSPath),
-        Size = tolong(RawData.Size),
-        Host = tostring(RawData.Host),
-        IsHidden = tobool(RawData.IsHidden),
-        IsLarge = tobool(RawData.IsLarge),
         Mode = tostring(RawData.Mode),
-        HasSUID = tobool(RawData.HasSUID)
+        Size = tolong(RawData.Size),
+        IsHidden = tobool(RawData.IsHidden),
+        IsLarge = tobool(RawData.IsLarge)
+    | extend
+        FileName = tostring(split(OSPath, "/")[-1]),
+        HasSUID = Mode matches regex @'^[dalTLDpS]*u',
+        HasSGID = Mode matches regex @'^[dalTLDpSu]*g'
     | project
         Timestamp,
         Hostname,
         OSPath,
-        Size,
-        Host,
-        IsHidden,
-        IsLarge,
+        FileName,
         Mode,
         HasSUID,
+        HasSGID,
+        IsHidden,
+        IsLarge,
+        Size,
         Artifact,
         Organization,
         ClientId,
@@ -48,5 +53,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionAnomalousFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionAnomalousFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionAnomalousFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionAnomalousFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

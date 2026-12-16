@@ -5,9 +5,9 @@
     Hostname: string,
     Name: string,
     RealPath: string,
-    Hash: string,
+    SHA256: string,
     Value: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,17 +21,17 @@
     | extend
         Name = tostring(RawData.Name),
         RealPath = tostring(RawData.RealPath),
-        Hash = tostring(RawData.Hash),
+        SHA256 = tostring(RawData.Hash),
         Value = tostring(RawData.Value),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | project
         Timestamp,
         Hostname,
         Name,
         RealPath,
-        Hash,
+        SHA256,
         Value,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -39,5 +39,4 @@
         IngestionTime
 }
 
-.alter table HashRunKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteHashRunKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table HashRunKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteHashRunKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

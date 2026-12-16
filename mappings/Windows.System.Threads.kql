@@ -8,7 +8,7 @@
     Tid: long,
     StartAddress: string,
     StartAddressName: string,
-    Filename: string,
+    FileName: string,
     BaseAddress: string,
     ThreadCreateTime: datetime,
     ProcessCreateTime: datetime,
@@ -28,7 +28,7 @@
         Tid = tolong(RawData.Tid),
         StartAddress = tostring(RawData.StartAddress),
         StartAddressName = tostring(RawData.StartAddressName),
-        Filename = tostring(RawData.Filename),
+        FileName = tostring(RawData.Filename),
         BaseAddress = tostring(RawData.BaseAddress),
         ThreadCreateTime = todatetime(RawData.ThreadCreateTime),
         ProcessCreateTime = todatetime(RawData.ProcessCreateTime)
@@ -41,7 +41,7 @@
         Tid,
         StartAddress,
         StartAddressName,
-        Filename,
+        FileName,
         BaseAddress,
         ThreadCreateTime,
         ProcessCreateTime,
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemThreads policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemThreads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemThreads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemThreads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

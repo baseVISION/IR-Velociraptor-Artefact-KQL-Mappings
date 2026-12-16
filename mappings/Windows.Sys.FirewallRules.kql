@@ -1,16 +1,18 @@
 //ARTIFACT: Windows.Sys.FirewallRules
+//NOTE: one row per rule value below ...\FirewallPolicy\FirewallRules; Enabled = Active "Yes"; Direction = Dir (In/Out); LocalPorts = LPort spec ("Any", "RPC", "135", "5000-5020", lists), not a single port; Exe = App; RuleID = registry value name
+//NOTE: LocalPorts = first LPort= token only (upstream regex); the artifact does not emit remote addresses (RA4/RA6), RPort, LA4/LA6, Profile, Svc or the raw rule string - they cannot be mapped; Timestamp = collection time (no event time in output)
 .create table WindowsSysFirewallRules (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
-    Description: string,
-    Value: string,
-    Active: string,
+    Enabled: bool,
+    Direction: string,
     Action: string,
-    Dir: string,
     Protocol: string,
-    LPort: string,
-    App: string,
+    LocalPorts: string,
+    Exe: string,
+    Description: string,
+    RuleID: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,26 +25,26 @@
     | where Artifact == "Windows.Sys.FirewallRules"
     | extend 
         Name = tostring(RawData.Name),
-        Description = tostring(RawData.Description),
-        Value = tostring(RawData.Value),
-        Active = tostring(RawData.Active),
+        Enabled = tostring(RawData.Active) =~ "Yes",
+        Direction = tostring(RawData.Dir),
         Action = tostring(RawData.Action),
-        Dir = tostring(RawData.Dir),
         Protocol = tostring(RawData.Protocol),
-        LPort = tostring(RawData.LPort),
-        App = tostring(RawData.App)
+        LocalPorts = tostring(RawData.LPort),
+        Exe = tostring(RawData.App),
+        Description = tostring(RawData.Description),
+        RuleID = tostring(RawData.Value)
     | project 
         Timestamp, 
         Hostname, 
         Name,
-        Description,
-        Value,
-        Active,
+        Enabled,
+        Direction,
         Action,
-        Dir,
         Protocol,
-        LPort,
-        App,
+        LocalPorts,
+        Exe,
+        Description,
+        RuleID,
         Artifact,
         Organization,
         ClientId,
@@ -50,4 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysFirewallRules policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysFirewallRules()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSysFirewallRules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysFirewallRules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

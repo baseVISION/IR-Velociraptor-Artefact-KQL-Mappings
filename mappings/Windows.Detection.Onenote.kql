@@ -91,5 +91,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionOnenote policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionOnenote()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionOnenote policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionOnenote()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -48,3 +48,15 @@ def test_deferred_markdown_lists_reason(tmp_path):
     m, inv = setup(tmp_path, [("deferred", "D.Tool", "x", "CLIENT", "1", "external tool CSV", "a sample")])
     md = deferred_markdown(inv)
     assert "| D.Tool | external tool CSV | a sample |" in md
+
+
+def test_unrouted_source_reported(tmp_path):
+    hdr = HEADER.rstrip("\n") + "\tsource_names\tunrouted_sources\n"
+    m = tmp_path / "mappings"
+    m.mkdir()
+    (m / "A.Mapped.kql").write_text(MAPPING)
+    inv = tmp_path / "inv.tsv"
+    inv.write_text(hdr + "mapped\tA.Mapped\tx\tCLIENT\t2\t\t\tSrc|Other\t\n")
+    assert check(str(m), str(inv)) == ["A.Mapped/Other: source not routed (map it or list it in unrouted_sources)"]
+    inv.write_text(hdr + "mapped\tA.Mapped\tx\tCLIENT\t2\t\t\tSrc|Other\tOther=upload only\n")
+    assert check(str(m), str(inv)) == []

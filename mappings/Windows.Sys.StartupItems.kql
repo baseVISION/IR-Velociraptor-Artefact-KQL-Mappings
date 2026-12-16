@@ -1,12 +1,22 @@
-//ARTIFACT: Windows.Sys.StartupItems
+//ARTIFACT: Windows.Sys.StartupItems, Windows.Packs.Persistence/Startup Items
+//NOTE: Run keys (OSPath HKEY_..., Details = command line string) + startup folder files (Details = Windows.Forensics.Lnk dict for .lnk, hash() dict for other files, text for .bat/.ini/.ps1)
+//NOTE: CommandLine = Run value or lnk target + arguments; UserSID from HKEY_USERS\<SID>, User from C:\Users\<name>; Enabled = "enabled"/"enable" (startup folder files are always "enable", StartupApproved\StartupFolder is not checked upstream)
+//NOTE: Timestamp = .lnk file mtime (Details.SourceFile.Mtime) for startup-folder shortcuts, else collection time (Run keys have no time in the output)
 .create table WindowsSysStartupItems (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
+    CommandLine: string,
+    UserSID: string,
+    User: string,
     OSPath: string,
-    Details: string,
-    Enabled: string,
-    Upload: string,
+    SHA256: string,
+    MD5: string,
+    Enabled: bool,
+    Mtime: datetime,
+    Btime: datetime,
+    Details: dynamic,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -16,20 +26,42 @@
 
 .create-or-alter function RouteWindowsSysStartupItems() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Sys.StartupItems"
+    | where Artifact in ("Windows.Sys.StartupItems", "Windows.Packs.Persistence/Startup Items")
     | extend 
         Name = tostring(RawData.Name),
         OSPath = tostring(RawData.OSPath),
-        Details = tostring(RawData.Details),
-        Enabled = tostring(RawData.Enabled),
-        Upload = tostring(RawData.Upload)
+        Details = RawData.Details,
+        Upload = RawData.Upload
+    | extend
+        LnkTarget_ = tostring(Details.LinkTarget.LinkTarget),
+        LnkArgs_ = tostring(Details.StringData.Arguments)
+    | extend
+        CommandLine = case(
+            OSPath startswith "HKEY_", tostring(Details),
+            isnotempty(LnkTarget_) or isnotempty(LnkArgs_), trim(@"\s+", strcat(LnkTarget_, " ", LnkArgs_)),
+            ""),
+        UserSID = extract(@"(?i)^HKEY_USERS\\(S-1-[0-9-]+)\\", 1, OSPath),
+        User = extract(@"(?i)^[A-Z]:[\\/]Users[\\/]([^\\/]+)[\\/]", 1, OSPath),
+        SHA256 = tostring(coalesce(tostring(Details.SHA256), tostring(Upload.sha256))),
+        MD5 = tostring(coalesce(tostring(Details.MD5), tostring(Upload.md5))),
+        Enabled = tostring(RawData.Enabled) in~ ("enabled", "enable"),
+        Mtime = todatetime(Details.SourceFile.Mtime),
+        Btime = todatetime(Details.SourceFile.Btime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project 
         Timestamp, 
         Hostname, 
         Name,
+        CommandLine,
+        UserSID,
+        User,
         OSPath,
-        Details,
+        SHA256,
+        MD5,
         Enabled,
+        Mtime,
+        Btime,
+        Details,
         Upload,
         Artifact,
         Organization,
@@ -38,4 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysStartupItems policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysStartupItems()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSysStartupItems policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysStartupItems()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

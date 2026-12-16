@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Sys.Getcap", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["Btime"], "row": {"OSPath": "/usr/bin/python3.12", "Capabilities": "cap_setuid=ep", "ModeString": "-rwxr-xr-x", "Size": 8019136, "Mtime": "2026-07-16T00:00:00Z", "Atime": "2026-12-15T08:01:12Z", "Ctime": "2026-12-15T09:12:44Z", "Btime": "0001-01-01T00:00:00Z"}}

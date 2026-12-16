@@ -1,9 +1,9 @@
 //ARTIFACT: Windows.System.Powershell.ISEAutoSave
-//NOTE: unsaved PowerShell ISE script buffers (AutoSaveFiles); UserName parsed from OSPath; Timestamp = file mtime
+//NOTE: unsaved PowerShell ISE script buffers (AutoSaveFiles); User parsed from OSPath; Timestamp = file mtime
 .create table WindowsSystemPowershellISEAutoSave (
     Timestamp: datetime,
     Hostname: string,
-    UserName: string,
+    User: string,
     OSPath: string,
     Content: string,
     Size: long,
@@ -22,7 +22,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.Powershell.ISEAutoSave"
     | extend
-        UserName = extract(@'(?i)\\Users\\([^\\]+)\\', 1, tostring(RawData.OSPath)),
+        User = extract(@'(?i)\\Users\\([^\\]+)\\', 1, tostring(RawData.OSPath)),
         OSPath = tostring(RawData.OSPath),
         Content = tostring(RawData.Content),
         Size = tolong(RawData.Size),
@@ -34,7 +34,7 @@
     | project
         Timestamp,
         Hostname,
-        UserName,
+        User,
         OSPath,
         Content,
         Size,
@@ -49,17 +49,17 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPowershellISEAutoSave policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellISEAutoSave()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemPowershellISEAutoSave policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellISEAutoSave()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.System.Powershell.ISEAutoSave/UserConfig
-//NOTE: ISE user.config; MRU = recently opened script files (setting[5], position depends on the ISE version); Timestamp = file mtime
+//NOTE: ISE user.config; Timestamp = file mtime; Mru = recently opened script files
+//NOTE: upstream MRU (configuration.userSettings.UserSettings.setting[5]) is null for real ISE configs, so it is not read; Mru is taken from the setting named MRU under Configuration.userSettings['Microsoft.PowerShell.Host.ISE.Properties.Settings']
 .create table WindowsSystemPowershellISEAutoSaveUserConfig (
     Timestamp: datetime,
     Hostname: string,
-    UserName: string,
+    User: string,
     OSPath: string,
-    MRU: dynamic,
+    Mru: dynamic,
     Size: long,
     Mtime: datetime,
     Btime: datetime,
@@ -78,9 +78,8 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.Powershell.ISEAutoSave/UserConfig"
     | extend
-        UserName = extract(@'(?i)\\Users\\([^\\]+)\\', 1, tostring(RawData.OSPath)),
+        User = extract(@'(?i)\\Users\\([^\\]+)\\', 1, tostring(RawData.OSPath)),
         OSPath = tostring(RawData.OSPath),
-        MRU = RawData.MRU,
         Size = tolong(RawData.Size),
         Mtime = todatetime(RawData.Mtime),
         Btime = todatetime(RawData.Btime),
@@ -88,13 +87,17 @@
         Atime = todatetime(RawData.Atime),
         Configuration = RawData.Configuration,
         RawXml = tostring(RawData.RawXml)
+    | extend Settings_ = Configuration.userSettings["Microsoft.PowerShell.Host.ISE.Properties.Settings"].setting
+    | extend Settings_ = iff(gettype(Settings_) == "array", Settings_, iff(isnull(Settings_), dynamic([]), pack_array(Settings_)))
+    | mv-apply Setting_ = Settings_ on (summarize Mru = take_anyif(Setting_.value.ArrayOfString["string"], tostring(Setting_.Attrname) == "MRU"))
+    | extend Mru = iff(isnull(Mru) or gettype(Mru) == "array", Mru, pack_array(Mru))
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        UserName,
+        User,
         OSPath,
-        MRU,
+        Mru,
         Size,
         Mtime,
         Btime,
@@ -109,5 +112,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPowershellISEAutoSaveUserConfig policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellISEAutoSaveUserConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemPowershellISEAutoSaveUserConfig policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellISEAutoSaveUserConfig()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

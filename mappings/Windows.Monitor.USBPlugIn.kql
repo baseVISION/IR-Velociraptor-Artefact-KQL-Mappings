@@ -1,13 +1,13 @@
 //ARTIFACT: Windows.Monitor.USBPlugIn
-//NOTE: USB volume arrival (Win32_VolumeChangeEvent EventType 2); Timestamp = WMI event time
+//NOTE: USB volume arrival (Win32_VolumeChangeEvent EventType 2); Timestamp = WMI event time; Raw = WMI MOF text of the event
 .create table WindowsMonitorUSBPlugIn (
     Timestamp: datetime,
     Hostname: string,
     DriveName: string,
-    EventType: int,
+    EventType: string,
     Source: string,
     TimeCreated: datetime,
-    Raw: dynamic,
+    Raw: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -20,10 +20,10 @@
     | where Artifact == "Windows.Monitor.USBPlugIn"
     | extend 
         DriveName = tostring(RawData.DriveName),
-        EventType = toint(RawData.EventType),
+        EventType = tostring(RawData.EventType),
         Source = tostring(RawData.Source),
         TimeCreated = todatetime(RawData.TimeCreated),
-        Raw = RawData.Raw
+        Raw = tostring(RawData.Raw)
     | extend Timestamp = coalesce(TimeCreated, Timestamp)
     | project
         Timestamp,
@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsMonitorUSBPlugIn policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMonitorUSBPlugIn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsMonitorUSBPlugIn policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMonitorUSBPlugIn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

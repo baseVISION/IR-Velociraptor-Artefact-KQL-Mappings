@@ -6,7 +6,7 @@
     EventID: int,
     Channel: string,
     Provider: string,
-    Username: string,
+    User: string,
     UserSID: string,
     Message: string,
     EventData: dynamic,
@@ -29,7 +29,7 @@
         EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
         Provider = tostring(RawData.Provider),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         UserSID = tostring(RawData.UserSID),
         Message = tostring(RawData.Message),
         EventData = RawData.EventData,
@@ -45,7 +45,7 @@
         EventID,
         Channel,
         Provider,
-        Username,
+        User,
         UserSID,
         Message,
         EventData,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsEvtxHunter policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsEvtxHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsEvtxHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsEvtxHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

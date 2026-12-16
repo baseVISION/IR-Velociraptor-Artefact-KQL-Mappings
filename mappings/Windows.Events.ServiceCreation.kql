@@ -33,7 +33,7 @@
         UserSID = tostring(RawData.UserSID),
         EventID = toint(RawData.EventID),
         EventRecordID = tolong(RawData._System.EventRecordID),
-        EventTime = iff(gettype(RawData.Timestamp) in ("long", "int", "real"), unixtime_seconds_todatetime(todouble(RawData.Timestamp)), todatetime(RawData.Timestamp)),
+        EventTime = iff(gettype(RawData.Timestamp) in ("long", "int", "real", "double"), unixtime_seconds_todatetime(todouble(RawData.Timestamp)), todatetime(RawData.Timestamp)),
         EventData = RawData._EventData,
         System = RawData._System
     | extend Timestamp = coalesce(EventTime, Timestamp)
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsServiceCreation policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsServiceCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsServiceCreation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsServiceCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

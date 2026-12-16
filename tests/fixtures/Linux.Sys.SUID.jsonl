@@ -1,1 +1,1 @@
-{"_artifact": "Linux.Sys.SUID", "row": {"Mode": "urwxr-xr-x", "OSPath": "/usr/bin/at", "Size": 52952, "Mtime": "2026-07-15T00:00:00Z", "OwnerID": null, "GroupID": null}}
+{"_artifact": "Linux.Sys.SUID", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Mode": "urwxr-xr-x", "OSPath": "/usr/bin/at", "Size": 52952, "Mtime": "2026-07-15T00:00:00Z", "OwnerID": null, "GroupID": null}}

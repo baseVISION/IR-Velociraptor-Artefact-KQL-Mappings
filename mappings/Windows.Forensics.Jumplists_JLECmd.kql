@@ -16,14 +16,14 @@
     DriveType: string,
     VolumeSerialNumber: string,
     MachineID: string,
-    MachineMACAddress: string,
+    MachineMacAddress: string,
     TargetIDAbsolutePath: string,
     TargetMFTEntryNumber: string,
     TargetSequenceNumber: string,
     TrackerCreatedOn: string,
     ExtraBlocksPresent: string,
     HeaderFlags: string,
-    FileAttributes: string,
+    FileAttributes: dynamic,
     FileSize: long,
     SourceFile: string,
     Artifact: string,
@@ -50,14 +50,14 @@
         DriveType = tostring(RawData.DriveType),
         VolumeSerialNumber = tostring(RawData.VolumeSerialNumber),
         MachineID = tostring(RawData.MachineID),
-        MachineMACAddress = tostring(RawData.MachineMACAddress),
+        MachineMacAddress = tostring(RawData.MachineMACAddress),
         TargetIDAbsolutePath = tostring(RawData.TargetIDAbsolutePath),
         TargetMFTEntryNumber = tostring(RawData.TargetMFTEntryNumber),
         TargetSequenceNumber = tostring(RawData.TargetSequenceNumber),
         TrackerCreatedOn = tostring(RawData.TrackerCreatedOn),
         ExtraBlocksPresent = tostring(RawData.ExtraBlocksPresent),
         HeaderFlags = tostring(RawData.HeaderFlags),
-        FileAttributes = tostring(RawData.FileAttributes),
+        FileAttributes = iff(isempty(tostring(RawData.FileAttributes)), dynamic(null), split(replace_regex(tostring(RawData.FileAttributes), @"\s*[,|]\s*", "|"), "|")),
         FileSize = tolong(RawData.FileSize),
         SourceFile = tostring(RawData.SourceFile)
     | extend Timestamp = coalesce(SourceModified, Timestamp)
@@ -77,7 +77,7 @@
         DriveType,
         VolumeSerialNumber,
         MachineID,
-        MachineMACAddress,
+        MachineMacAddress,
         TargetIDAbsolutePath,
         TargetMFTEntryNumber,
         TargetSequenceNumber,
@@ -94,5 +94,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsJumplistsJLECmd policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsJumplistsJLECmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsJumplistsJLECmd policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsJumplistsJLECmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

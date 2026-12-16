@@ -1,13 +1,13 @@
 //ARTIFACT: Windows.Applications.DefenderHistory
-//NOTE: Defender DetectionHistory files; Timestamp = detection time (EventTime); FullPath = detected file, ParsedFileFullPath = history file
+//NOTE: Defender DetectionHistory files; Timestamp = detection time (EventTime); OSPath = detected file, ParsedFileFullPath = history file
 .create table WindowsApplicationsDefenderHistory (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
     ThreatType: string,
     ThreatStatus: string,
-    FullPath: string,
-    Sha256: string,
+    OSPath: string,
+    SHA256: string,
     User: string,
     StartingProcess: string,
     SourceType: string,
@@ -27,8 +27,8 @@
         EventTime = todatetime(RawData.EventTime),
         ThreatType = tostring(RawData.ThreatType),
         ThreatStatus = tostring(RawData.ThreatStatus),
-        FullPath = tostring(RawData.FullPath),
-        Sha256 = tostring(RawData.Sha256),
+        OSPath = tostring(RawData.FullPath),
+        SHA256 = tostring(RawData.Sha256),
         User = tostring(RawData.User),
         StartingProcess = tostring(RawData.StartingProcess),
         SourceType = tostring(RawData.SourceType),
@@ -41,8 +41,8 @@
         EventTime,
         ThreatType,
         ThreatStatus,
-        FullPath,
-        Sha256,
+        OSPath,
+        SHA256,
         User,
         StartingProcess,
         SourceType,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsDefenderHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDefenderHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsDefenderHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsDefenderHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

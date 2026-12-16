@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     SourceIP: string,
-    Uri: string,
+    URL: string,
     User: string,
     Exception: string,
     Process: string,
@@ -13,7 +13,7 @@
     EventTime: datetime,
     Computer: string,
     Channel: string,
-    EventID: long,
+    EventID: int,
     EventRecordID: long,
     OSPath: string,
     Artifact: string,
@@ -28,7 +28,7 @@
     | where Artifact == "Windows.EventLogs.Telerik"
     | extend
         SourceIP = tostring(RawData.SourceIP),
-        Uri = tostring(RawData.Uri),
+        URL = tostring(RawData.Uri),
         User = tostring(RawData.User),
         Exception = tostring(RawData.Exception),
         Process = tostring(RawData.Process),
@@ -37,7 +37,7 @@
         EventTime = todatetime(RawData.EventTime),
         Computer = tostring(RawData.Computer),
         Channel = tostring(RawData.Channel),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         EventRecordID = tolong(RawData.EventRecordID),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(EventTime, Timestamp)
@@ -45,7 +45,7 @@
         Timestamp,
         Hostname,
         SourceIP,
-        Uri,
+        URL,
         User,
         Exception,
         Process,
@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsTelerik policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsTelerik()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsTelerik policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsTelerik()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

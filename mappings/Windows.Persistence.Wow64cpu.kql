@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsPersistenceWow64cpu policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceWow64cpu()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsPersistenceWow64cpu policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistenceWow64cpu()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table LinuxApplicationsWgetHSTS policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsWgetHSTS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxApplicationsWgetHSTS policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsWgetHSTS()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

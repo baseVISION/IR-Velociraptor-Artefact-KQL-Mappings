@@ -1,47 +1,43 @@
-# Artifacts Excluded from WindowsNormalizedTimeline
+# Artifacts Excluded from the Supertimelines
 
-These artifacts have mapping files but are excluded from the supertimeline because
-their timestamps do not represent forensic event times. They are grouped below for
-future dedicated functions (e.g., `WindowsSystemSnapshot()`, `WindowsCollectionMeta()`).
+`WindowsSupertimeline()` and `LinuxSupertimeline()` only contain rows at the time an event happened
+(execution, logon, file write, install, ...). Tables whose rows only carry the collection time are left out,
+except detections without an event time: those stay on the timeline at collection time, marked with
+`(at collection)` in `Description` and `Details.TimeSource = "collection"`.
+
+Table names are the current mapping tables (`mappings/*.kql`). Persistence state without an event time is in
+`WindowsPersistenceOverview()` / `LinuxPersistenceOverview()` instead.
 
 ---
 
-## Snapshot Artifacts (point-in-time system state)
-
-These capture system state at collection time. Useful for baseline comparisons
-and context, but timestamps only reflect when Velociraptor ran the collection.
+## Windows: snapshot artifacts (point-in-time system state)
 
 | Table | Source File | What it captures |
 |---|---|---|
-| WindowsNetworkArpCache | Windows.Network.ArpCache.kql | ARP table — IP-to-MAC mappings |
-| WindowsNetworkInterfaceAddresses | Windows.Network.InterfaceAddresses.kql | Network interface IPs and aliases |
+| WindowsNetworkArpCache | Windows.Network.ArpCache.kql | ARP table: IP-to-MAC mappings |
+| GenericNetworkInterfaceAddresses | Generic.Network.InterfaceAddresses.kql | Network interface IPs and aliases |
 | WindowsNetworkListeningPorts | Windows.Network.ListeningPorts.kql | Processes bound to network ports |
-| WindowsNetworkNetstat | Windows.Network.Netstat.kql | Active TCP/UDP connections |
-| WindowsNetworkNetstatEnriched | Windows.Network.NetstatEnriched.kql | Enriched netstat with geolocation |
-| WindowsNetworkNetstatEnrichedNetstat | Windows.Network.NetstatEnriched.kql | Raw netstat source for enrichment |
+| WindowsNetworkNetstat | Windows.Network.Netstat.kql | Active TCP/UDP connections (no socket time) |
 | WindowsSysFirewallRules | Windows.Sys.FirewallRules.kql | Firewall rules and policy |
 | WindowsSysInterfaces | Windows.Sys.Interfaces.kql | Network adapter properties |
-| WindowsSysStartupItems | Windows.Sys.StartupItems.kql | Startup programs (registry/folders) |
-| WindowsSystemLocalAdmins | Windows.System.LocalAdmins.kql | Local administrator group members |
+| WindowsSystemLocalAdmins | Windows.System.LocalAdmins.kql | Local administrator group members (in WindowsPersistenceOverview) |
 | WindowsSystemShares | Windows.System.Shares.kql | SMB network shares |
-| WindowsSystemWMIProviders | Windows.System.WMIProviders.kql | Installed WMI providers |
+| WindowsSystemWMIProviders | Windows.System.WMIProviders.kql | Installed WMI providers (in WindowsPersistenceOverview) |
+| WindowsPersistencePermanentWMIEvents | Windows.Persistence.PermanentWMIEvents.kql | WMI subscriptions, also from Windows.Packs.Persistence/WMI Event Filters (in WindowsPersistenceOverview; creation is in the Evtx leg via Sysmon 19-21 / WMI-Activity 5861) |
+| WindowsSysinternalsAutoruns / WindowsSysinternalsAutorunsFiltered | Windows.Sysinternals.Autoruns.kql, Windows.Sysinternals.Autoruns.Filtered.kql | Autoruns entries: Timestamp is the collection time and EntryTime mostly the PE link time, not a persistence event (in WindowsPersistenceOverview) |
+| WindowsDetectionLOLBins / WindowsDetectionImpersonation | Windows.Detection.LOLBins.kql, Windows.Detection.Impersonation.kql | Running-process snapshots without an event time |
 | WindowsDetectionBinaryHunter | Windows.Detection.BinaryHunter.kql | Suspicious/unsigned binaries scan |
 | WindowsDetectionMutantsHandles | Windows.Detection.Mutants.kql | Kernel mutex handles |
 | WindowsDetectionMutantsObjectTree | Windows.Detection.Mutants.kql | Kernel object tree enumeration |
 | WindowsForensicsPartitionTable | Windows.Forensics.PartitionTable.kql | Disk partition layout |
 | WindowsForensicsUEFI | Windows.Forensics.UEFI.kql | UEFI firmware file inventory |
 
----
-
-## Velociraptor Collection / Operational Artifacts
-
-These are metadata about the collection process itself, not forensic events
-from the endpoint.
+## Windows: collection / operational artifacts
 
 | Table | Source File | What it captures |
 |---|---|---|
-| WindowsCollectorsFileAllMatchesMetadata | Windows.Collectors.File.kql | File collection search glob matches |
-| WindowsCollectorsFileUploads | Windows.Collectors.File.kql | Uploaded file tracking metadata |
+| GenericCollectorsFileAllMatchesMetadata | Generic.Collectors.File.kql | File collection search glob matches |
+| GenericCollectorsFileUploads | Generic.Collectors.File.kql | Uploaded file tracking metadata |
 | WindowsEventLogsHayabusaUpload | Windows.EventLogs.Hayabusa.kql | Hayabusa rule archive upload |
 | WindowsForensicsFilenameSearch | Windows.Forensics.FilenameSearch.kql | Filename keyword search results |
 | WindowsTriageTargetsSearchGlobs | Windows.Triage.Targets.kql | Triage collection glob patterns |
@@ -49,32 +45,46 @@ from the endpoint.
 | WindowsTriageTargetsAllMatchesMetadata | Windows.Triage.Targets.kql | Triage file match results |
 | WindowsTriageTargetsPrefetchBinariesExecutables | Windows.Triage.Targets.kql | Triage prefetch binary analysis |
 
----
-
-## Excluded from Supertimeline (timestamp issues)
-
-These have mapping files and contain useful data, but their timestamp doesn't
-represent a distinct forensic event time.
+## Windows: excluded for timestamp reasons or redundancy
 
 | Table | Reason | Notes |
 |---|---|---|
-| WindowsPacksPersistenceStartupItems | Collection time only | No forensic timestamp available |
-| WindowsPacksPersistenceWMIEventFilters | Collection time only | No forensic timestamp available |
-| WindowsSystemPowershellPSReadline | File-level Mtime | All commands share one timestamp (history file Mtime) |
+| WindowsSystemPowershellPSReadline | File-level Mtime | All commands share one timestamp (history file Mtime). Suspicious lines are on the timeline via DetectRaptorWindowsDetectionPowershellPSReadline, labelled "history file mtime" |
+| WindowsEventLogsRDPAuth | Redundant | Derived from the same EVTX records (4624/4625/4778/4779, TerminalServices 21-25) that the Evtx leg decodes |
+| WindowsEventLogsScheduledTasks | Redundant | Derived from TaskScheduler/Security EVTX records already decoded in the Evtx leg (106/140/141/4698/4702) |
+| WindowsCarvingUSN | Redundant | Carved USN records duplicate WindowsForensicsUsn; not collected by any hunt |
+| WindowsSystemWMIQuery | Redundant | Win32_Process CreationDate duplicates WindowsSystemPslist CreateTime |
+| WindowsSystemPowershellModuleAnalysisCache | File metadata | Module cache time, low value |
+| WindowsAttackPrefetch | Redundant | Prefetch file Mtime; covered by the Prefetch legs |
+| WindowsDetectionBinaryRename | Redundant | Renamed-binary file Mtime; DetectRaptorWindowsDetectionBinaryRename is on the timeline |
+| WindowsNTFSADSHunter | File metadata | ADS host file times; Zone.Identifier downloads come via WindowsAnalysisEvidenceOfDownload / DetectRaptorWindowsDetectionZoneIdentifier |
+| WindowsNTFSMFT | Redundant | Raw MFT; covered by WindowsTimelineMFT |
+
+## Windows: on the timeline with caveats
+
+| Table | Caveat |
+|---|---|
+| WindowsRegistryAppCompatCache | Row time is the binary's LastModified time (not the execution time); EventType AppCompatCache |
+| WindowsDetectionMalfind | Row time is the process start (lower bound of the injection time) |
+| DetectRaptorWindowsDetectionYaraProcessWin | Process start time from WindowsSystemPslist (same host + PID) if collected, else collection time |
+| DetectRaptorWindowsDetectionLolRMM (live), DetectRaptorWindowsDetectionHijackLibsMFT | Collection time (no event time in the output); marked "(at collection)" |
+| WindowsForensicsJumpLists | Target file write time from the embedded LNK; the DestList access time is not in the upstream output |
+| WindowsRegistryNTUser | High volume (every key write); filter with `filterEventType` |
 
 ---
 
-## Borderline / Future Consideration
+## Linux: not on LinuxSupertimeline (collection-time state)
 
-These have some timestamp value but are either redundant, very high volume,
-or use file metadata timestamps rather than event times.
+| Table | Reason |
+|---|---|
+| LinuxSysUsers, LinuxUsersRootUsers, LinuxSysGroups | Account snapshots (in LinuxPersistenceOverview) |
+| LinuxSysServices, LinuxSysCrontabCronTabs, LinuxSshAuthorizedKeys, LinuxSysinternalsAutoruns | Persistence state without event time (in LinuxPersistenceOverview); cron scripts, timers, PAM, ld.so.preload and .bash_logout are on the timeline with their file Mtime |
+| LinuxProcModules, LinuxMounts, LinuxProcArp, LinuxSshKnownHosts, LinuxSshPrivateKeys | Snapshots |
+| LinuxDebianPackagesDebPackages, LinuxRHELPackages, LinuxSuSEPackages, LinuxDebianAptSources | No install time in the output (RPM install times come from BaseVISIONLinuxSysRpmPackages, snaps from LinuxDebianPackagesSnaps, apt transactions from LinuxSysAPTHistory) |
+| LinuxApplicationsDockerInfo | Daemon state snapshot |
+| LinuxDetectionAnomalousFiles | File list without file times |
+| LinuxSysBashHistory lines without HISTTIMEFORMAT time | No per-line time (only lines with a `#<epoch>` time are on the timeline) |
 
-| Table | Timestamp Source | Notes |
-|---|---|---|
-| WindowsRegistryNTUser | Registry key Mtime | Forensically valid but extremely high volume — every registry key |
-| WindowsSystemWMIQuery | WMI CreationDate | Process creation via WMI — partially redundant with Pslist |
-| WindowsSystemPowershellModuleAnalysisCache | Cache Timestamp | Module analysis time — some forensic value |
-| WindowsAttackPrefetch | Prefetch file ModTime | Redundant with existing Prefetch timeline legs |
-| WindowsDetectionBinaryRename | File Mtime | Renamed binary write time — file metadata, not event |
-| WindowsNTFSADSHunter | Host file SI Mtime | ADS host file modification time |
-| WindowsNTFSMFT | SI LastModified | Raw MFT — already covered by WindowsTimelineMFT |
+## macOS
+
+No macOS timeline or persistence overview: no hunt collects macOS artifacts.

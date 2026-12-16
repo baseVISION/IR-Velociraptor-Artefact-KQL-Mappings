@@ -36,21 +36,20 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionCVE202685706GitLabFileReadVersionAssessment policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadVersionAssessment()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionCVE202685706GitLabFileReadVersionAssessment policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadVersionAssessment()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Detection.CVE202685706.GitLabFileRead/ExploitAttempts
-//NOTE: nginx requests with file.path to /api/v4/projects/; RequestTime parsed from the nginx time (RequestTimeRaw, converted to UTC); Timestamp = RequestTime
+//NOTE: nginx requests with file.path to /api/v4/projects/; RequestTime parsed from the nginx time (RequestTimeRaw, converted to UTC); Timestamp = RequestTime; SourceIP = artifact ClientIP, URL = request URI (path + query)
 .create table LinuxDetectionCVE202685706GitLabFileReadExploitAttempts (
     Timestamp: datetime,
     Hostname: string,
     RequestTime: datetime,
     Risk: string,
     Finding: string,
-    ClientIP: string,
+    SourceIP: string,
     Method: string,
-    Uri: string,
-    Status: int,
+    URL: string,
+    HttpStatus: int,
     RespBytes: long,
     UserAgent: string,
     RequestTimeRaw: string,
@@ -69,10 +68,10 @@
         RequestTime = todatetime(strcat(extract(@'^\d{1,2}/\w{3}/(\d{4}):', 1, tostring(RawData["Timestamp"])), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^\d{1,2}/(\w{3})/', 1, tostring(RawData["Timestamp"]))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^(\d{1,2})/', 1, tostring(RawData["Timestamp"])))), 'dd'), ' ', extract(@':(\d\d:\d\d:\d\d)', 1, tostring(RawData["Timestamp"])))) - (coalesce(toint(extract(@'([+-]\d\d)\d\d$', 1, tostring(RawData["Timestamp"]))), 0) * 1h + iff(tostring(RawData["Timestamp"]) matches regex @'-\d{4}$', -1, 1) * coalesce(toint(extract(@'[+-]\d\d(\d\d)$', 1, tostring(RawData["Timestamp"]))), 0) * 1m),
         Risk = tostring(RawData.Risk),
         Finding = tostring(RawData.Finding),
-        ClientIP = tostring(RawData.ClientIP),
+        SourceIP = tostring(RawData.ClientIP),
         Method = tostring(RawData.Method),
-        Uri = tostring(RawData.Uri),
-        Status = toint(RawData.Status),
+        URL = tostring(RawData.Uri),
+        HttpStatus = toint(RawData.Status),
         RespBytes = tolong(RawData.RespBytes),
         UserAgent = tostring(RawData.UserAgent),
         RequestTimeRaw = tostring(RawData["Timestamp"]),
@@ -84,10 +83,10 @@
         RequestTime,
         Risk,
         Finding,
-        ClientIP,
+        SourceIP,
         Method,
-        Uri,
-        Status,
+        URL,
+        HttpStatus,
         RespBytes,
         UserAgent,
         RequestTimeRaw,
@@ -99,19 +98,18 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionCVE202685706GitLabFileReadExploitAttempts policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadExploitAttempts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionCVE202685706GitLabFileReadExploitAttempts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadExploitAttempts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Detection.CVE202685706.GitLabFileRead/RailsApiEvidence
-//NOTE: Rails api_json.log events with a client supplied file.path (no workhorse upload token); Timestamp = event time
+//NOTE: Rails api_json.log events with a client supplied file.path (no workhorse upload token); SourceIP = artifact RemoteIP (client of the request); Timestamp = event time
 .create table LinuxDetectionCVE202685706GitLabFileReadRailsApiEvidence (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
     Risk: string,
-    RemoteIP: string,
+    SourceIP: string,
     TargetFile: string,
-    Status: int,
+    HttpStatus: int,
     RawPath: string,
     ResolvedRoute: string,
     UserAgent: string,
@@ -129,9 +127,9 @@
     | extend
         EventTime = todatetime(RawData["Timestamp"]),
         Risk = tostring(RawData.Risk),
-        RemoteIP = tostring(RawData.RemoteIP),
+        SourceIP = tostring(RawData.RemoteIP),
         TargetFile = tostring(RawData.TargetFile),
-        Status = toint(RawData.Status),
+        HttpStatus = toint(RawData.Status),
         RawPath = tostring(RawData.RawPath),
         ResolvedRoute = tostring(RawData.ResolvedRoute),
         UserAgent = tostring(RawData.UserAgent),
@@ -142,9 +140,9 @@
         Hostname,
         EventTime,
         Risk,
-        RemoteIP,
+        SourceIP,
         TargetFile,
-        Status,
+        HttpStatus,
         RawPath,
         ResolvedRoute,
         UserAgent,
@@ -156,16 +154,15 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionCVE202685706GitLabFileReadRailsApiEvidence policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadRailsApiEvidence()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionCVE202685706GitLabFileReadRailsApiEvidence policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadRailsApiEvidence()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Detection.CVE202685706.GitLabFileRead/TargetedFiles
-//NOTE: aggregate per target file and remote IP; Timestamp = collection time (no event time in output)
+//NOTE: aggregate per target file and client IP (SourceIP = artifact RemoteIP); Timestamp = collection time (no event time in output)
 .create table LinuxDetectionCVE202685706GitLabFileReadTargetedFiles (
     Timestamp: datetime,
     Hostname: string,
     TargetFile: string,
-    RemoteIP: string,
+    SourceIP: string,
     Attempts: long,
     StatusCodes: dynamic,
     Artifact: string,
@@ -180,14 +177,14 @@
     | where Artifact == "Linux.Detection.CVE202685706.GitLabFileRead/TargetedFiles"
     | extend
         TargetFile = tostring(RawData.TargetFile),
-        RemoteIP = tostring(RawData.RemoteIP),
+        SourceIP = tostring(RawData.RemoteIP),
         Attempts = tolong(RawData.Attempts),
         StatusCodes = RawData.StatusCodes
     | project
         Timestamp,
         Hostname,
         TargetFile,
-        RemoteIP,
+        SourceIP,
         Attempts,
         StatusCodes,
         Artifact,
@@ -197,5 +194,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionCVE202685706GitLabFileReadTargetedFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadTargetedFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionCVE202685706GitLabFileReadTargetedFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionCVE202685706GitLabFileReadTargetedFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

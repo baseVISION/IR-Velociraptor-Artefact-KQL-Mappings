@@ -1,14 +1,16 @@
 //ARTIFACT: Windows.ETW.DotNetRundown
-//NOTE: CLR rundown (loaded .NET assemblies/modules per process, e.g. EventID 153/155); Timestamp = ETW System.TimeStamp
+//NOTE: CLR rundown (loaded .NET assemblies/modules per process, e.g. EventID 153/155); AssemblyName = FullyQualifiedAssemblyName (EID 154/155), ModuleILPath (EID 151-153); Timestamp = ETW System.TimeStamp
 .create table WindowsETWDotNetRundown (
     Timestamp: datetime,
     Hostname: string,
     EventID: int,
     ProcessName: string,
-    ProcessPath: string,
+    Exe: string,
     CommandLine: string,
-    Username: string,
-    ProcessID: long,
+    User: string,
+    Pid: long,
+    AssemblyName: string,
+    ModuleILPath: string,
     EventData: dynamic,
     EventTime: datetime,
     ProviderGUID: string,
@@ -27,10 +29,12 @@
     | extend
         EventID = toint(RawData.EventID),
         ProcessName = tostring(RawData.ProcessName),
-        ProcessPath = tostring(RawData.ProcessPath),
+        Exe = tostring(RawData.ProcessPath),
         CommandLine = tostring(RawData.ProcessDetails.Data.CommandLine),
-        Username = tostring(RawData.ProcessDetails.Data.Username),
-        ProcessID = tolong(RawData.ProcessID),
+        User = tostring(RawData.ProcessDetails.Data.Username),
+        Pid = tolong(RawData.ProcessID),
+        AssemblyName = tostring(RawData.EventData.FullyQualifiedAssemblyName),
+        ModuleILPath = tostring(RawData.EventData.ModuleILPath),
         EventData = RawData.EventData,
         EventTime = todatetime(RawData.System.TimeStamp),
         ProviderGUID = tostring(RawData.ProviderGUID),
@@ -42,10 +46,12 @@
         Hostname,
         EventID,
         ProcessName,
-        ProcessPath,
+        Exe,
         CommandLine,
-        Username,
-        ProcessID,
+        User,
+        Pid,
+        AssemblyName,
+        ModuleILPath,
         EventData,
         EventTime,
         ProviderGUID,
@@ -58,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWDotNetRundown policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDotNetRundown()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWDotNetRundown policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDotNetRundown()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsNetworkUsage policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsNetworkUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsNetworkUsage policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsNetworkUsage()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

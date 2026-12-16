@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.ETW.WMIEventing
-//NOTE: WMI event consumer/filter/binding created or deleted (WMI-Activity EID 11); Operation holds the class and consumer name
+//NOTE: WMI event consumer/filter/binding created or deleted (WMI-Activity EID 11); Operation holds the class and consumer name; User = WMI operation user (event), ProcessUser = account of the acting process (process tracker)
 .create table WindowsETWWMIEventing (
     Timestamp: datetime,
     Hostname: string,
@@ -7,19 +7,19 @@
     NamespaceName: string,
     User: string,
     ProcessName: string,
-    ImageName: string,
+    Exe: string,
     CommandLine: string,
-    Username: string,
-    ProcessPid: long,
+    ProcessUser: string,
+    Pid: long,
     IsLocal: bool,
     ClientMachine: string,
     ClientMachineFQDN: string,
-    EventId: int,
+    EventID: int,
     CorrelationId: string,
     OperationId: string,
     GroupOperationId: string,
     EventTime: datetime,
-    Process: dynamic,
+    ProcessInfo: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -35,19 +35,19 @@
         NamespaceName = tostring(RawData.NamespaceName),
         User = tostring(RawData.User),
         ProcessName = tostring(RawData.Process.Name),
-        ImageName = tostring(RawData.Process.ImageName),
+        Exe = tostring(RawData.Process.ImageName),
         CommandLine = tostring(RawData.Process.CommandLine),
-        Username = tostring(RawData.Process.Username),
-        ProcessPid = tolong(RawData.Process.Pid),
+        ProcessUser = tostring(RawData.Process.Username),
+        Pid = tolong(RawData.Process.Pid),
         IsLocal = tobool(RawData.IsLocal),
         ClientMachine = tostring(RawData.ClientMachine),
         ClientMachineFQDN = tostring(RawData.ClientMachineFQDN),
-        EventId = toint(RawData.EventId),
+        EventID = toint(RawData.EventId),
         CorrelationId = tostring(RawData.CorrelationId),
         OperationId = tostring(RawData.OperationId),
         GroupOperationId = tostring(RawData.GroupOperationId),
         EventTime = todatetime(RawData.EventTime),
-        Process = RawData.Process
+        ProcessInfo = RawData.Process
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
@@ -56,19 +56,19 @@
         NamespaceName,
         User,
         ProcessName,
-        ImageName,
+        Exe,
         CommandLine,
-        Username,
-        ProcessPid,
+        ProcessUser,
+        Pid,
         IsLocal,
         ClientMachine,
         ClientMachineFQDN,
-        EventId,
+        EventID,
         CorrelationId,
         OperationId,
         GroupOperationId,
         EventTime,
-        Process,
+        ProcessInfo,
         Artifact,
         Organization,
         ClientId,
@@ -76,5 +76,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWWMIEventing policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWWMIEventing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWWMIEventing policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWWMIEventing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

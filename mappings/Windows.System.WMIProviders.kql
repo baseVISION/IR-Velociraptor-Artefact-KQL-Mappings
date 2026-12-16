@@ -1,11 +1,13 @@
 //ARTIFACT: Windows.System.WMIProviders
+//NOTE: Timestamp = collection time (no event time in output); OSPath = provider DLL/EXE from the CLSID registration (may contain unexpanded %SystemRoot%)
+//NOTE: upstream covers only __Win32Provider in root/cimv2 and HKLM\SOFTWARE\Classes\CLSID (no WOW6432Node / per-user CLSIDs, no hash) - pair with Windows.Persistence.PermanentWMIEvents and COM hijack artifacts
 .create table WindowsSystemWMIProviders (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
-    CLSID: string,
+    OSPath: string,
     ServerType: string,
-    BinaryPath: string,
+    CLSID: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -16,18 +18,18 @@
 .create-or-alter function RouteWindowsSystemWMIProviders() {
     RawVelociraptorEvents
     | where Artifact == "Windows.System.WMIProviders"
-    | extend 
+    | extend
         Name = tostring(RawData.Name),
-        CLSID = tostring(RawData.CLSID),
+        OSPath = tostring(RawData.BinaryPath),
         ServerType = tostring(RawData.ServerType),
-        BinaryPath = tostring(RawData.BinaryPath)
-    | project 
-        Timestamp, 
-        Hostname, 
+        CLSID = tostring(RawData.CLSID)
+    | project
+        Timestamp,
+        Hostname,
         Name,
-        CLSID,
+        OSPath,
         ServerType,
-        BinaryPath,
+        CLSID,
         Artifact,
         Organization,
         ClientId,
@@ -35,4 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemWMIProviders policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWMIProviders()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSystemWMIProviders policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemWMIProviders()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

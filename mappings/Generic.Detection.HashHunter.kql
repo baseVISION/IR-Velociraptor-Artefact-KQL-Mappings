@@ -1,17 +1,18 @@
 //ARTIFACT: Generic.Detection.HashHunter
+//NOTE: Timestamp = file mtime of the hash hit (as the other file-hit tables); file times before 1971 (Btime 0001 without statx) = null; digests not selected in HashSelector stay empty
 .create table GenericDetectionHashHunter (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Name: string,
+    FileName: string,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
     Size: long,
     Mtime: datetime,
-    Atime: datetime,
-    Ctime: datetime,
     Btime: datetime,
-    HashMD5: string,
-    HashSHA1: string,
-    HashSHA256: string,
+    Ctime: datetime,
+    Atime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,35 +23,41 @@
 .create-or-alter function RouteGenericDetectionHashHunter() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Detection.HashHunter"
-    | extend 
+    | extend
+        Mtime_ = todatetime(RawData.Timestamps.Mtime),
+        Atime_ = todatetime(RawData.Timestamps.Atime),
+        Ctime_ = todatetime(RawData.Timestamps.Ctime),
+        Btime_ = todatetime(RawData.Timestamps.Btime)
+    | extend
         OSPath = tostring(RawData.OSPath),
-        Name = tostring(RawData.Name),
+        FileName = tostring(RawData.Name),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        MD5 = tostring(RawData.Hash.MD5),
         Size = tolong(RawData.Size),
-        Mtime = todatetime(RawData.Timestamps.Mtime),
-        Atime = todatetime(RawData.Timestamps.Atime),
-        Ctime = todatetime(RawData.Timestamps.Ctime),
-        Btime = todatetime(RawData.Timestamps.Btime),
-        HashMD5 = tostring(RawData.Hash.MD5),
-        HashSHA1 = tostring(RawData.Hash.SHA1),
-        HashSHA256 = tostring(RawData.Hash.SHA256)
-    | project 
-        Timestamp, 
-        Hostname, 
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         OSPath,
-        Name,
+        FileName,
+        SHA256,
+        SHA1,
+        MD5,
         Size,
         Mtime,
-        Atime,
-        Ctime,
         Btime,
-        HashMD5,
-        HashSHA1,
-        HashSHA256,
+        Ctime,
+        Atime,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericDetectionHashHunter policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericDetectionHashHunter()","IsTransactional":false}]'
+.alter table GenericDetectionHashHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionHashHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

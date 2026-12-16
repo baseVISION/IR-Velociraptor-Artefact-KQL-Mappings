@@ -1,17 +1,17 @@
 //ARTIFACT: Windows.Detection.PsexecService
-//NOTE: New service whose binary matches the yara rule (default: 'psexec' string); Timestamp = detection time (now() right after the WMI service creation event), ChildProcess = up to 2 children of the service process
+//NOTE: New service whose binary matches the yara rule (default: 'psexec' string); Timestamp = detection time (now() epoch seconds, right after the WMI service creation event), ChildProcess = up to 2 children of the service process (always an array: upstream emits a single dict for one child); StringContext = yara hexdump lines
 .create table WindowsDetectionPsexecService (
     Timestamp: datetime,
     Hostname: string,
     ServiceName: string,
     PathName: string,
     ChildProcess: dynamic,
-    PID: long,
+    Pid: long,
     ServiceType: string,
     FileSize: long,
     Modified: datetime,
     StringOffset: long,
-    StringContext: string,
+    StringContext: dynamic,
     DetectionTime: datetime,
     Artifact: string,
     Organization: string,
@@ -26,14 +26,14 @@
     | extend
         ServiceName = tostring(RawData.ServiceName),
         PathName = tostring(RawData.PathName),
-        ChildProcess = RawData.ChildProcess,
-        PID = tolong(RawData.PID),
+        ChildProcess = iff(gettype(RawData.ChildProcess) == "dictionary", pack_array(RawData.ChildProcess), RawData.ChildProcess),
+        Pid = tolong(RawData.PID),
         ServiceType = tostring(RawData.ServiceType),
         FileSize = tolong(RawData.FileSize),
         Modified = todatetime(RawData.Modified),
         StringOffset = tolong(RawData.StringOffset),
-        StringContext = tostring(RawData.StringContext),
-        DetectionTime = todatetime(RawData.Timestamp)
+        StringContext = RawData.StringContext,
+        DetectionTime = iff(gettype(RawData.Timestamp) in ("long", "int", "real", "double"), unixtime_seconds_todatetime(todouble(RawData.Timestamp)), todatetime(RawData.Timestamp))
     | extend Timestamp = coalesce(DetectionTime, Timestamp)
     | project
         Timestamp,
@@ -41,7 +41,7 @@
         ServiceName,
         PathName,
         ChildProcess,
-        PID,
+        Pid,
         ServiceType,
         FileSize,
         Modified,

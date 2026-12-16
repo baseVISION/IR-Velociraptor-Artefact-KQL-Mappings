@@ -3,7 +3,7 @@
 .create table WindowsApplicationsOfficeMacros (
     Timestamp: datetime,
     Hostname: string,
-    filename: string,
+    FileName: string,
     ModuleName: string,
     Type: string,
     StreamName: string,
@@ -19,7 +19,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.OfficeMacros"
     | extend
-        filename = tostring(RawData.filename),
+        FileName = tostring(RawData.filename),
         ModuleName = tostring(RawData.ModuleName),
         Type = tostring(RawData.Type),
         StreamName = tostring(RawData.StreamName),
@@ -27,7 +27,7 @@
     | project
         Timestamp,
         Hostname,
-        filename,
+        FileName,
         ModuleName,
         Type,
         StreamName,
@@ -39,5 +39,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsOfficeMacros policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeMacros()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsOfficeMacros policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeMacros()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

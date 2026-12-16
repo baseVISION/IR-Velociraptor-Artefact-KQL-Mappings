@@ -49,5 +49,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemRecallWindowCaptureEvent policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRecallWindowCaptureEvent()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemRecallWindowCaptureEvent policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRecallWindowCaptureEvent()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

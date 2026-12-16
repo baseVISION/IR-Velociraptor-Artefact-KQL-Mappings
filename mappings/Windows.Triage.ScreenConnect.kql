@@ -43,8 +43,7 @@
         IngestionTime
 }
 
-.alter table WindowsTriageScreenConnectWebshells policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectWebshells()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTriageScreenConnectWebshells policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectWebshells()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Triage.ScreenConnect/WebshellsUsn
 //NOTE: USN journal entries of aspx/ashx files under ScreenConnect App_Extensions (shells that were cleaned up); Timestamp = USN record time
@@ -97,17 +96,17 @@
         IngestionTime
 }
 
-.alter table WindowsTriageScreenConnectWebshellsUsn policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectWebshellsUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTriageScreenConnectWebshellsUsn policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectWebshellsUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Triage.ScreenConnect/UserXml
-//NOTE: ScreenConnect User.xml (reset by the CVE-2024-1709 setup-wizard exploit); Users = parsed Users.User element(s) with the Password hash blanked (hash stays only in RawData); Timestamp = User.xml Mtime
+//NOTE: ScreenConnect User.xml (reset by the CVE-2024-1709 setup-wizard exploit); Users = parsed Users.User element(s) incl. the Password hash; PasswordHashes = the Password values; Timestamp = User.xml Mtime
 .create table WindowsTriageScreenConnectUserXml (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
     UserNames: dynamic,
     Emails: dynamic,
+    PasswordHashes: dynamic,
     Mtime: datetime,
     Atime: datetime,
     Ctime: datetime,
@@ -127,11 +126,12 @@
         OSPath = tostring(RawData.OSPath),
         UserNames = extract_all(@'[{,]"Name":"([^"]*)"', tostring(RawData.UserXml)),
         Emails = extract_all(@'[{,]"Email":"([^"]*)"', tostring(RawData.UserXml)),
+        PasswordHashes = extract_all(@'[{,]"Password":"([^"]*)"', tostring(RawData.UserXml)),
         Mtime = todatetime(RawData.FileTimestamps.Mtime),
         Atime = todatetime(RawData.FileTimestamps.Atime),
         Ctime = todatetime(RawData.FileTimestamps.Ctime),
         Btime = todatetime(RawData.FileTimestamps.Btime),
-        Users = todynamic(replace_regex(tostring(RawData.UserXml), @'"Password":"[^"]*"', '"Password":"<removed>"'))
+        Users = RawData.UserXml
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
@@ -139,6 +139,7 @@
         OSPath,
         UserNames,
         Emails,
+        PasswordHashes,
         Mtime,
         Atime,
         Ctime,
@@ -151,15 +152,14 @@
         IngestionTime
 }
 
-.alter table WindowsTriageScreenConnectUserXml policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectUserXml()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTriageScreenConnectUserXml policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectUserXml()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Triage.ScreenConnect/SecurityEvents
 //NOTE: security.db SecurityEvent rows stacked by UserAgent/UrlReferrer/UserName (upstream GROUP BY typo 'UserSoure'); EventType/OperationResult/NetworkAddress of the first row of each group; Timestamp = Earliest
 .create table WindowsTriageScreenConnectSecurityEvents (
     Timestamp: datetime,
     Hostname: string,
-    UserName: string,
+    User: string,
     NetworkAddress: string,
     EventType: string,
     OperationResult: string,
@@ -180,7 +180,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Triage.ScreenConnect/SecurityEvents"
     | extend
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         NetworkAddress = tostring(RawData.NetworkAddress),
         EventType = tostring(RawData.EventType),
         OperationResult = tostring(RawData.OperationResult),
@@ -194,7 +194,7 @@
     | project
         Timestamp,
         Hostname,
-        UserName,
+        User,
         NetworkAddress,
         EventType,
         OperationResult,
@@ -211,11 +211,10 @@
         IngestionTime
 }
 
-.alter table WindowsTriageScreenConnectSecurityEvents policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectSecurityEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTriageScreenConnectSecurityEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectSecurityEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Triage.ScreenConnect/Files
-//NOTE: ScreenConnect files (Windows.Search.FileFinder rows, Upload only with UploadFiles); Timestamp = MTime
+//NOTE: ScreenConnect files (Windows.Search.FileFinder rows, Upload only with UploadFiles); Timestamp = Mtime
 .create table WindowsTriageScreenConnectFiles (
     Timestamp: datetime,
     Hostname: string,
@@ -223,10 +222,10 @@
     Size: long,
     SHA256: string,
     MD5: string,
-    MTime: datetime,
-    ATime: datetime,
-    CTime: datetime,
-    BTime: datetime,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
     Mode: string,
     IsDir: bool,
     Keywords: string,
@@ -249,10 +248,10 @@
         Size = tolong(RawData.Size),
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
-        MTime = todatetime(RawData.MTime),
-        ATime = todatetime(RawData.ATime),
-        CTime = todatetime(RawData.CTime),
-        BTime = todatetime(RawData.BTime),
+        Mtime = todatetime(RawData.MTime),
+        Atime = todatetime(RawData.ATime),
+        Ctime = todatetime(RawData.CTime),
+        Btime = todatetime(RawData.BTime),
         Mode = tostring(RawData.Mode),
         IsDir = tobool(RawData.IsDir),
         Keywords = tostring(RawData.Keywords),
@@ -260,7 +259,7 @@
         Hash = RawData.Hash,
         Upload = RawData.Upload,
         Data = RawData.Data
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -268,10 +267,10 @@
         Size,
         SHA256,
         MD5,
-        MTime,
-        ATime,
-        CTime,
-        BTime,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
         Mode,
         IsDir,
         Keywords,
@@ -286,5 +285,4 @@
         IngestionTime
 }
 
-.alter table WindowsTriageScreenConnectFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsTriageScreenConnectFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsTriageScreenConnectFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

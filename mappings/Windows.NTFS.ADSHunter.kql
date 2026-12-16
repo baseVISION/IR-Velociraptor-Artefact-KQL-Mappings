@@ -1,18 +1,23 @@
 //ARTIFACT: Windows.NTFS.ADSHunter
+//NOTE: Timestamp = Mtime of the host file (Mtime/Atime/Ctime/Btime = $SI times of the host file). ZoneId/HostURL/ReferrerURL parsed from Zone.Identifier content. AdsContent = first 1 KiB, only reliable for text streams (binary bytes become U+FFFD). MFTId = MFT entry from Inode (entry-type-id). Upload only with UploadDataStream=Y.
 .create table WindowsNTFSADSHunter (
     Timestamp: datetime,
     Hostname: string,
-    Size: long,
-    OSPath: string,
+    HostPath: string,
     AdsName: string,
-    Inode: string,
-    HostObject: string,
-    HostTimestampsSI: dynamic,
-    HostTimestampsMtime: datetime,
-    HostTimestampsCtime: datetime,
-    HostTimestampsAtime: datetime,
-    HostTimestampsBtime: datetime,
+    OSPath: string,
+    Size: long,
+    ZoneId: int,
+    HostURL: string,
+    ReferrerURL: string,
     AdsContent: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Btime: datetime,
+    MFTId: long,
+    Inode: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -24,32 +29,45 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.NTFS.ADSHunter"
     | extend 
-        Size = tolong(RawData.Size),
-        OSPath = tostring(RawData.OSPath),
+        HostPath = tostring(RawData.HostObject),
         AdsName = tostring(RawData.AdsName),
+        OSPath = tostring(RawData.OSPath),
+        Size = tolong(RawData.Size),
+        AdsContent = tostring(RawData.AdsContent),
+        Mtime_ = todatetime(RawData.HostTimestampsSI.Mtime),
+        Atime_ = todatetime(RawData.HostTimestampsSI.Atime),
+        Ctime_ = todatetime(RawData.HostTimestampsSI.Ctime),
+        Btime_ = todatetime(RawData.HostTimestampsSI.Btime),
         Inode = tostring(RawData.Inode),
-        HostObject = tostring(RawData.HostObject),
-        HostTimestampsSI = RawData.HostTimestampsSI,
-        HostTimestampsMtime = todatetime(RawData.HostTimestampsSI.Mtime),
-        HostTimestampsCtime = todatetime(RawData.HostTimestampsSI.Ctime),
-        HostTimestampsAtime = todatetime(RawData.HostTimestampsSI.Atime),
-        HostTimestampsBtime = todatetime(RawData.HostTimestampsSI.Btime),
-        AdsContent = tostring(RawData.AdsContent)
-    | extend Timestamp = HostTimestampsMtime
+        Upload = RawData.Upload
+    | extend
+        ZoneId = toint(extract(@'ZoneId=(\d+)', 1, AdsContent)),
+        HostURL = extract(@'HostUrl=([^\r\n]+)', 1, AdsContent),
+        ReferrerURL = extract(@'ReferrerUrl=([^\r\n]+)', 1, AdsContent),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        MFTId = tolong(split(Inode, "-")[0])
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project 
         Timestamp, 
         Hostname, 
-        Size,
-        OSPath,
+        HostPath,
         AdsName,
-        Inode,
-        HostObject,
-        HostTimestampsSI,
-        HostTimestampsMtime,
-        HostTimestampsCtime,
-        HostTimestampsAtime,
-        HostTimestampsBtime,
+        OSPath,
+        Size,
+        ZoneId,
+        HostURL,
+        ReferrerURL,
         AdsContent,
+        Mtime,
+        Atime,
+        Ctime,
+        Btime,
+        MFTId,
+        Inode,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -57,4 +75,4 @@
         IngestionTime
 }
 
-.alter table WindowsNTFSADSHunter policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSADSHunter()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsNTFSADSHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSADSHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

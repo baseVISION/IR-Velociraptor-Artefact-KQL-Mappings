@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.Events.InfostealerExec
-//NOTE: Timestamp = eslogger exec time. CommandLine of DsclAuthonly/OsascriptPasswordPrompt hits can contain the password the victim typed - handle the table accordingly
+//NOTE: Timestamp = eslogger exec time. CommandLine of DsclAuthonly/OsascriptPasswordPrompt hits can contain the password the victim typed (mapped on purpose, responders need it) - handle the table accordingly
 .create table MacOSEventsInfostealerExec (
     Timestamp: datetime,
     Hostname: string,
@@ -11,7 +11,7 @@
     CallerSigningId: string,
     CallerTeamId: string,
     CallerPpid: long,
-    Uid: long,
+    Uid: string,
     Time: datetime,
     Artifact: string,
     Organization: string,
@@ -32,7 +32,7 @@
         CallerSigningId = tostring(RawData.CallerSigningId),
         CallerTeamId = tostring(RawData.CallerTeamId),
         CallerPpid = tolong(RawData.CallerPpid),
-        Uid = tolong(RawData.Uid),
+        Uid = tostring(RawData.Uid),
         Time = todatetime(RawData.Time)
     | extend Timestamp = coalesce(Time, Timestamp)
     | project
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table MacOSEventsInfostealerExec policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSEventsInfostealerExec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSEventsInfostealerExec policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSEventsInfostealerExec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

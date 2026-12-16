@@ -1,0 +1,1006 @@
+//ARTIFACT: Linux.Supertimeline.Timeline
+// Linux Supertimeline  -  unions all event-timed Linux tables into the WindowsSupertimeline() output schema
+// (EventTime, Hostname, EventCategory, EventType, User, Description, Path, Hash, SourceArtifact, AlsoSeenIn, IsNoise,
+// Details, Organization, ClientId, FlowId, IngestionTime), so both can be unioned for mixed environments.
+// Same parameters too: includeNoise, deduplicate (SupertimelineDedup, analysis/Supertimeline.Common.kql:
+// the same SSH login from auth.log, carved logs and the journal becomes one row, AlsoSeenIn lists the others).
+//
+// Journal (both journal legs, shared classifier _journalDescribe): typed one-line descriptions for OpenSSH, sudo, su,
+// pkexec, PAM, shadow-utils (account/group/password changes), systemd-logind sessions, systemd units, kernel (USB,
+// out-of-tree modules, segfaults, firewall), cron, package managers, containerd and audit. Unknown identifiers keep
+// "[Journal] <identifier> | <first line>" and are never noise: an unknown daemon may be the attacker's.
+//
+// Noise (IsNoise = true, hidden unless includeNoise=true; the source tables keep every row):
+//   journal       PAM session opened/closed, sshd disconnects and [preauth] closes, sshd listening, gshadow duplicates,
+//                 distro cron jobs, boot/timer units of a stock distro, network/desktop/time-sync daemons
+//   processes     kernel threads (PID 2 and its children, no executable), process exit (the start row has the details)
+//   packages      bulk runs: >= 50 distinct packages of one host within a 10-minute session (RPM rows, apt
+//                 Install+Upgrade; repeated collections count once). apt runs with a Requested-By user are never noise.
+//   SUID          distro SUID binaries (passwd, su, sudo, mount, ...) under /usr/ older than the host's first package
+//                 transaction (package managers keep the archive Mtime). Any other binary with the SUID bit stays
+//                 visible, also when old ("chmod u+s" changes only the ctime). Hosts without package data keep every row.
+// Not noise, ever: SSH logins, sudo/su/pkexec commands, account changes, USB, unknown journal identifiers.
+//
+// Every leg uses the time the EVENT happened. Collection-time snapshots (users, groups, services, mounts,
+// modules, packages without install time, crontab lines, authorized_keys, ...) are not on the timeline:
+// LinuxPersistenceOverview() shows them. Exceptions are marked "(at collection)" with Details.TimeSource.
+//
+// Categories & EventTypes (LinuxSupertimelineSchema() lists them with their source tables):
+//   Execution      -  ProcessCreation, ProcessExecution, ProcessStart, ProcessExit, ShellCommand
+//   Authentication -  UserLogin, UserLogout, SystemBoot, SystemShutdown, SSHLogin, SSHLoginCarved
+//   EventLog       -  Journal, JournalEvent
+//   Persistence    -  CronFileModified, SystemdTimerModified, PAMConfigModified, LdPreloadModified, BashLogoutModified
+//   FileSystem     -  SUIDFileModified, ImmutableFileModified
+//   Install        -  PackageInstalled, SnapInstalled, AptTransaction
+//   UserActivity   -  RecentlyUsed
+//   Detection      -  DetectRaptorWebhistory, DetectRaptorYaraWebshell, PHP2Shell, DetectRaptorYaraProcess, YaraProcess
+//   Network        -  ConnectionProcessStart
+//
+// No macOS timeline: no hunt collects macOS artifacts.
+//
+// Usage:
+//   LinuxSupertimeline(ago(30d), now())
+//   LinuxSupertimeline(ago(7d), now(), targetHostname="web01")
+//   LinuxSupertimeline(ago(7d), now(), filterEventCategory="Authentication,Execution")
+//   LinuxSupertimeline(ago(7d), now(), filterEventType="SSHLogin", filterDescription="Failed")
+
+.create-or-alter function with (folder="Analysis", docstring="Linux supertimeline  -  unions all event-timed Linux artifact tables into the WindowsSupertimeline() schema.", skipvalidation="true")
+LinuxSupertimeline(
+    startTime:datetime,
+    endTime:datetime,
+    targetHostname:string = "",
+    targetOrg:string = "",
+    filterEventCategory:string = "",
+    filterEventType:string = "",
+    filterPath:string = "",
+    filterUser:string = "",
+    filterDescription:string = "",
+    filterHash:string = "",
+    includeNoise:bool = false,
+    deduplicate:bool = true
+) {
+    let _start = startTime;
+    let _end = endTime;
+    let _host = targetHostname;
+    let _org = targetOrg;
+    let _fCategoryList = iff(isempty(filterEventCategory), dynamic([]), split(filterEventCategory, ","));
+    let _fTypeList     = iff(isempty(filterEventType), dynamic([]), split(filterEventType, ","));
+    let _fPath = filterPath;
+    let _fUser = filterUser;
+    let _fDescription = filterDescription;
+    let _fHash = filterHash;
+    let _incNoise = includeNoise;
+    let _dedup = deduplicate;
+    let _descMax = 300;
+    // Hash output format: strongest available hash, "<ALGO>:<lower-case hex>", "" if none
+    let _hashStr = (sha256:string, sha1:string, md5:string) {
+        case(isnotempty(sha256), strcat("SHA256:", tolower(sha256)),
+             isnotempty(sha1),   strcat("SHA1:",   tolower(sha1)),
+             isnotempty(md5),    strcat("MD5:",    tolower(md5)),
+             "")
+    };
+    // Journal classifier (both journal legs): typed one-line descriptions for what a responder looks for
+    // (OpenSSH, sudo, su, pkexec, PAM, shadow-utils, systemd-logind, systemd units, kernel, cron, packages, containerd, audit)
+    // and IsNoise for known bookkeeping. Unknown identifiers keep "[Journal] <identifier> | <first line>" and are never noise.
+    let _seg = (label:string, v:string) { iff(isempty(v), "", strcat(" | ", label, v)) };
+    // systemd units that start/stop on every boot or timer run of a stock distro (prefix match, lower-case)
+    // stock units by full name (optional @instance) and unit suffix: a planted "systemd-netupdate.service" or
+    // "dbus-helper.service" must stay visible. Prefix families only for desktop session units.
+    let _unitNoise = @"^((user|user-runtime-dir|getty|serial-getty|console-getty|container-getty|modprobe|ifup|dbus|dbus-broker|cron|crond|anacron|rsyslog|syslog|ssh|sshd|apt-daily|apt-daily-upgrade|apt-news|apt-listchanges|dpkg-db-backup|man-db|logrotate|e2scrub_all|e2scrub_reap|e2scrub|fstrim|motd-news|snapd|snapd\.[a-z-]+|networkmanager|networkmanager-wait-online|networkmanager-dispatcher|modemmanager|polkit|udisks2|accounts-daemon|packagekit|packagekit-offline-update|unattended-upgrades|networkd-dispatcher|rtkit-daemon|upower|wpa_supplicant|avahi-daemon|cups|cups-browsed|gdm|gdm3|lightdm|chrony|chronyd|ntp|ntpd|ntpsec|irqbalance|multipathd|lvm2-monitor|lvm2-lvmpolld|lvm2-pvscan|blk-availability|keyboard-setup|kmod-static-nodes|plymouth|plymouth-[a-z-]+|setvtrgb|ufw|apparmor|finalrd|cloud-init|cloud-init-local|cloud-init-main|cloud-init-network|cloud-init-hotplugd|cloud-config|cloud-final|grub-common|grub-initrd-fallback|secureboot-db|sysstat|sysstat-collect|sysstat-summary|update-notifier-[a-z-]+|fwupd|fwupd-refresh|thermald|kerneloops|dmesg|ua-timer|ua-reboot-cmds|ua-messaging|ua-auto-attach|ubuntu-advantage|ubuntu-fan|ubuntu-pro-esm-cache|pollinate|tuned|firewalld|auditd|dnf-makecache|sssd|rngd|kdump|mdmonitor|smartd|smartmontools|atd|console-setup|networking|nftables|open-vm-tools|vgauth|qemu-guest-agent|walinuxagent|hv-kvp-daemon|hv-vss-daemon|hv-fcopy-daemon|google-guest-agent|google-osconfig-agent|google-startup-scripts|google-shutdown-scripts|google-oslogin-cache|amazon-ssm-agent|snap\.amazon-ssm-agent\.amazon-ssm-agent|ec2-instance-connect|ec2-instance-connect-hostkey-harvesting|rc-local|alsa-restore|alsa-state|bluetooth|colord|switcheroo-control|power-profiles-daemon|wtmpdb-update-boot|dm-event|uuidd|whoopsie|apport|apport-autoreport|pipewire|pipewire-pulse|wireplumber|pulseaudio|gvfs-[a-z-]+|at-spi-dbus-bus|dconf|gpg-agent|gpg-agent-[a-z-]+|dirmngr|ssh-agent|keyboxd|ldconfig|plocate-updatedb|updatedb|mlocate-updatedb|phpsessionclean|certbot|ssl-cert|ondemand|systemd-journald|systemd-journal-flush|systemd-journal-catalog-update|systemd-journald-audit|systemd-journald-dev-log|systemd-journald-varlink|systemd-logind|systemd-udevd|systemd-udevd-control|systemd-udevd-kernel|systemd-udev-trigger|systemd-udev-settle|systemd-udev-load-credentials|systemd-timesyncd|systemd-resolved|systemd-networkd|systemd-networkd-wait-online|systemd-networkd-persistent-storage|systemd-tmpfiles-clean|systemd-tmpfiles-setup|systemd-tmpfiles-setup-dev|systemd-tmpfiles-setup-dev-early|systemd-sysctl|systemd-modules-load|systemd-random-seed|systemd-remount-fs|systemd-update-utmp|systemd-update-utmp-runlevel|systemd-user-sessions|systemd-fsck-root|systemd-fsck|systemd-binfmt|systemd-hostnamed|systemd-localed|systemd-timedated|systemd-backlight|systemd-rfkill|systemd-machine-id-commit|systemd-sysusers|systemd-hwdb-update|systemd-update-done|systemd-growfs|systemd-growfs-root|systemd-pcrphase|systemd-pcrphase-sysinit|systemd-pcrphase-initrd|systemd-pcrmachine|systemd-pcrfs-root|systemd-pcrfs|systemd-tpm2-setup|systemd-tpm2-setup-early|systemd-ask-password-console|systemd-ask-password-wall|systemd-ask-password-plymouth|systemd-boot-update|systemd-boot-random-seed|systemd-firstboot|systemd-vconsole-setup|systemd-time-wait-sync|systemd-quotacheck|systemd-repart|systemd-oomd|systemd-homed|systemd-userdbd|systemd-battery-check|systemd-creds|systemd-confext|systemd-sysext|systemd-hibernate-resume|systemd-soft-reboot|systemd-suspend|systemd-hibernate|systemd-hybrid-sleep|systemd-suspend-then-hibernate|systemd-poweroff|systemd-reboot|systemd-halt|systemd-kexec|systemd-exit|systemd-coredump|systemd-pstore|systemd-initctl|systemd-bless-boot|systemd-boot-check-no-failures|systemd-portabled|systemd-importd|systemd-machined|systemd-nspawn|systemd-mountfsd|systemd-nsresourced|systemd-sysupdate|systemd-sysupdate-reboot|systemd-cryptsetup|systemd-veritysetup|systemd-bsod|systemd-hostnamed|systemd-timedated|systemd-rfkill)(@[^.]*)?\.(service|socket|timer|path)|(session-|app-[^@]*@|dbus-:|vte-spawn-|gnome-|xdg-|tracker-|evolution-|initrd-).*|.*\.(target|mount|automount|slice|scope|device|swap))$";
+    // daemons whose untyped lines are bookkeeping (typed lines of these identifiers are checked first)
+    let _identNoise = @"^(networkmanager|dhclient|dhcpcd|systemd-networkd|systemd-resolved|systemd-timesyncd|systemd-journald|systemd-udevd|chronyd|ntpd|snapd|packagekitd|packagekit|rsyslogd|gnome-.*|gdm.*|gsd-.*|dbus-daemon|dbus-broker|avahi-daemon|modemmanager|wpa_supplicant|pulseaudio|pipewire.*|wireplumber|rtkit-daemon|udisksd|fwupd|thermald|colord|cupsd|kerneloops|whoopsie|anacron|dockerd|containerd|\(.*\))$";
+    let _cronNoise = @"run-parts|debian-sa1|/usr/lib/sysstat|/usr/lib64/sa/|e2scrub|popularity-contest|sessionclean|test -x /usr/sbin/anacron|0anacron|/etc/cron\.|logrotate|certbot -q renew|/usr/share/mdadm|apt-compat|update-motd";
+    // explicit input schema: in a query-level let, T:(*) cannot resolve column names (ADX returns HTTP 400
+    // without a message); listed columns are bound, all other columns of T pass through unchanged
+    let _journalDescribe = (T:(_ident:string, Message:string, Transport:string, Uid:string)) {
+        T
+        | extend _id = tolower(_ident), _m = trim(@"\s+", extract(@"^([^\r\n]*)", 1, Message))
+        | extend _fam = case(
+            Transport == "audit" or _id in ("audit", "auditd", "audispd") or _m startswith "audit: ",       "audit",
+            _m matches regex @"^pam_unix\([^:]+:session\): session (opened|closed)" or _m matches regex @"^pam_unix\([^)]*\): (check pass|conversation failed|auth could not identify)", "pamnoise",
+            _m matches regex @"^pam_unix\([^:]+:auth\): authentication failure",                            "pamfail",
+            _m matches regex @"^pam_unix\([^:]+:chauthtok\): password changed for " or _m matches regex @"^password for '[^']+' changed by", "passwd",
+            _id in ("sshd", "sshd-session", "sshd-auth"),                                                    "sshd",
+            _id == "sudo" and _m matches regex @"^\S+ : .*COMMAND=",                                         "sudo",
+            _id == "su" and _m matches regex @"^(FAILED SU )?\(to \S+\) \S+ on ",                           "su",
+            _id == "pkexec" and _m matches regex @"^\S+: (Executing command|Error executing command)",      "pkexec",
+            _id in ("useradd", "userdel", "usermod", "groupadd", "groupdel", "groupmod", "gpasswd", "chage", "newusers", "adduser", "deluser", "passwd", "chpasswd"), "account",
+            _id == "systemd-logind",                                                                        "logind",
+            _id == "systemd",                                                                               "systemd",
+            _id == "kernel" or Transport == "kernel",                                                       "kernel",
+            _id in ("cron", "crond"),                                                                       "cron",
+            _id == "crontab",                                                                               "crontab",
+            _id in ("yum", "dnf", "dnf-automatic", "rpm", "zypper", "dpkg", "apt", "apt-get"),               "package",
+            _id == "containerd" and _m has "starting signal loop",                                          "container",
+            _id == "login",                                                                                 "login",
+            "")
+        // ---- audit (journal transport audit, auditd via syslog, kernel "audit: type=")
+        | extend _ad = iff(_fam == "audit", replace_regex(_m, @"^audit: ", ""), "")
+        | extend _aType = iff(_fam != "audit", "", coalesce(extract(@"^(?:type=)?([A-Z][A-Z_]+)\b", 1, _ad),
+                              case(_ad startswith "type=1400" or _ad startswith "type=1107", "AVC", _ad startswith "type=1300", "SYSCALL", _ad startswith "type=1309", "EXECVE",
+                                   _ad startswith "type=1327", "PROCTITLE", _ad startswith "type=1100", "USER_AUTH", _ad startswith "type=1101", "USER_ACCT",
+                                   _ad startswith "type=1103", "CRED_ACQ", _ad startswith "type=1104", "CRED_DISP", _ad startswith "type=1110", "CRED_REFR",
+                                   _ad startswith "type=1105", "USER_START", _ad startswith "type=1106", "USER_END", _ad startswith "type=1006", "LOGIN",
+                                   _ad startswith "type=1130", "SERVICE_START", _ad startswith "type=1131", "SERVICE_STOP", _ad startswith "type=1334", "BPF",
+                                   _ad startswith "type=1114", "ADD_USER", _ad startswith "type=1115", "DEL_USER", _ad startswith "type=1116", "ADD_GROUP",
+                                   _ad startswith "type=1117", "DEL_GROUP", _ad startswith "type=1305", "CONFIG_CHANGE", _ad startswith "type=1112", "USER_LOGIN",
+                                   extract(@"^type=(\d+)", 1, _ad))))
+        | extend _aAcct = extract(@"\bacct=""?([^"" ]+)", 1, _ad), _aExe = extract(@"\bexe=""?([^"" ]+)", 1, _ad), _aFail = _ad has "res=failed"
+        // ---- sshd
+        | extend _sRes = extract(@"^(Accepted|Failed) \S+ for ", 1, _m), _sMeth = extract(@"^(?:Accepted|Failed) (\S+) for ", 1, _m),
+                 _sUser = iff(_fam == "sshd", coalesce(extract(@" for (?:invalid user )?(\S*) from \S+ port", 1, _m), extract(@"^Invalid user (\S*) from ", 1, _m)), ""),
+                 _sFrom = extract(@" from (\S+) port \d+", 1, _m)
+        // ---- sudo / su / pkexec
+        | extend _suU = extract(@"^(\S+) : ", 1, _m), _suFail = extract(@"^\S+ : ([^=;]+?) ;", 1, _m), _suT = extract(@"\bUSER=([^ ;\]]+)", 1, _m),
+                 _suCmd = extract(@"COMMAND=(.*?)\]?$", 1, _m), _suPwd = extract(@"\b(?:PWD|CWD)=([^;\]]*?)\s*[;\]]", 1, _m)
+        | extend _su = extract_all(@"^(FAILED SU )?\(to (\S+)\) (\S+) on (\S+)", _m)[0]
+        // ---- accounts
+        | extend _acU = case(_fam == "passwd", coalesce(extract(@"password changed for (\S+)", 1, _m), extract(@"^password for '([^']+)'", 1, _m)),
+                             _fam == "pamfail", extract(@"\buser=(\S+)", 1, _m),
+                             coalesce(extract(@"\bname=([^,]+)", 1, _m), extract(@"^(?:add|delete) '([^']+)'", 1, _m), extract(@"^user (\S+) (?:added|removed) by", 1, _m),
+                                      extract(@"user (?:name )?'([^']+)'", 1, _m), extract(@"^group '([^']+)' removed", 1, _m), extract(@"^removed group '([^']+)'", 1, _m),
+                                      extract(@"expiry for (\S+)", 1, _m)))
+        | extend _acG = coalesce(extract(@" (?:to|from) group '?([^' ]+)'?", 1, _m), extract(@"GID=(\d+)", 1, _m))
+        // ---- systemd units
+        | extend _sdVerb = extract(@"^(Started|Stopped|Finished|Failed to start|Listening on) ", 1, _m),
+                 _sdUnit = coalesce(extract(@"^(?:Started|Stopped|Finished|Failed to start|Listening on|Stopping|Starting) (\S+?)(?: - .*?)?\.{0,3}$", 1, _m), extract(@"^(\S+\.(?:service|socket|timer|path|scope|slice|mount|target)): ", 1, _m)),
+                 _sdDesc = extract(@"^(?:Started|Stopped|Finished|Failed to start|Listening on) \S+? - (.*?)\.{0,3}$", 1, _m)
+        | extend _sdNoiseUnit = isnotempty(_sdUnit) and tolower(_sdUnit) matches regex _unitNoise
+        // ---- cron
+        | extend _crU = extract(@"^\((\S+)\) ", 1, _m), _crCmd = trim(@"\s+", extract(@"^\(\S+\) CMD \((.*)\)$", 1, _m)), _crAct = extract(@"^\(\S+\) (REPLACE|BEGIN EDIT|END EDIT|LIST|DELETE|RELOAD) ", 1, _m),
+                 _crT = extract(@"^\(\S+\) (?:REPLACE|BEGIN EDIT|END EDIT|LIST|DELETE|RELOAD) \(([^)]*)\)", 1, _m)
+        // ---- kernel
+        | extend _usb = extract(@"^usb (\S+): ", 1, _m), _kMod = extract(@"^(\S+): (?:loading out-of-tree module|module verification failed|module license)", 1, _m),
+                 _fwSrc = extract(@"\bSRC=(\S+)", 1, _m), _fwDst = extract(@"\bDST=(\S+)", 1, _m), _fwDpt = extract(@"\bDPT=(\d+)", 1, _m), _fwProto = extract(@"\bPROTO=(\S+)", 1, _m)
+        | extend _jd = case(
+            // audit
+            _fam == "audit" and _aType == "EXECVE",       strcat("[Audit] EXECVE | ", replace_string(strcat_array(extract_all(@"\ba\d+=(""[^""]*""|\S+)", _ad), " "), @"""", "")),
+            _fam == "audit" and _aType == "AVC",          strcat("[Audit] AVC | ", coalesce(strcat("apparmor=", extract(@"apparmor=""?(\w+)", 1, _ad)), ""), _seg("Op: ", extract(@"operation=""?([^"" ]+)", 1, _ad)),
+                                                                 _seg("Profile: ", extract(@"profile=""?([^""]+)""?", 1, _ad)), _seg("Name: ", extract(@"\bname=""?([^""]+)""?", 1, _ad)), _seg("Comm: ", extract(@"comm=""?([^"" ]+)", 1, _ad))),
+            _fam == "audit",                              strcat("[Audit] ", _aType, iff(_aFail, " FAILED", ""), _seg("", _aAcct), _seg("", _aExe)),
+            // PAM
+            _fam == "pamfail",                            strcat("[PAM] Auth FAILED | ", extract(@"^pam_unix\(([^:]+):", 1, _m), _seg("User: ", _acU), _seg("From: ", extract(@"\brhost=(\S+)", 1, _m))),
+            _fam == "passwd",                             strcat("[Account] Password Changed | ", _acU, " | By: ", coalesce(extract(@"changed by '([^']+)'", 1, _m), _ident)),
+            // sshd
+            _fam == "sshd" and _sRes == "Accepted",       strcat("[SSH] Login | User: ", _sUser, " | From: ", _sFrom, " | Method: ", _sMeth, _seg("Key: ", extract(@"ssh2: (.+)$", 1, _m))),
+            _fam == "sshd" and _sRes == "Failed",         strcat("[SSH] Login FAILED | User: ", _sUser, " | From: ", _sFrom, " | Method: ", _sMeth, iff(_m has "for invalid user ", " | (invalid user)", "")),
+            _fam == "sshd" and _m startswith "Invalid user ", strcat("[SSH] Invalid User | User: ", _sUser, " | From: ", _sFrom),
+            _fam == "sshd" and _m has "maximum authentication attempts exceeded", strcat("[SSH] Too Many Auth Failures | User: ", _sUser, " | From: ", _sFrom),
+            // sudo / su / pkexec
+            _fam == "sudo",                               strcat("[sudo] ", iff(isnotempty(_suFail), strcat("FAILED (", _suFail, ") | "), ""), _suU, " -> ", _suT, " | ", _suCmd, _seg("PWD: ", _suPwd)),
+            _fam == "su",                                 strcat("[su] ", iff(isnotempty(tostring(_su[0])), "FAILED | ", ""), tostring(_su[2]), " -> ", tostring(_su[1]), " | TTY: ", tostring(_su[3])),
+            _fam == "pkexec" and _m has "Executing command", strcat("[pkexec] ", extract(@"^(\S+):", 1, _m), " -> ", _suT, " | ", _suCmd, _seg("CWD: ", _suPwd)),
+            _fam == "pkexec",                             strcat("[pkexec] FAILED | ", extract(@"^(\S+):", 1, _m), " | ", extract(@"Error executing command as another user: (.*)$", 1, _m)),
+            // accounts (shadow-utils)
+            _fam == "account" and _m startswith "new user:", strcat("[Account] User Created | ", _acU, _seg("UID: ", extract(@"UID=(\d+)", 1, _m)), _seg("Shell: ", extract(@"shell=([^,]*)", 1, _m)), _seg("Home: ", extract(@"home=([^,]*)", 1, _m))),
+            _fam == "account" and (_m startswith "new group:" or _m startswith "group added to /etc/group:"), strcat("[Account] Group Created | ", _acU, _seg("GID: ", _acG)),
+            _fam == "account" and _m startswith "delete user ", strcat("[Account] User Deleted | ", _acU),
+            _fam == "account" and (_m matches regex @"^group '[^']+' removed$" or _m startswith "removed group "), strcat("[Account] Group Deleted | ", _acU),
+            _fam == "account" and _m matches regex @"^(add '[^']+' to group|user \S+ added by \S+ to group)", strcat("[Account] Group Member Added | ", _acU, " | Group: ", _acG, _seg("By: ", extract(@" added by (\S+) ", 1, _m))),
+            _fam == "account" and _m matches regex @"^(delete '[^']+' from group|user \S+ removed by \S+ from group)", strcat("[Account] Group Member Removed | ", _acU, " | Group: ", _acG, _seg("By: ", extract(@" removed by (\S+) ", 1, _m))),
+            _fam == "account" and _m matches regex @"^(change user|lock user|unlock user)", strcat("[Account] User Modified | ", _acU, " | ", _m),
+            _fam == "account" and _m startswith "changed password expiry", strcat("[Account] Password Expiry Changed | ", _acU),
+            // sessions / power
+            _fam == "logind" and _m startswith "New session ", strcat("[Session] Opened | ", extract(@" of user (\S+?)\.?$", 1, _m), " | Session: ", extract(@"^New session (\S+) ", 1, _m)),
+            _fam == "logind" and _m matches regex @"^(System is (rebooting|powering down|halting|suspending)|Power key pressed)", strcat("[System] Shutdown | ", _m),
+            // systemd units
+            _fam == "systemd" and _sdVerb in ("Started", "Finished"), strcat("[Service] Started | ", _sdUnit, _seg("", _sdDesc)),
+            _fam == "systemd" and _sdVerb == "Stopped",   strcat("[Service] Stopped | ", _sdUnit, _seg("", _sdDesc)),
+            _fam == "systemd" and _sdVerb == "Failed to start", strcat("[Service] Failed | ", _sdUnit, _seg("", _sdDesc)),
+            _fam == "systemd" and _sdVerb == "Listening on", strcat("[Service] Socket Listening | ", _sdUnit, _seg("", _sdDesc)),
+            _fam == "systemd" and _m has "Main process exited" and not(_m has "status=0/SUCCESS"), strcat("[Service] Failed | ", _sdUnit, " | ", extract(@"Main process exited, (.*)$", 1, _m)),
+            _fam == "systemd" and _m startswith "Reloading requested from client", strcat("[Service] systemd daemon-reload | By: PID ", extract(@"client PID (\d+)", 1, _m), " (", extract(@"\('([^']*)'\)", 1, _m), ")"),
+            // kernel
+            _fam == "kernel" and _m startswith "Linux version ", strcat("[System] Boot | Kernel: ", extract(@"^Linux version (\S+)", 1, _m)),
+            _fam == "kernel" and _m has "New USB device found", strcat("[USB] Device Connected | usb ", _usb, " | VID: ", extract(@"idVendor=(\w+)", 1, _m), " | PID: ", extract(@"idProduct=(\w+)", 1, _m)),
+            _fam == "kernel" and _m matches regex @"^usb \S+: (Product|Manufacturer|SerialNumber): ", strcat("[USB] Device Info | usb ", _usb, " | ", extract(@"^usb \S+: (.*)$", 1, _m)),
+            _fam == "kernel" and _m matches regex @"^usb \S+: USB disconnect", strcat("[USB] Device Disconnected | usb ", _usb),
+            _fam == "kernel" and _m has "Attached SCSI removable disk", strcat("[USB] Removable Disk Attached | ", extract(@"\[(\w+)\] Attached", 1, _m)),
+            _fam == "kernel" and _m has "loading out-of-tree module", strcat("[Kernel] Out-of-tree Module Loaded | ", _kMod),
+            _fam == "kernel" and _m has "module verification failed", strcat("[Kernel] Unsigned Module Loaded | ", _kMod),
+            _fam == "kernel" and _m has "module license", strcat("[Kernel] Proprietary Module Loaded | ", _kMod, " | ", extract(@"module license '([^']*)'", 1, _m)),
+            _fam == "kernel" and _m matches regex @"^\S+\[\d+\]: segfault at ", strcat("[Kernel] Segfault | ", extract(@"^(\S+)\[", 1, _m), " | PID: ", extract(@"^\S+\[(\d+)\]", 1, _m)),
+            _fam == "kernel" and _m has "Out of memory: Killed process", strcat("[Kernel] OOM Kill | ", extract(@"Killed process \d+ \(([^)]*)\)", 1, _m), " | PID: ", extract(@"Killed process (\d+)", 1, _m)),
+            _fam == "kernel" and isnotempty(_fwSrc) and _m has " PROTO=", strcat("[Firewall] ", case(_m has "BLOCK" or _m has "DROP" or _m has "REJECT", "Blocked", _m has "ALLOW" or _m has "ACCEPT", "Allowed", "Logged"),
+                                                                 " | ", _fwSrc, " -> ", _fwDst, iff(isnotempty(_fwDpt), strcat(":", _fwDpt), ""), " | ", _fwProto),
+            // cron
+            _fam == "cron" and isnotempty(_crCmd),        strcat("[Cron] Run | ", _crU, " | ", _crCmd),
+            _fam == "cron" and _crAct == "RELOAD",        strcat("[Cron] Crontab Reloaded | ", _crU, _seg("", _crT)),
+            _fam == "crontab" and isnotempty(_crAct),     strcat("[Cron] Crontab ", _crAct, " | ", _crT, " | By: ", _crU),
+            // packages / containers / console login
+            _fam == "package" and _m matches regex @"^(Installed|Updated|Erased|Removed|Upgraded|Reinstalled|Downgraded):", strcat("[Package] ", extract(@"^(\w+):", 1, _m), " | ", extract(@"^\w+:\s*(\S+)", 1, _m)),
+            _fam == "package" and _m has "status installed ", strcat("[Package] Installed | ", extract(@"status installed (\S+)", 1, _m)),
+            _fam == "container",                          strcat("[Container] Started | ", extract(@"namespace=(\S+)", 1, _m), " | ", substring(extract(@"path=\S*/([0-9a-f]{12,})", 1, _m), 0, 12)),
+            _fam == "login" and _m startswith "FAILED LOGIN", strcat("[Login] Console FAILED | ", extract(@" FOR '([^']*)'", 1, _m), " | TTY: ", extract(@" on '([^']*)'", 1, _m), _seg("", extract(@"', ([^']*)$", 1, _m))),
+            _fam == "login" and _m matches regex @"^(ROOT LOGIN|LOGIN ON)", strcat("[Login] Console | ", coalesce(extract(@" BY (\S+)", 1, _m), "root"), " | TTY: ", coalesce(extract(@" on '([^']*)'", 1, _m), extract(@"^LOGIN ON (\S+)", 1, _m))),
+            "")
+        | extend IsNoise = case(
+            isnotempty(_jd) and _fam == "systemd",  _sdNoiseUnit,
+            isnotempty(_jd) and _fam == "audit",    _aType in ("CRED_ACQ", "CRED_DISP", "CRED_REFR", "USER_START", "USER_END", "LOGIN", "BPF", "PROCTITLE", "SYSCALL", "SERVICE_START", "SERVICE_STOP")
+                                                    or (_aType in ("USER_ACCT", "USER_AUTH") and not(_aFail)),
+            isnotempty(_jd) and _fam == "cron",     _crCmd matches regex _cronNoise,
+            isnotempty(_jd) and _fam == "crontab",  _crAct in ("LIST", "BEGIN EDIT"),
+            _jd startswith "[Firewall] Blocked",    true,
+            _jd startswith "[PAM] Auth FAILED" and _id in ("sshd", "sshd-session", "sshd-auth"), true,          // duplicate of "Failed password"
+            isnotempty(_jd),                        false,
+            // untyped lines of known identifiers
+            _fam in ("pamnoise", "systemd", "kernel", "cron", "logind"), true,
+            _fam == "sshd" and _m matches regex @"^(Connection (closed|reset) by|Disconnected from|Received disconnect from|Server listening on|Starting session:|User child is on pid|Postponed |Close session:|error: kex_exchange_identification|banner exchange|Received signal|pam_unix)", true,
+            _fam == "account" and _m matches regex @"(shadow group|/etc/gshadow)", true,
+            _fam == "audit", false,
+            _id matches regex _identNoise,          true,
+            false)
+        | extend Description = coalesce(_jd, strcat("[Journal] ", coalesce(_ident, Transport, "?"), " | ", _m)),
+                 _juser = case(_fam == "sshd", _sUser, _fam in ("sudo", "pkexec"), coalesce(_suU, extract(@"^(\S+):", 1, _m)), _fam == "su", tostring(_su[2]),
+                               _fam in ("account", "passwd", "pamfail"), _acU, _fam == "logind", extract(@" of user (\S+?)\.?$", 1, _m), _fam == "cron", _crU,
+                               _fam == "crontab", _crT, _fam == "audit", _aAcct, "")
+        | extend _juser = coalesce(_juser, Uid, "")
+    };
+    // [Execution] LinuxSysPslist  -  running processes (CreateTime)
+    let _pslist =
+        LinuxSysPslist
+        | where array_length(_fCategoryList) == 0 or "Execution" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "ProcessCreation" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = CreateTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Execution",
+            EventType      = "ProcessCreation",
+            Description    = strcat("[Process] Started | ", ProcessName, " | PID: ", tostring(Pid), " | PPID: ", tostring(Ppid), " | User: ", coalesce(User, ""), iff(Deleted == true, " | [!] binary deleted", "")),
+            User           = coalesce(User, ""),
+            Path           = coalesce(Exe, ""),
+            Hash           = _hashStr(SHA256, SHA1, MD5),
+            Details        = bag_pack("Pid", Pid, "Ppid", Ppid, "CommandLine", CommandLine, "RSS", RSS, "Deleted", Deleted),
+            IsNoise        = tolong(Ppid) == 2 or tolong(Pid) == 2 or isempty(Exe),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Execution] LinuxEventsProcessExecutions  -  audit process executions (client event monitor)
+    let _processExecutions =
+        LinuxEventsProcessExecutions
+        | where array_length(_fCategoryList) == 0 or "Execution" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "ProcessExecution" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Time
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Execution",
+            EventType      = "ProcessExecution",
+            Description    = strcat("[Process] Exec | ", CommandLine, " | PID: ", tostring(Pid), " | Parent: ", coalesce(Parent, tostring(Ppid)), " | User: ", coalesce(User, Uid, "")),
+            User           = coalesce(User, Uid, ""),
+            Path           = coalesce(Exe, ""),
+            Hash           = "",
+            Details        = bag_pack("Pid", Pid, "Ppid", Ppid, "Parent", Parent, "CWD", CWD, "Uid", Uid, "CommandLine", CommandLine),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Execution] LinuxEventsTrackProcesses  -  process start/exit (client event monitor; sync rows have no process)
+    let _trackProcesses =
+        LinuxEventsTrackProcesses
+        | where array_length(_fCategoryList) == 0 or "Execution" in (_fCategoryList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | where UpdateType in ("start", "exit")
+        | extend _evt = iff(UpdateType == "exit", EndTime, StartTime)
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Execution",
+            EventType      = iff(UpdateType == "exit", "ProcessExit", "ProcessStart"),
+            Description    = strcat("[Process] ", iff(UpdateType == "exit", "Exit", "Start"), " | ", coalesce(CommandLine, ProcessName), " | PID: ", ID, " | PPID: ", ParentID, " | Uid: ", Uid),
+            User           = coalesce(Uid, ""),
+            Path           = coalesce(Exe, ""),
+            Hash           = "",
+            Details        = bag_pack("ID", ID, "ParentID", ParentID, "ProcessName", ProcessName, "CommandLine", CommandLine, "StartTime", StartTime, "EndTime", EndTime),
+            IsNoise        = UpdateType == "exit",
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Execution] LinuxSysBashHistory  -  only lines with a HISTTIMEFORMAT time (other lines have no event time)
+    let _bashHistory =
+        LinuxSysBashHistory
+        | where array_length(_fCategoryList) == 0 or "Execution" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "ShellCommand" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = HistTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Execution",
+            EventType      = "ShellCommand",
+            Description    = strcat("[Shell] ", User, " | Command run (HISTTIMEFORMAT time; the command is the next line of ", HistoryFile, ", not linked: the artifact emits no line numbers)"),
+            User           = coalesce(User, ""),
+            Path           = coalesce(OSPath, HistoryFile, ""),
+            Hash           = "",
+            Details        = bag_pack("Line", Line, "HistoryFile", HistoryFile),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Authentication] LinuxSysLastUserLogin  -  wtmp/utmp login and logout; reboot records (LoginType=All Sessions) as boot/shutdown
+    let _lastLogin =
+        LinuxSysLastUserLogin
+        | where array_length(_fCategoryList) == 0 or "Authentication" in (_fCategoryList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _pairs = pack_array(bag_pack("t", LoginTime, "e", "UserLogin"), bag_pack("t", LogoutTime, "e", "UserLogout"))
+        | mv-expand _p = _pairs
+        | extend _t = todatetime(_p.t), _et = tostring(_p.e)
+        | extend _et = iff(LoginType in ("BOOT_TIME", "RUN_LVL") or User in ("reboot", "shutdown", "runlevel"), iff(_et == "UserLogin", "SystemBoot", "SystemShutdown"), _et)
+        | extend _evt = _t
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Authentication",
+            EventType      = _et,
+            Description    = iff(_et startswith "System", strcat("[System] ", iff(_et == "SystemBoot", "Boot", "Shutdown"), " | Kernel: ", coalesce(RemoteHostname, SourceIP, "?"), " | ", LoginType), strcat("[Login] ", iff(_et == "UserLogin", "Logon", "Logoff"), " | ", User, " | ", LoginType, " | TTY: ", Terminal, iff(isnotempty(SourceIP), strcat(" | From: ", SourceIP), ""), iff(isnotnull(SessionDuration), strcat(" | Duration: ", tostring(SessionDuration)), ""))),
+            User           = coalesce(User, ""),
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("SourceIP", SourceIP, "RemoteHostname", RemoteHostname, "LoginType", LoginType, "Terminal", Terminal, "TerminalId", TerminalId, "Pid", Pid, "LoginTime", LoginTime, "LogoutTime", LogoutTime, "SessionDuration", SessionDuration),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Authentication] LinuxSyslogSSHLogin  -  sshd accepted/failed logins (auth.log/secure)
+    let _sshLogin =
+        LinuxSyslogSSHLogin
+        | where array_length(_fCategoryList) == 0 or "Authentication" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "SSHLogin" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = EventTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Authentication",
+            EventType      = "SSHLogin",
+            Description    = strcat("[SSH] ", Result, " | User: ", AttemptedUser, " | From: ", IP, " | Method: ", Method),
+            User           = coalesce(AttemptedUser, ""),
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("Result", Result, "IP", IP, "Method", Method, "TimeRaw", TimeRaw),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Authentication] LinuxCarvingSSHLogs  -  sshd events carved from disk
+    let _sshCarved =
+        LinuxCarvingSSHLogs
+        | where array_length(_fCategoryList) == 0 or "Authentication" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "SSHLoginCarved" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Time
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Authentication",
+            EventType      = "SSHLoginCarved",
+            Description    = strcat("[SSH carved] ", Result, " | User: ", AttemptedUser, " | From: ", IP, " | Method: ", Method),
+            User           = coalesce(AttemptedUser, ""),
+            Path           = coalesce(LogSource, ""),
+            Hash           = "",
+            Details        = bag_pack("Result", Result, "IP", IP, "Method", Method, "Offset", Offset),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [EventLog] LinuxForensicsJournal  -  systemd journal entries (Timestamp = entry time)
+    let _journal =
+        LinuxForensicsJournal
+        | where array_length(_fCategoryList) == 0 or "EventLog" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "Journal" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Timestamp
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | extend _ident = coalesce(SyslogIdentifier, ProcessName, SystemdUnit)
+        | invoke _journalDescribe()
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "EventLog",
+            EventType      = "Journal",
+            Description    = Description,
+            User           = _juser,
+            Path           = coalesce(Exe, ""),
+            Hash           = "",
+            Details        = bag_pack("Priority", Priority, "SystemdUnit", SystemdUnit, "Pid", Pid, "CommandLine", CommandLine, "Transport", Transport, "JournalHostname", JournalHostname, "BootID", BootID, "Message", Message),
+            IsNoise        = IsNoise,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [EventLog] LinuxEventsJournal  -  systemd journal (client event monitor)
+    let _journalEvents =
+        LinuxEventsJournal
+        | where array_length(_fCategoryList) == 0 or "EventLog" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "JournalEvent" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = EventTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | extend _ident = coalesce(SyslogIdentifier, Comm, SystemdUnit)
+        | invoke _journalDescribe()
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "EventLog",
+            EventType      = "JournalEvent",
+            Description    = Description,
+            User           = _juser,
+            Path           = coalesce(Exe, ""),
+            Hash           = "",
+            Details        = bag_pack("Priority", Priority, "SystemdUnit", SystemdUnit, "Pid", Pid, "CommandLine", CommandLine, "Transport", Transport, "JournalHostname", JournalHostname, "Message", Message),
+            IsNoise        = IsNoise,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Persistence] LinuxSysCrontabCronScripts  -  cron script file Mtime (crontab lines carry no time)
+    let _cronScripts =
+        LinuxSysCrontabCronScripts
+        | where array_length(_fCategoryList) == 0 or "Persistence" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "CronFileModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Persistence",
+            EventType      = "CronFileModified",
+            Description    = strcat("[Cron] File modified | ", OSPath),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("FileName", FileName, "Content", substring(Content, 0, 2000)),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Persistence] LinuxSysSystemdTimer  -  timer unit file Mtime
+    let _systemdTimer =
+        LinuxSysSystemdTimer
+        | where array_length(_fCategoryList) == 0 or "Persistence" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "SystemdTimerModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Persistence",
+            EventType      = "SystemdTimerModified",
+            Description    = strcat("[Timer] Unit modified | ", OSPath, " | Unit: ", TimerUnit, " | OnCalendar: ", OnCalendar),
+            User           = coalesce(User, ""),
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("TimerUnit", TimerUnit, "OnCalendar", OnCalendar, "OnBootSec", OnBootSec, "OnUnitActiveSec", OnUnitActiveSec, "Btime", Btime, "Ctime", Ctime),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Persistence] LinuxSystemPAM  -  PAM config file Mtime (one row per file, pam_exec / pam_permit flagged)
+    let _pam =
+        LinuxSystemPAM
+        | where array_length(_fCategoryList) == 0 or "Persistence" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "PAMConfigModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | summarize Rules = count(), Modules = make_set(Module, 50), _exec = countif(Module has "pam_exec"), _permit = countif(Module has "pam_permit" and PamType == "auth" and Control has "sufficient"),
+                    take_any(PamService, Artifact, Organization, ClientId, IngestionTime) by Hostname, FlowId, OSPath, Mtime
+        | extend Flags = strcat_array(array_concat(iff(_exec > 0, dynamic(["pam_exec"]), dynamic([])), iff(_permit > 0, dynamic(["sufficient pam_permit"]), dynamic([]))), ", ")
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Persistence",
+            EventType      = "PAMConfigModified",
+            Description    = strcat("[PAM] Config modified | ", OSPath, " | Rules: ", tostring(Rules), iff(Flags != "", strcat(" | ", Flags), "")),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("PamService", PamService, "Modules", Modules, "Rules", Rules),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Persistence] LinuxPersistenceLdPreload  -  /etc/ld.so.preload Mtime
+    let _ldPreload =
+        LinuxPersistenceLdPreload
+        | where array_length(_fCategoryList) == 0 or "Persistence" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "LdPreloadModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Persistence",
+            EventType      = "LdPreloadModified",
+            Description    = strcat("[LD_PRELOAD] File modified | ", OSPath, " | ", substring(Content, 0, 200)),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("Content", Content, "Size", Size, "Btime", Btime, "Ctime", Ctime),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Persistence] LinuxSystemBashLogout  -  .bash_logout Mtime
+    let _bashLogout =
+        LinuxSystemBashLogout
+        | where array_length(_fCategoryList) == 0 or "Persistence" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "BashLogoutModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Persistence",
+            EventType      = "BashLogoutModified",
+            Description    = strcat("[Shell] .bash_logout modified | ", OSPath, " | ", substring(Content, 0, 200)),
+            User           = coalesce(User, ""),
+            Path           = coalesce(OSPath, ""),
+            Hash           = _hashStr(SHA256, "", MD5),
+            Details        = bag_pack("Content", Content),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [FileSystem] LinuxSysSUID  -  SUID binary Mtime
+    let _suid =
+        LinuxSysSUID
+        | where array_length(_fCategoryList) == 0 or "FileSystem" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "SUIDFileModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | join kind=leftouter (union (BaseVISIONLinuxSysRpmPackages | project Organization, Hostname, _pt = InstallTime),
+                                   (LinuxSysAPTHistory | project Organization, Hostname, _pt = StartDate)
+            | where _pt > datetime(1990-01-01)
+            | summarize _firstPkg = min(_pt) by Organization, Hostname) on Organization, Hostname
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "FileSystem",
+            EventType      = "SUIDFileModified",
+            Description    = strcat("[SUID] File modified | ", OSPath, " | Mode: ", Mode, " | Size: ", tostring(Size)),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("Mode", Mode, "Size", Size, "FirstPackageTime", _firstPkg),
+            IsNoise        = OSPath startswith "/usr/" and isnotnull(_firstPkg) and Mtime < _firstPkg and tostring(extract(@"([^/]+)$", 1, OSPath)) in ("passwd", "su", "sudo", "sudoedit", "mount", "umount", "chsh", "chfn", "newgrp", "gpasswd", "pkexec", "at", "crontab", "ping", "ping6", "fusermount", "fusermount3", "ntfs-3g", "pppd", "staprun", "Xorg.wrap", "Xorg", "ssh-keysign", "dbus-daemon-launch-helper", "polkit-agent-helper-1", "snap-confine", "unix_chkpwd", "unix2_chkpwd", "pam_timestamp_check", "userhelper", "mount.nfs", "mount.cifs", "umount.nfs", "expiry", "chage", "wall", "write", "bsd-write", "ssh-agent", "dotlockfile", "newuidmap", "newgidmap", "sg", "lppasswd", "traceroute6.iputils", "mtr-packet", "procmail", "exim4", "sendmail", "cockpit-session", "ksu", "grub2-set-bootflag", "usernetctl", "pt_chown", "chrome-sandbox", "vmware-user-suid-wrapper", "Xvnc", "spice-client-glib-usb-acl-helper", "qemu-bridge-helper", "dmcrypt-get-device", "utempter", "lockdev", "mlocate", "plocate", "locate", "screen", "netreport", "pam_extrausers_chkpwd", "fping", "fping6", "mount.ecryptfs_private", "uuidd", "ksu", "kismet_cap_linux_wifi", "ntfs-3g.secaudit"),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [FileSystem] LinuxForensicsImmutableFiles  -  files with the immutable/append-only attribute (Mtime)
+    let _immutableFiles =
+        LinuxForensicsImmutableFiles
+        | where array_length(_fCategoryList) == 0 or "FileSystem" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "ImmutableFileModified" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | join kind=leftouter (union (BaseVISIONLinuxSysRpmPackages | project Organization, Hostname, _pt = InstallTime),
+                                   (LinuxSysAPTHistory | project Organization, Hostname, _pt = StartDate)
+            | where _pt > datetime(1990-01-01)
+            | summarize _firstPkg = min(_pt) by Organization, Hostname) on Organization, Hostname
+        | extend _evt = Mtime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "FileSystem",
+            EventType      = "ImmutableFileModified",
+            Description    = strcat("[Immutable] File modified | ", OSPath, " | Flags: ", Flags, " | Mode: ", Mode),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("Flags", Flags, "Mode", Mode, "Size", Size, "IsDir", IsDir, "Ctime", Ctime, "Atime", Atime, "Inode", Inode, "FirstPackageTime", _firstPkg),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Install] BaseVISIONLinuxSysRpmPackages  -  RPM install time
+    let _rpmPackages =
+        BaseVISIONLinuxSysRpmPackages
+        | where array_length(_fCategoryList) == 0 or "Install" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "PackageInstalled" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _pn = 1, _bk = strcat(Package, " ", Version, " ", Arch)
+        | order by Organization asc, Hostname asc, InstallTime asc
+        | extend _sess = row_window_session(InstallTime, 10m, 10m, Hostname != prev(Hostname) or Organization != prev(Organization))
+        | as _rpmAll
+        | join kind=leftouter (_rpmAll | summarize _pn = max(_pn) by Organization, Hostname, _sess, _bk
+            | summarize _bulkN = sum(_pn) by Organization, Hostname, _sess) on Organization, Hostname, _sess
+        | extend _evt = InstallTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Install",
+            EventType      = "PackageInstalled",
+            Description    = strcat("[RPM] Installed | ", Package, " ", Version, " | Vendor: ", Vendor),
+            User           = "",
+            Path           = coalesce(Package, ""),
+            Hash           = "",
+            Details        = bag_pack("Version", Version, "Vendor", Vendor, "Packager", Packager, "Signature", Signature, "Arch", Arch, "PackagesInRun", _bulkN),
+            IsNoise        = _bulkN >= 50,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Install] LinuxDebianPackagesSnaps  -  snap install time
+    let _snaps =
+        LinuxDebianPackagesSnaps
+        | where array_length(_fCategoryList) == 0 or "Install" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "SnapInstalled" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = InstalledAt
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Install",
+            EventType      = "SnapInstalled",
+            Description    = strcat("[Snap] Installed | ", Name, " ", Version, " | Publisher: ", Publisher),
+            User           = "",
+            Path           = coalesce(Name, ""),
+            Hash           = "",
+            Details        = bag_pack("Version", Version, "Publisher", Publisher, "Channel", Channel, "Status", Status),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Install] LinuxSysAPTHistory  -  apt history.log transactions
+    let _aptHistory =
+        LinuxSysAPTHistory
+        | where array_length(_fCategoryList) == 0 or "Install" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "AptTransaction" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _pn = iff(isempty(Install), 0, countof(Install, "), ") + 1) + iff(isempty(Upgrade), 0, countof(Upgrade, "), ") + 1), _bk = strcat(tostring(StartDate), "|", CommandLine)
+        | order by Organization asc, Hostname asc, StartDate asc
+        | extend _sess = row_window_session(StartDate, 10m, 10m, Hostname != prev(Hostname) or Organization != prev(Organization))
+        | as _aptAll
+        | join kind=leftouter (_aptAll | summarize _pn = max(_pn) by Organization, Hostname, _sess, _bk
+            | summarize _bulkN = sum(_pn) by Organization, Hostname, _sess) on Organization, Hostname, _sess
+        | extend _evt = StartDate
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Install",
+            EventType      = "AptTransaction",
+            Description    = strcat("[APT] Transaction | ", CommandLine, " | By: ", RequestedBy, iff(isnotempty(Install), strcat(" | Install: ", substring(Install, 0, 200)), ""), iff(isnotempty(Remove), strcat(" | Remove: ", substring(Remove, 0, 200)), "")),
+            User           = coalesce(RequestedBy, ""),
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("Install", Install, "Upgrade", Upgrade, "Remove", Remove, "EndDate", EndDate, "PackagesInRun", _bulkN),
+            IsNoise        = _bulkN >= 50 and isempty(RequestedBy),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [UserActivity] LinuxForensicsRecentlyUsed  -  GTK recently-used.xbel (visit time)
+    let _recentlyUsed =
+        LinuxForensicsRecentlyUsed
+        | where array_length(_fCategoryList) == 0 or "UserActivity" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "RecentlyUsed" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = coalesce(TimeVisited, TimeModified, TimeAdded)
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "UserActivity",
+            EventType      = "RecentlyUsed",
+            Description    = strcat("[Recent] Opened | ", URL, " | App: ", ApplicationName),
+            User           = coalesce(User, Uid, ""),
+            Path           = coalesce(URL, ""),
+            Hash           = "",
+            Details        = bag_pack("MimeType", MimeType, "ApplicationExec", ApplicationExec, "ApplicationCount", ApplicationCount, "TimeAdded", TimeAdded, "TimeModified", TimeModified, "TimeVisited", TimeVisited, "SourceFile", SourceFile),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Detection] DetectRaptorLinuxDetectionWebhistoryLinux  -  browser history matching IOC domains
+    let _drWebhistory =
+        DetectRaptorLinuxDetectionWebhistoryLinux
+        | where array_length(_fCategoryList) == 0 or "Detection" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "DetectRaptorWebhistory" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = coalesce(VisitDate, DownloadDate, LastVisitDate)
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Detection",
+            EventType      = "DetectRaptorWebhistory",
+            Description    = strcat("[DetectRaptor] Webhistory | ", Rule, " | ", Domain, " | ", URL, iff(isnotempty(TargetPath), strcat(" | Download: ", TargetPath), "")),
+            User           = coalesce(User, ""),
+            Path           = coalesce(TargetPath, URL, ""),
+            Hash           = "",
+            Details        = bag_pack("Rule", Rule, "Domain", Domain, "Title", Title, "ReferrerURL", ReferrerURL, "BrowserArtifact", BrowserArtifact, "Comment", Comment, "DomainRegex", DomainRegex),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Detection] DetectRaptorGenericDetectionYaraWebshell  -  webshell YARA hits (file Mtime)
+    let _drYaraWebshell =
+        DetectRaptorGenericDetectionYaraWebshell
+        | where array_length(_fCategoryList) == 0 or "Detection" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "DetectRaptorYaraWebshell" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = coalesce(Mtime, Btime)
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Detection",
+            EventType      = "DetectRaptorYaraWebshell",
+            Description    = strcat("[DetectRaptor] YaraWebshell | ", Rule, " | ", OSPath, " | Score: ", tostring(MetaScore)),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = _hashStr(UploadSHA256, "", ""),
+            Details        = bag_pack("Rule", Rule, "MetaDescription", MetaDescription, "MetaScore", MetaScore, "YaraString", YaraString, "Size", Size, "Btime", Btime, "Ctime", Ctime),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Detection] GenericDetectionYaraPHP2Shell  -  web server log lines matching PHP2Shell rules (LogTime)
+    let _php2shell =
+        GenericDetectionYaraPHP2Shell
+        | where array_length(_fCategoryList) == 0 or "Detection" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "PHP2Shell" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = LogTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Detection",
+            EventType      = "PHP2Shell",
+            Description    = strcat("[PHP2Shell] ", Level, " | ", strcat_array(Rules, ", "), " | From: ", SourceIP, " | ", substring(Line, 0, 300)),
+            User           = "",
+            Path           = coalesce(OSPath, ""),
+            Hash           = "",
+            Details        = bag_pack("Level", Level, "Rules", Rules, "Stages", Stages, "SourceIP", SourceIP, "Line", Line, "LineOffset", LineOffset, "OS", OS),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Detection] DetectRaptorLinuxDetectionYaraProcessLinux  -  YARA process hit at the process start time (LinuxSysPslist of the same host/PID), else at collection
+    let _drYaraProcess =
+        DetectRaptorLinuxDetectionYaraProcessLinux
+        | where array_length(_fCategoryList) == 0 or "Detection" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "DetectRaptorYaraProcess" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | join kind=leftouter (LinuxSysPslist | summarize arg_max(IngestionTime, _ct = CreateTime, _psExe = Exe) by Hostname, Pid) on Hostname, Pid
+        | extend _t = coalesce(_ct, Timestamp), _exe = coalesce(ProcessPath, _psExe)
+        | extend _evt = _t
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Detection",
+            EventType      = "DetectRaptorYaraProcess",
+            Description    = strcat("[DetectRaptor] YaraProcess", iff(isnull(_ct), " (at collection)", " (process start)"), " | ", Rule, " | ", ProcessName, " (PID: ", tostring(Pid), ")"),
+            User           = "",
+            Path           = coalesce(_exe, ""),
+            Hash           = "",
+            Details        = bag_pack("Rule", Rule, "MetaDescription", MetaDescription, "Pid", Pid, "CommandLine", CommandLine, "YaraString", YaraString, "HitOffset", HitOffset, "TimeSource", iff(isnull(_ct), "collection", "process start")),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Detection] LinuxDetectionYaraProcess  -  YARA process hit at the process start time (LinuxSysPslist of the same host/PID), else at collection
+    let _yaraProcess =
+        LinuxDetectionYaraProcess
+        | where array_length(_fCategoryList) == 0 or "Detection" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "YaraProcess" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | join kind=leftouter (LinuxSysPslist | summarize arg_max(IngestionTime, _ct = CreateTime, _psExe = Exe) by Hostname, Pid) on Hostname, Pid
+        | extend _t = coalesce(_ct, Timestamp), _exe = _psExe
+        | extend _evt = _t
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Detection",
+            EventType      = "YaraProcess",
+            Description    = strcat("[Yara] Process", iff(isnull(_ct), " (at collection)", " (process start)"), " | ", Rule, " | ", ProcessName, " (PID: ", tostring(Pid), ")"),
+            User           = "",
+            Path           = coalesce(_exe, ""),
+            Hash           = "",
+            Details        = bag_pack("Rule", Rule, "MetaDescription", MetaDescription, "Pid", Pid, "CommandLine", CommandLine, "YaraString", YaraString, "HitOffset", HitOffset, "TimeSource", iff(isnull(_ct), "collection", "process start")),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Network] LinuxNetworkNetstatEnriched  -  connection owner process start (socket time not collected)
+    let _netstat =
+        LinuxNetworkNetstatEnriched
+        | where array_length(_fCategoryList) == 0 or "Network" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or "ConnectionProcessStart" in (_fTypeList)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | extend _evt = ProcessCreateTime
+        | where isnotnull(_evt) and _evt between (_start .. _end)
+        | project
+            EventTime      = _evt,
+            Hostname,
+            EventCategory  = "Network",
+            EventType      = "ConnectionProcessStart",
+            Description    = strcat("[Netstat] ", Protocol, " ", Status, " | ", LocalAddress, ":", tostring(LocalPort), " -> ", RemoteAddress, ":", tostring(RemotePort), " | ", ProcessName, " (PID: ", tostring(Pid), ")"),
+            User           = coalesce(User, ""),
+            Path           = coalesce(Exe, ""),
+            Hash           = "",
+            Details        = bag_pack("Family", Family, "Protocol", Protocol, "Status", Status, "LocalAddress", LocalAddress, "LocalPort", LocalPort, "RemoteAddress", RemoteAddress, "RemotePort", RemotePort, "Pid", Pid, "Ppid", Ppid, "CommandLine", CommandLine, "CallChain", CallChain),
+            IsNoise        = false,
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    union isfuzzy=true
+        _pslist,
+        _processExecutions,
+        _trackProcesses,
+        _bashHistory,
+        _lastLogin,
+        _sshLogin,
+        _sshCarved,
+        _journal,
+        _journalEvents,
+        _cronScripts,
+        _systemdTimer,
+        _pam,
+        _ldPreload,
+        _bashLogout,
+        _suid,
+        _immutableFiles,
+        _rpmPackages,
+        _snaps,
+        _aptHistory,
+        _recentlyUsed,
+        _drWebhistory,
+        _drYaraWebshell,
+        _php2shell,
+        _drYaraProcess,
+        _yaraProcess,
+        _netstat
+    | where array_length(_fCategoryList) == 0 or EventCategory in (_fCategoryList)
+    | where array_length(_fTypeList)     == 0 or EventType     in (_fTypeList)
+    | where isempty(_fPath)        or Path        contains _fPath
+    | where isempty(_fUser)        or User        contains _fUser
+    | where isempty(_fDescription) or Description has _fDescription
+    | where isempty(_fHash)        or Hash        contains _fHash
+    | extend IsNoise = coalesce(IsNoise, false)
+    | where _incNoise or not(IsNoise)
+    // Skimmable: one line per event; the full values stay in Details
+    | extend Description = replace_regex(Description, @"[\s\x00-\x1f]+", " ")
+    // drop empty "Label: " segments and empty " | " separators left by missing values
+    | extend Description = replace_regex(Description, @" \| [A-Za-z][A-Za-z /()-]*: ?(\(\))?(?: \||$)", " |")
+    | extend Description = replace_regex(Description, @" \| [A-Za-z][A-Za-z /()-]*: ?(\(\))?(?: \||$)", " |")
+    | extend Description = trim_end(@"[ |]+", replace_regex(Description, @"( \|)+ ?(\||$)", " |"))
+    | extend Description = iff(strlen(Description) > _descMax, strcat(substring(Description, 0, _descMax - 1), "…"), Description)
+    | invoke SupertimelineDedup(_dedup)
+    | project EventTime, Hostname, EventCategory, EventType, User, Description, Path, Hash, SourceArtifact, AlsoSeenIn,
+              IsNoise, Details, Organization, ClientId, FlowId, IngestionTime
+    | order by EventTime asc
+}
+
+// Companion function: returns all EventCategory / EventType combinations of LinuxSupertimeline()
+.create-or-alter function with (folder="Analysis", docstring="Returns all EventCategory/EventType/SourceTable mappings available in LinuxSupertimeline().", skipvalidation="true")
+LinuxSupertimelineSchema() {
+    datatable(EventCategory:string, EventType:string, SourceTable:string, Description:string) [
+        "Execution", "ProcessCreation", "LinuxSysPslist", "running processes (CreateTime)",
+        "Execution", "ProcessExecution", "LinuxEventsProcessExecutions", "audit process executions (client event monitor)",
+        "Execution", "ProcessStart", "LinuxEventsTrackProcesses", "process start/exit (client event monitor; sync rows have no process)",
+        "Execution", "ProcessExit", "LinuxEventsTrackProcesses", "process start/exit (client event monitor; sync rows have no process)",
+        "Execution", "ShellCommand", "LinuxSysBashHistory", "only lines with a HISTTIMEFORMAT time (other lines have no event time)",
+        "Authentication", "UserLogin", "LinuxSysLastUserLogin", "wtmp/utmp login and logout; reboot records (LoginType=All Sessions) as boot/shutdown",
+        "Authentication", "UserLogout", "LinuxSysLastUserLogin", "wtmp/utmp login and logout; reboot records (LoginType=All Sessions) as boot/shutdown",
+        "Authentication", "SystemBoot", "LinuxSysLastUserLogin", "wtmp/utmp login and logout; reboot records (LoginType=All Sessions) as boot/shutdown",
+        "Authentication", "SystemShutdown", "LinuxSysLastUserLogin", "wtmp/utmp login and logout; reboot records (LoginType=All Sessions) as boot/shutdown",
+        "Authentication", "SSHLogin", "LinuxSyslogSSHLogin", "sshd accepted/failed logins (auth.log/secure)",
+        "Authentication", "SSHLoginCarved", "LinuxCarvingSSHLogs", "sshd events carved from disk",
+        "EventLog", "Journal", "LinuxForensicsJournal", "systemd journal entries (Timestamp = entry time)",
+        "EventLog", "JournalEvent", "LinuxEventsJournal", "systemd journal (client event monitor)",
+        "Persistence", "CronFileModified", "LinuxSysCrontabCronScripts", "cron script file Mtime (crontab lines carry no time)",
+        "Persistence", "SystemdTimerModified", "LinuxSysSystemdTimer", "timer unit file Mtime",
+        "Persistence", "PAMConfigModified", "LinuxSystemPAM", "PAM config file Mtime (one row per file, pam_exec / pam_permit flagged)",
+        "Persistence", "LdPreloadModified", "LinuxPersistenceLdPreload", "/etc/ld.so.preload Mtime",
+        "Persistence", "BashLogoutModified", "LinuxSystemBashLogout", ".bash_logout Mtime",
+        "FileSystem", "SUIDFileModified", "LinuxSysSUID", "SUID binary Mtime",
+        "FileSystem", "ImmutableFileModified", "LinuxForensicsImmutableFiles", "files with the immutable/append-only attribute (Mtime)",
+        "Install", "PackageInstalled", "BaseVISIONLinuxSysRpmPackages", "RPM install time",
+        "Install", "SnapInstalled", "LinuxDebianPackagesSnaps", "snap install time",
+        "Install", "AptTransaction", "LinuxSysAPTHistory", "apt history.log transactions",
+        "UserActivity", "RecentlyUsed", "LinuxForensicsRecentlyUsed", "GTK recently-used.xbel (visit time)",
+        "Detection", "DetectRaptorWebhistory", "DetectRaptorLinuxDetectionWebhistoryLinux", "browser history matching IOC domains",
+        "Detection", "DetectRaptorYaraWebshell", "DetectRaptorGenericDetectionYaraWebshell", "webshell YARA hits (file Mtime)",
+        "Detection", "PHP2Shell", "GenericDetectionYaraPHP2Shell", "web server log lines matching PHP2Shell rules (LogTime)",
+        "Detection", "DetectRaptorYaraProcess", "DetectRaptorLinuxDetectionYaraProcessLinux", "YARA process hit at the process start time (LinuxSysPslist of the same host/PID), else at collection",
+        "Detection", "YaraProcess", "LinuxDetectionYaraProcess", "YARA process hit at the process start time (LinuxSysPslist of the same host/PID), else at collection",
+        "Network", "ConnectionProcessStart", "LinuxNetworkNetstatEnriched", "connection owner process start (socket time not collected)"
+    ]
+}

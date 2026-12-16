@@ -1,21 +1,26 @@
 //ARTIFACT: Windows.EventLogs.LogonSessions
+//NOTE: Exchange artifact: one row per TargetLogonId (4624/4634 grouped over the whole log; ids can repeat after reboot, SYSTEM 0x3e7 sessions are included because the artifact compares the hex id with 999)
+//NOTE: scalar columns = first non-empty value of the per-event lists (4624 first; 4634 has no Subject*/IpAddress/ProcessName); Events keeps the raw lists
+//NOTE: Computer = System.Computer (the host that logged the logon = target, artifact name SourceHost); SourceIP = EventData.IpAddress
+//NOTE: Timestamp = session start (first 4624/4634 of the logon id); End == Start and Duration 0 means only one event (no logoff seen)
 .create table WindowsEventLogsLogonSessions (
     Timestamp: datetime,
     Hostname: string,
+    TargetUserName: string,
+    TargetDomainName: string,
+    LogonType: string,
+    SourceIP: string,
+    TargetLogonId: string,
     Start: datetime,
     End: datetime,
     Duration: real,
-    SourceHost: string,
-    TargetUserName: dynamic,
-    TargetDomainName: dynamic,
-    TargetLogonId: dynamic,
-    LogonType: dynamic,
-    SubjectUserName: dynamic,
-    SubjectDomainName: dynamic,
-    SubjectUserSid: dynamic,
-    LogonProcessName: dynamic,
-    ProcessName: dynamic,
-    IpAddress: dynamic,
+    SubjectUserName: string,
+    SubjectDomainName: string,
+    SubjectUserSid: string,
+    LogonProcessName: string,
+    Exe: string,
+    Computer: string,
+    Events: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -28,36 +33,41 @@
     | where Artifact == "Windows.EventLogs.LogonSessions"
     | extend
         Start = todatetime(RawData.Start),
-        End = todatetime(RawData.End),
+        End = todatetime(RawData.End)
+    | extend Start = iff(Start < datetime(1971-01-01), datetime(null), Start), End = iff(End < datetime(1971-01-01), datetime(null), End)
+    | extend
+        TargetUserName = tostring(set_difference(RawData.TargetUserName, dynamic([null, '', '-']))[0]),
+        TargetDomainName = tostring(set_difference(RawData.TargetDomainName, dynamic([null, '', '-']))[0]),
+        LogonType = tostring(set_difference(RawData.LogonType, dynamic([null, '', '-']))[0]),
+        SourceIP = tostring(set_difference(RawData.IpAddress, dynamic([null, '', '-']))[0]),
+        TargetLogonId = tostring(set_difference(RawData.TargetLogonId, dynamic([null, '', '-']))[0]),
         Duration = toreal(RawData.Duration),
-        SourceHost = tostring(RawData.SourceHost),
-        TargetUserName = RawData.TargetUserName,
-        TargetDomainName = RawData.TargetDomainName,
-        TargetLogonId = RawData.TargetLogonId,
-        LogonType = RawData.LogonType,
-        SubjectUserName = RawData.SubjectUserName,
-        SubjectDomainName = RawData.SubjectDomainName,
-        SubjectUserSid = RawData.SubjectUserSid,
-        LogonProcessName = RawData.LogonProcessName,
-        ProcessName = RawData.ProcessName,
-        IpAddress = RawData.IpAddress
+        SubjectUserName = tostring(set_difference(RawData.SubjectUserName, dynamic([null, '', '-']))[0]),
+        SubjectDomainName = tostring(set_difference(RawData.SubjectDomainName, dynamic([null, '', '-']))[0]),
+        SubjectUserSid = tostring(set_difference(RawData.SubjectUserSid, dynamic([null, '', '-']))[0]),
+        LogonProcessName = trim(@'\s+', tostring(set_difference(RawData.LogonProcessName, dynamic([null, '', '-']))[0])),
+        Exe = tostring(set_difference(RawData.ProcessName, dynamic([null, '', '-']))[0]),
+        Computer = tostring(RawData.SourceHost),
+        Events = bag_remove_keys(RawData, dynamic(['Start', 'End', 'Duration', 'SourceHost']))
+    | extend Timestamp = coalesce(Start, Timestamp)
     | project
         Timestamp,
         Hostname,
+        TargetUserName,
+        TargetDomainName,
+        LogonType,
+        SourceIP,
+        TargetLogonId,
         Start,
         End,
         Duration,
-        SourceHost,
-        TargetUserName,
-        TargetDomainName,
-        TargetLogonId,
-        LogonType,
         SubjectUserName,
         SubjectDomainName,
         SubjectUserSid,
         LogonProcessName,
-        ProcessName,
-        IpAddress,
+        Exe,
+        Computer,
+        Events,
         Artifact,
         Organization,
         ClientId,
@@ -65,4 +75,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsLogonSessions policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsLogonSessions()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsEventLogsLogonSessions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsLogonSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryBackupRestore policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryBackupRestore()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryBackupRestore policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryBackupRestore()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

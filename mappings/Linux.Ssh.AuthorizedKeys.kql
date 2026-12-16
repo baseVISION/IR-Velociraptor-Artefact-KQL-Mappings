@@ -8,7 +8,7 @@
     Comment: string,
     Options: string,
     Base64Key: string,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -26,7 +26,7 @@
         Comment = tostring(RawData.comment),
         Options = tostring(RawData.options),
         Base64Key = tostring(RawData.base64key),
-        UploadSha256 = tostring(RawData._Upload.sha256),
+        UploadSHA256 = tostring(RawData._Upload.sha256),
         Upload = RawData._Upload
     | project
         Timestamp,
@@ -36,7 +36,7 @@
         Comment,
         Options,
         Base64Key,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -45,5 +45,4 @@
         IngestionTime
 }
 
-.alter table LinuxSshAuthorizedKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshAuthorizedKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSshAuthorizedKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshAuthorizedKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

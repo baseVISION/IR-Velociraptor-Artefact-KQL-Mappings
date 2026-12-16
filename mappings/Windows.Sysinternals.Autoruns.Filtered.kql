@@ -1,26 +1,28 @@
 //ARTIFACT: Windows.Sysinternals.Autoruns.Filtered
-//NOTE: same columns as WindowsSysinternalsAutoruns; rows left after GoldenDB / PathRules filtering (all rows with CollectAll=Y); Timestamp = autorunsc -t entry time (UTC yyyyMMdd-HHmmss: registry key LastWrite or file time)
+//NOTE: same columns as WindowsSysinternalsAutoruns; rows left after GoldenDB / PathRules filtering (all rows with CollectAll=Y)
+//NOTE: Timestamp = collection time. EntryTime = autorunsc -t time (UTC yyyyMMdd-HHmmss): for image entries mostly the PE header link time, which is random (1902..2037) for deterministic Microsoft builds, so it is not used as Timestamp
+//NOTE: CommandLine = 'Launch String', Exe = 'Image Path', ImpHash = IMP; Enabled = (Enabled == "enabled"); autorunsc prints hashes in upper-case hex (compare with =~)
 .create table WindowsSysinternalsAutorunsFiltered (
     Timestamp: datetime,
     Hostname: string,
     Category: string,
     Entry: string,
     EntryLocation: string,
-    Enabled: string,
-    Profile: string,
-    LaunchString: string,
-    ImagePath: string,
+    Enabled: bool,
+    CommandLine: string,
+    Exe: string,
+    Signer: string,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
+    Company: string,
     Description: string,
     Version: string,
-    Company: string,
-    Signer: string,
-    Time: string,
-    MD5: string,
-    SHA1: string,
-    SHA256: string,
-    PESHA1: string,
+    Profile: string,
     PESHA256: string,
-    IMP: string,
+    PESHA1: string,
+    ImpHash: string,
+    EntryTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -31,27 +33,27 @@
 .create-or-alter function RouteWindowsSysinternalsAutorunsFiltered() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Sysinternals.Autoruns.Filtered"
+    | extend Time_ = tostring(RawData["Time"])
+    | extend EntryTime_ = todatetime(strcat(substring(Time_, 0, 4), '-', substring(Time_, 4, 2), '-', substring(Time_, 6, 2), 'T', substring(Time_, 9, 2), ':', substring(Time_, 11, 2), ':', substring(Time_, 13, 2), 'Z'))
     | extend
         Category = tostring(RawData.Category),
         Entry = tostring(RawData.Entry),
         EntryLocation = tostring(RawData["Entry Location"]),
-        Enabled = tostring(RawData.Enabled),
-        Profile = tostring(RawData.Profile),
-        LaunchString = tostring(RawData["Launch String"]),
-        ImagePath = tostring(RawData["Image Path"]),
+        Enabled = tostring(RawData.Enabled) =~ "enabled",
+        CommandLine = tostring(RawData["Launch String"]),
+        Exe = tostring(RawData["Image Path"]),
+        Signer = tostring(RawData.Signer),
+        SHA256 = tostring(RawData["SHA-256"]),
+        SHA1 = tostring(RawData["SHA-1"]),
+        MD5 = tostring(RawData.MD5),
+        Company = tostring(RawData.Company),
         Description = tostring(RawData.Description),
         Version = tostring(RawData.Version),
-        Company = tostring(RawData.Company),
-        Signer = tostring(RawData.Signer),
-        Time = tostring(RawData["Time"]),
-        MD5 = tostring(RawData.MD5),
-        SHA1 = tostring(RawData["SHA-1"]),
-        SHA256 = tostring(RawData["SHA-256"]),
-        PESHA1 = tostring(RawData["PESHA-1"]),
+        Profile = tostring(RawData.Profile),
         PESHA256 = tostring(RawData["PESHA-256"]),
-        IMP = tostring(RawData.IMP)
-    | extend EntryTime = coalesce(todatetime(Time), todatetime(strcat(substring(Time, 0, 4), '-', substring(Time, 4, 2), '-', substring(Time, 6, 2), 'T', substring(Time, 9, 2), ':', substring(Time, 11, 2), ':', substring(Time, 13, 2), 'Z')))
-    | extend Timestamp = coalesce(EntryTime, Timestamp)
+        PESHA1 = tostring(RawData["PESHA-1"]),
+        ImpHash = tostring(RawData.IMP),
+        EntryTime = iff(EntryTime_ < datetime(1971-01-01), datetime(null), EntryTime_)
     | project
         Timestamp,
         Hostname,
@@ -59,20 +61,20 @@
         Entry,
         EntryLocation,
         Enabled,
-        Profile,
-        LaunchString,
-        ImagePath,
+        CommandLine,
+        Exe,
+        Signer,
+        SHA256,
+        SHA1,
+        MD5,
+        Company,
         Description,
         Version,
-        Company,
-        Signer,
-        Time,
-        MD5,
-        SHA1,
-        SHA256,
-        PESHA1,
+        Profile,
         PESHA256,
-        IMP,
+        PESHA1,
+        ImpHash,
+        EntryTime,
         Artifact,
         Organization,
         ClientId,
@@ -80,5 +82,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysinternalsAutorunsFiltered policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsAutorunsFiltered()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysinternalsAutorunsFiltered policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsAutorunsFiltered()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

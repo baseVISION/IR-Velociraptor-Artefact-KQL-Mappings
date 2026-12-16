@@ -1,15 +1,15 @@
 //ARTIFACT: Windows.Detection.HttpSysListeners/RequestQueues
-//NOTE: live netsh http show servicestate (English locale); Timestamp = collection time (no event time in output); Pid/Image/ProcessName = first worker of the queue
+//NOTE: live netsh http show servicestate (English locale); Timestamp = collection time (no event time in output); Pid/Exe/ProcessName = first worker (Exe = netsh "image" path) of the queue
 .create table WindowsDetectionHttpSysListenersRequestQueues (
     Timestamp: datetime,
     Hostname: string,
-    IocUrl: bool,
+    IocURL: bool,
     UnexpectedOwner: bool,
     NotInPslist: bool,
     Queue: string,
     ProcessName: string,
     Pid: long,
-    Image: string,
+    Exe: string,
     Urls: dynamic,
     Artifact: string,
     Organization: string,
@@ -22,24 +22,24 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.HttpSysListeners/RequestQueues"
     | extend
-        IocUrl = tobool(RawData.IocUrl),
+        IocURL = tobool(RawData.IocUrl),
         UnexpectedOwner = tobool(RawData.UnexpectedOwner),
         NotInPslist = tobool(RawData.NotInPslist),
         Queue = tostring(RawData.Queue),
         ProcessName = tostring(RawData.ProcessName),
         Pid = tolong(RawData.Pid),
-        Image = tostring(RawData.Image),
+        Exe = tostring(RawData.Image),
         Urls = RawData.Urls
     | project
         Timestamp,
         Hostname,
-        IocUrl,
+        IocURL,
         UnexpectedOwner,
         NotInPslist,
         Queue,
         ProcessName,
         Pid,
-        Image,
+        Exe,
         Urls,
         Artifact,
         Organization,
@@ -48,8 +48,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionHttpSysListenersRequestQueues policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersRequestQueues()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionHttpSysListenersRequestQueues policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersRequestQueues()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.HttpSysListeners/QueueHandles
 //NOTE: processes holding an HTTP.sys request queue handle (\Device\Http\ReqQueue); compare Pid with RequestQueues; Timestamp = collection time (no event time in output)
@@ -89,5 +88,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionHttpSysListenersQueueHandles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersQueueHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionHttpSysListenersQueueHandles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionHttpSysListenersQueueHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

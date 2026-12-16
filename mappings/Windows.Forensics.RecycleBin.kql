@@ -1,14 +1,18 @@
 //ARTIFACT: Windows.Forensics.RecycleBin
+//NOTE: Timestamp = deletion time; UserSID = owner of the $Recycle.Bin\<SID> folder (who deleted the file); OriginalFilePath/FileName/Size = the deleted file, OSPath = $I index file, RecyclePath = $R content; InUse/MFTId only in Mode=MFT (InUse false = freed $I record, i.e. recycle bin emptied)
 .create table WindowsForensicsRecycleBin (
     Timestamp: datetime,
     Hostname: string,
-    DeletedTimestamp: datetime,
+    UserSID: string,
     OriginalFilePath: string,
-    RecyclePath: string,
+    FileName: string,
+    Size: long,
+    InUse: bool,
+    DeletedTimestamp: datetime,
     OSPath: string,
-    Name: string,
-    FileSize: long,
-    Upload: string,
+    RecyclePath: string,
+    MFTId: long,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,25 +23,32 @@
 .create-or-alter function RouteWindowsForensicsRecycleBin() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.RecycleBin"
-    | extend 
-        DeletedTimestamp = todatetime(RawData.DeletedTimestamp)
     | extend
-        Timestamp = DeletedTimestamp,
+        DeletedTimestamp_ = todatetime(RawData.DeletedTimestamp),
         OriginalFilePath = tostring(RawData.OriginalFilePath),
-        RecyclePath = tostring(RawData.RecyclePath),
+        Size = tolong(RawData.FileSize),
+        InUse = tobool(RawData.InUse),
         OSPath = tostring(RawData.OSPath),
-        Name = tostring(RawData.Name),
-        FileSize = tolong(RawData.FileSize),
-        Upload = tostring(RawData.Upload)
-    | project 
-        Timestamp, 
-        Hostname, 
-        DeletedTimestamp,
+        RecyclePath = tostring(RawData.RecyclePath),
+        MFTId = tolong(RawData.MFTId),
+        Upload = RawData.Upload
+    | extend
+        DeletedTimestamp = iff(DeletedTimestamp_ < datetime(1971-01-01), datetime(null), DeletedTimestamp_),
+        UserSID = extract(@'(S-1-5-[0-9-]+)', 1, OSPath),
+        FileName = tostring(split(replace_string(OriginalFilePath, '\\', '/'), '/')[-1])
+    | extend Timestamp = coalesce(DeletedTimestamp, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        UserSID,
         OriginalFilePath,
-        RecyclePath,
+        FileName,
+        Size,
+        InUse,
+        DeletedTimestamp,
         OSPath,
-        Name,
-        FileSize,
+        RecyclePath,
+        MFTId,
         Upload,
         Artifact,
         Organization,
@@ -46,4 +57,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsRecycleBin policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecycleBin()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsRecycleBin policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsRecycleBin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,16 +1,15 @@
 //ARTIFACT: Linux.Collection.CatScale
+//NOTE: Timestamp = collection time (no event time in output); one row per uploaded Cat-Scale tar archive, execve() rows without an upload (tar not yet written) are dropped
 .create table LinuxCollectionCatScale (
     Timestamp: datetime,
     Hostname: string,
-    UploadPath: string,
-    UploadSize: long,
-    UploadId: long,
-    StoredSize: long,
-    Sha256: string,
-    Md5: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
+    MD5: string,
     StoredName: string,
-    Accessor: string,
-    Components: string,
+    StoredSize: long,
+    Components: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,27 +20,24 @@
 .create-or-alter function RouteLinuxCollectionCatScale() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Collection.CatScale"
-    | extend 
-        UploadPath = tostring(RawData.Upload.Path),
-        UploadSize = tolong(RawData.Upload.Size),
-        UploadId = tolong(RawData.Upload.UploadId),
-        StoredSize = tolong(RawData.Upload.StoredSize),
-        Sha256 = tostring(RawData.Upload.sha256),
-        Md5 = tostring(RawData.Upload.md5),
+    | where isnotempty(tostring(RawData.Upload.Path))
+    | extend
+        OSPath = tostring(RawData.Upload.Path),
+        Size = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
         StoredName = tostring(RawData.Upload.StoredName),
-        Accessor = tostring(RawData.Upload.Accessor),
-        Components = tostring(RawData.Upload.Components)
-    | project 
-        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
+        StoredSize = tolong(RawData.Upload.StoredSize),
+        Components = RawData.Upload.Components
+    | project
+        Timestamp,
         Hostname,
-        UploadPath,
-        UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
+        OSPath,
+        Size,
+        SHA256,
+        MD5,
         StoredName,
-        Accessor,
+        StoredSize,
         Components,
         Artifact,
         Organization,
@@ -50,4 +46,4 @@
         IngestionTime
 }
 
-.alter table LinuxCollectionCatScale policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxCollectionCatScale()","IsTransactional":false}]'
+.alter table LinuxCollectionCatScale policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxCollectionCatScale()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

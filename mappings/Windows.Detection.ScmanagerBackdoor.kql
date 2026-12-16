@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Message: string,
-    Sid: string,
+    UserSID: string,
     Dacl: string,
     Stdout: string,
     Stderr: string,
@@ -20,10 +20,11 @@
 .create-or-alter function RouteWindowsDetectionScmanagerBackdoor() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.ScmanagerBackdoor"
+    | extend Json_ = parse_json(tostring(RawData.Stdout))
     | extend
-        Message = tostring(parse_json(tostring(RawData.Stdout)).message),
-        Sid = tostring(parse_json(tostring(RawData.Stdout)).sid),
-        Dacl = tostring(parse_json(tostring(RawData.Stdout)).dacl),
+        Message = tostring(Json_.message),
+        UserSID = tostring(Json_.sid),
+        Dacl = tostring(Json_.dacl),
         Stdout = tostring(RawData.Stdout),
         Stderr = tostring(RawData.Stderr),
         ReturnCode = tolong(RawData.ReturnCode),
@@ -32,7 +33,7 @@
         Timestamp,
         Hostname,
         Message,
-        Sid,
+        UserSID,
         Dacl,
         Stdout,
         Stderr,
@@ -45,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionScmanagerBackdoor policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionScmanagerBackdoor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionScmanagerBackdoor policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionScmanagerBackdoor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

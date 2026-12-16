@@ -51,5 +51,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryNTUserUpload policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUserUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryNTUserUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryNTUserUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

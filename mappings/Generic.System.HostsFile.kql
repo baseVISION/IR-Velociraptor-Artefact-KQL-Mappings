@@ -37,8 +37,7 @@
         IngestionTime
 }
 
-.alter table GenericSystemHostsFileHosts policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemHostsFileHosts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericSystemHostsFileHosts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemHostsFileHosts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.System.HostsFile/HostsFlattened
 //NOTE: one row per address/hostname pair; MappedHostname = artifact column 'Hostname'
@@ -79,5 +78,4 @@
         IngestionTime
 }
 
-.alter table GenericSystemHostsFileHostsFlattened policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemHostsFileHostsFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericSystemHostsFileHostsFlattened policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemHostsFileHostsFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

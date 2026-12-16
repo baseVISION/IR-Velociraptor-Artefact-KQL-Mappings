@@ -7,7 +7,7 @@
     KeyName: string,
     KeyValue: string,
     KeyType: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,7 +23,7 @@
         KeyName = tostring(RawData.KeyName),
         KeyValue = tostring(RawData.KeyValue),
         KeyType = tostring(RawData.KeyType),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | extend Timestamp = coalesce(LastModified, Timestamp)
     | project
         Timestamp,
@@ -32,7 +32,7 @@
         KeyName,
         KeyValue,
         KeyType,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryAteraNetworks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryAteraNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryAteraNetworks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryAteraNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

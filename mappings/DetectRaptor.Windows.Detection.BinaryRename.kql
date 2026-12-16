@@ -1,24 +1,25 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.BinaryRename
+//NOTE: Timestamp = file Btime (when the renamed copy appeared; a copy keeps the original Mtime = build/install time)
 .create table DetectRaptorWindowsDetectionBinaryRename (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    FileName: string,
     OSPath: string,
-    OriginalFilename: string,
+    OriginalFileName: string,
     InternalName: string,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
     CompanyName: string,
     FileDescription: string,
     ProductName: string,
     FileVersion: string,
     ProductVersion: string,
     Size: long,
+    Btime: datetime,
     Mtime: datetime,
     Ctime: datetime,
     Atime: datetime,
-    Btime: datetime,
-    MD5: string,
-    SHA1: string,
-    SHA256: string,
     LegalCopyright: string,
     VersionInformation: dynamic,
     Hash: dynamic,
@@ -32,48 +33,53 @@
 .create-or-alter function RouteDetectRaptorWindowsDetectionBinaryRename() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.BinaryRename"
-    | extend 
-        Name = tostring(RawData.Name),
+    | extend
+        Btime_ = todatetime(RawData.Btime),
+        Mtime_ = todatetime(RawData.Mtime),
+        Ctime_ = todatetime(RawData.Ctime),
+        Atime_ = todatetime(RawData.Atime)
+    | extend
+        FileName = tostring(RawData.Name),
         OSPath = tostring(RawData.OSPath),
-        Size = tolong(RawData.Size),
-        Mtime = todatetime(RawData.Mtime),
-        Ctime = todatetime(RawData.Ctime),
-        Atime = todatetime(RawData.Atime),
-        Btime = todatetime(RawData.Btime),
+        OriginalFileName = tostring(RawData.VersionInformation.OriginalFilename),
+        InternalName = tostring(RawData.VersionInformation.InternalName),
+        SHA256 = tostring(RawData.Hash.SHA256),
+        SHA1 = tostring(RawData.Hash.SHA1),
+        MD5 = tostring(RawData.Hash.MD5),
         CompanyName = tostring(RawData.VersionInformation.CompanyName),
         FileDescription = tostring(RawData.VersionInformation.FileDescription),
-        FileVersion = tostring(RawData.VersionInformation.FileVersion),
-        InternalName = tostring(RawData.VersionInformation.InternalName),
-        LegalCopyright = tostring(RawData.VersionInformation.LegalCopyright),
-        OriginalFilename = tostring(RawData.VersionInformation.OriginalFilename),
         ProductName = tostring(RawData.VersionInformation.ProductName),
+        FileVersion = tostring(RawData.VersionInformation.FileVersion),
         ProductVersion = tostring(RawData.VersionInformation.ProductVersion),
-        MD5 = tostring(RawData.Hash.MD5),
-        SHA1 = tostring(RawData.Hash.SHA1),
-        SHA256 = tostring(RawData.Hash.SHA256),
+        Size = tolong(RawData.Size),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        LegalCopyright = tostring(RawData.VersionInformation.LegalCopyright),
         VersionInformation = RawData.VersionInformation,
         Hash = RawData.Hash
-    | extend Timestamp = Mtime
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
+    | extend Timestamp = coalesce(Btime, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        FileName,
         OSPath,
-        OriginalFilename,
+        OriginalFileName,
         InternalName,
+        SHA256,
+        SHA1,
+        MD5,
         CompanyName,
         FileDescription,
         ProductName,
         FileVersion,
         ProductVersion,
         Size,
+        Btime,
         Mtime,
         Ctime,
         Atime,
-        Btime,
-        MD5,
-        SHA1,
-        SHA256,
         LegalCopyright,
         VersionInformation,
         Hash,
@@ -84,4 +90,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionBinaryRename policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionBinaryRename()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionBinaryRename policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionBinaryRename()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

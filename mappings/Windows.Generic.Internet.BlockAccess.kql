@@ -31,5 +31,4 @@
         IngestionTime
 }
 
-.alter table WindowsGenericInternetBlockAccess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsGenericInternetBlockAccess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsGenericInternetBlockAccess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsGenericInternetBlockAccess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

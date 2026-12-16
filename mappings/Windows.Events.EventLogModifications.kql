@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsEventLogModifications policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsEventLogModifications()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsEventLogModifications policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsEventLogModifications()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

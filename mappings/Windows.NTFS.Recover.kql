@@ -1,12 +1,12 @@
 //ARTIFACT: Windows.NTFS.Recover/Upload
-//NOTE: one row per NTFS attribute (stream) of the requested MFT entry, uploaded via the mft accessor; Name = stream name (empty for the unnamed $DATA stream); UploadPath = original OSPath + Inode; Timestamp = collection time (no event time in output)
+//NOTE: one row per NTFS attribute (stream) of the requested MFT entry, uploaded via the mft accessor; Name = stream name (empty for the unnamed $DATA stream); UploadPath = original OSPath + Inode; Timestamp = collection time (no event time in output); AttributeId = NTFS attribute id (artifact Id)
 .create table WindowsNTFSRecoverUpload (
     Timestamp: datetime,
     Hostname: string,
     Inode: string,
     Type: string,
     TypeId: int,
-    Id: long,
+    AttributeId: int,
     Name: string,
     Size: long,
     UploadPath: string,
@@ -28,7 +28,7 @@
         Inode = tostring(RawData.Inode),
         Type = tostring(RawData.Type),
         TypeId = toint(RawData.TypeId),
-        Id = tolong(RawData.Id),
+        AttributeId = toint(RawData.Id),
         Name = tostring(RawData.Name),
         Size = tolong(RawData.Size),
         UploadPath = tostring(RawData.IndexUpload.Path),
@@ -42,7 +42,7 @@
         Inode,
         Type,
         TypeId,
-        Id,
+        AttributeId,
         Name,
         Size,
         UploadPath,
@@ -57,5 +57,4 @@
         IngestionTime
 }
 
-.alter table WindowsNTFSRecoverUpload policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSRecoverUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsNTFSRecoverUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNTFSRecoverUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

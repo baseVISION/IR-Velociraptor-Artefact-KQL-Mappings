@@ -1,12 +1,12 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.NamedPipes
-//NOTE: Type FileHandle = open pipe handle (EventTime = collection time); SysmonCreated/SysmonConnected = Sysmon EID 17/18 (EventTime = event time)
+//NOTE: Rule = Detection (rule name string); Type FileHandle = open pipe handle (EventTime = collection time); SysmonCreated/SysmonConnected = Sysmon EID 17/18 (EventTime = event time)
 .create table DetectRaptorWindowsDetectionNamedPipes (
     Timestamp: datetime,
     Hostname: string,
-    Detection: string,
+    Rule: string,
     PipeName: string,
-    ProcName: string,
-    ProcPid: long,
+    ProcessName: string,
+    Pid: long,
     Exe: string,
     Type: string,
     EventTime: datetime,
@@ -24,12 +24,12 @@
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.NamedPipes"
     | extend
-        Detection = tostring(RawData.Detection),
+        Rule = tostring(RawData.Detection),
         PipeName = tostring(RawData.PipeName),
-        ProcName = tostring(RawData.ProcName),
-        ProcPid = tolong(RawData.ProcPid),
+        ProcessName = tostring(RawData.ProcName),
+        Pid = tolong(RawData.ProcPid),
         Exe = tostring(RawData.Exe),
-        Type = tostring(RawData.Type),
+        Type = tostring(RawData["Type"]),
         EventTime = todatetime(RawData.EventTime),
         Reference = tostring(RawData.Reference),
         PipeRegex = tostring(RawData.Regex.PipeRegex),
@@ -38,10 +38,10 @@
     | project
         Timestamp,
         Hostname,
-        Detection,
+        Rule,
         PipeName,
-        ProcName,
-        ProcPid,
+        ProcessName,
+        Pid,
         Exe,
         Type,
         EventTime,

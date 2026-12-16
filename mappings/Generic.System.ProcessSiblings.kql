@@ -1,15 +1,17 @@
 //ARTIFACT: Generic.System.ProcessSiblings
+//NOTE: one row per sibling (child of Ppid, the process itself included); Sibling* columns describe SiblingPid, not Pid/ProcessName
+//NOTE: sibling columns need a real process tracker (Windows.Events.TrackProcesses); with the default pslist tracker they are empty. Timestamp = sibling start time
 .create table GenericSystemProcessSiblings (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Pid: string,
-    Ppid: string,
-    Username: string,
-    CommandLine: string,
-    StartTime: datetime,
-    EndTime: datetime,
-    ChildPid: string,
+    Pid: long,
+    ProcessName: string,
+    Ppid: long,
+    SiblingPid: long,
+    SiblingCommandLine: string,
+    SiblingUser: string,
+    SiblingStartTime: datetime,
+    SiblingEndTime: datetime,
     ParentTree: dynamic,
     Artifact: string,
     Organization: string,
@@ -21,33 +23,37 @@
 .create-or-alter function RouteGenericSystemProcessSiblings() {
     RawVelociraptorEvents
     | where Artifact == "Generic.System.ProcessSiblings"
-    | extend 
-        Name = tostring(RawData.Name),
-        Pid = tostring(RawData.Pid),
-        Ppid = tostring(RawData.Ppid),
-        Username = tostring(RawData.Username),
-        CommandLine = tostring(RawData.CommandLine),
-        StartTime = todatetime(RawData.StartTime),
-        EndTime = todatetime(RawData.EndTime),
-        ChildPid = tostring(RawData.ChildPid),
+    | extend
+        Pid = tolong(RawData.Pid),
+        ProcessName = tostring(RawData.Name),
+        Ppid = tolong(RawData.Ppid),
+        SiblingPid = tolong(RawData.ChildPid),
+        SiblingCommandLine = tostring(RawData.CommandLine),
+        SiblingUser = tostring(RawData.Username),
+        SiblingStartTime = todatetime(RawData.StartTime),
+        SiblingEndTime = todatetime(RawData.EndTime),
         ParentTree = RawData.ParentTree
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
+    | extend
+        SiblingStartTime = iff(SiblingStartTime < datetime(1971-01-01), datetime(null), SiblingStartTime),
+        SiblingEndTime = iff(SiblingEndTime < datetime(1971-01-01), datetime(null), SiblingEndTime)
+    | extend Timestamp = coalesce(SiblingStartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         Pid,
+        ProcessName,
         Ppid,
-        Username,
-        CommandLine,
-        StartTime,
-        EndTime,
-        ChildPid,
+        SiblingPid,
+        SiblingCommandLine,
+        SiblingUser,
+        SiblingStartTime,
+        SiblingEndTime,
         ParentTree,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericSystemProcessSiblings policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericSystemProcessSiblings()","IsTransactional":false}]'
+.alter table GenericSystemProcessSiblings policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemProcessSiblings()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

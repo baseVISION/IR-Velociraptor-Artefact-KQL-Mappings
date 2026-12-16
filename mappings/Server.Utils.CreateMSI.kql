@@ -1,10 +1,15 @@
-//NOTE: the MSI column is named VelociraptorWindowsMSI since 0.76.4 (0.76.1: Build(Target="VelociraptorWindowsMSI")) - both are read
 //ARTIFACT: Server.Utils.CreateMSI
+//NOTE: one row per built MSI: Target = VelociraptorWindowsMSI or VelociraptorWindowsArm64MSI (AlsoBuildArm64=Y, second row without ClientConfig); 0.76.1 column Build(Target="VelociraptorWindowsMSI") is read too; Timestamp = collection time (build time)
 .create table ServerUtilsCreateMSI (
     Timestamp: datetime,
     Hostname: string,
-    BuildResult: dynamic,
-    Sha256: string,
+    Target: string,
+    FileName: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    Upload: dynamic,
+    ClientConfig: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -15,19 +20,29 @@
 .create-or-alter function RouteServerUtilsCreateMSI() {
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.CreateMSI"
-    | extend 
-        BuildResult = iff(isnotnull(RawData.VelociraptorWindowsMSI), RawData.VelociraptorWindowsMSI, RawData.["Build(Target=\"VelociraptorWindowsMSI\")"]),
-        Sha256 = coalesce(tostring(RawData.VelociraptorWindowsMSI.sha256), tostring(RawData.["Build(Target=\"VelociraptorWindowsMSI\")"].sha256))
-    | project 
-        Timestamp, 
-        Hostname, 
-        BuildResult,
-        Sha256,
+    | extend Upload = coalesce(RawData.VelociraptorWindowsMSI, RawData.VelociraptorWindowsArm64MSI, RawData["Build(Target=\"VelociraptorWindowsMSI\")"])
+    | extend
+        Target = iff(isnotnull(RawData.VelociraptorWindowsArm64MSI), "VelociraptorWindowsArm64MSI", "VelociraptorWindowsMSI"),
+        FileName = tostring(Upload.Path),
+        SHA256 = tostring(Upload.sha256),
+        MD5 = tostring(Upload.md5),
+        Size = tolong(Upload.Size),
+        ClientConfig = RawData.ClientConfig
+    | project
+        Timestamp,
+        Hostname,
+        Target,
+        FileName,
+        SHA256,
+        MD5,
+        Size,
+        Upload,
+        ClientConfig,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table ServerUtilsCreateMSI policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteServerUtilsCreateMSI()","IsTransactional":false}]'
+.alter table ServerUtilsCreateMSI policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerUtilsCreateMSI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

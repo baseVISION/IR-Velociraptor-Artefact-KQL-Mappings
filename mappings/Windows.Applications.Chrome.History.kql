@@ -1,19 +1,20 @@
 //ARTIFACT: Windows.Applications.Chrome.History
-//NOTE: One row per visit; Timestamp = visit_time
+//NOTE: One row per visit; Timestamp = visit_time; TransitionCore = core page transition type (low byte of transition: 0 link, 1 typed, 2 auto_bookmark, 8 reload ...); from_url_id = visits.from_visit (a visit id, not a url id)
 .create table WindowsApplicationsChromeHistory (
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    visited_url: string,
+    URL: string,
     Title: string,
     visit_time: datetime,
     last_visit_time: datetime,
     visit_count: long,
     typed_count: long,
     transition: long,
+    TransitionCore: int,
     Source: string,
     visit_duration: string,
-    hidden: int,
+    Hidden: int,
     url_id: long,
     from_url_id: long,
     SourceLastModificationTimestamp: datetime,
@@ -30,16 +31,17 @@
     | where Artifact == "Windows.Applications.Chrome.History"
     | extend
         User = tostring(RawData.User),
-        visited_url = tostring(RawData.visited_url),
+        URL = tostring(RawData.visited_url),
         Title = tostring(RawData["title"]),
-        visit_time = todatetime(RawData.visit_time),
-        last_visit_time = todatetime(RawData.last_visit_time),
+        visit_time = iff(todatetime(RawData.visit_time) < datetime(1971-01-01), datetime(null), todatetime(RawData.visit_time)),
+        last_visit_time = iff(todatetime(RawData.last_visit_time) < datetime(1971-01-01), datetime(null), todatetime(RawData.last_visit_time)),
         visit_count = tolong(RawData.visit_count),
         typed_count = tolong(RawData.typed_count),
         transition = tolong(RawData.transition),
+        TransitionCore = toint(binary_and(tolong(RawData.transition), 255)),
         Source = tostring(RawData.Source),
         visit_duration = tostring(RawData.visit_duration),
-        hidden = toint(RawData.hidden),
+        Hidden = toint(RawData.hidden),
         url_id = tolong(RawData.url_id),
         from_url_id = tolong(RawData.from_url_id),
         SourceLastModificationTimestamp = todatetime(RawData._SourceLastModificationTimestamp),
@@ -49,16 +51,17 @@
         Timestamp,
         Hostname,
         User,
-        visited_url,
+        URL,
         Title,
         visit_time,
         last_visit_time,
         visit_count,
         typed_count,
         transition,
+        TransitionCore,
         Source,
         visit_duration,
-        hidden,
+        Hidden,
         url_id,
         from_url_id,
         SourceLastModificationTimestamp,
@@ -70,5 +73,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsChromeHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsChromeHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

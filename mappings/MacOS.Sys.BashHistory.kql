@@ -1,10 +1,13 @@
 //ARTIFACT: MacOS.Sys.BashHistory/History
-//NOTE: Rows from Linux.Sys.BashHistory over /Users/*/.*_history; no per-line time (Timestamp = collection time (no event time in output)); User derived from OSPath
+//NOTE: Rows from Linux.Sys.BashHistory over /Users/*/.*_history; Timestamp = CommandTime from the zsh EXTENDED_HISTORY prefix ': <epoch>:<elapsed>;cmd', else collection time; Command = Line without that prefix; IsTimestampLine marks bash HISTTIMEFORMAT '#<epoch>' lines (separate rows, not paired); User derived from OSPath
 .create table MacOSSysBashHistoryHistory (
     Timestamp: datetime,
     Hostname: string,
     User: string,
+    Command: string,
+    CommandTime: datetime,
     Line: string,
+    IsTimestampLine: bool,
     OSPath: string,
     Artifact: string,
     Organization: string,
@@ -20,11 +23,19 @@
         User = extract(@"^/Users/([^/]+)/", 1, tostring(RawData.OSPath)),
         Line = tostring(RawData.Line),
         OSPath = tostring(RawData.OSPath)
+    | extend
+        CommandTime = unixtime_seconds_todatetime(tolong(extract(@"^: (\d{9,11}):\d+;", 1, Line))),
+        Command = coalesce(extract(@"^: \d+:\d+;(.*)$", 1, Line), Line),
+        IsTimestampLine = Line matches regex @"^#\d{9,11}$"
+    | extend Timestamp = coalesce(CommandTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         User,
+        Command,
+        CommandTime,
         Line,
+        IsTimestampLine,
         OSPath,
         Artifact,
         Organization,
@@ -33,20 +44,21 @@
         IngestionTime
 }
 
-.alter table MacOSSysBashHistoryHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysBashHistoryHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSysBashHistoryHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysBashHistoryHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: MacOS.Sys.BashHistory/Sessions
-//NOTE: Terminal session history (.bash/.zsh_sessions); Timestamp = SessionEnded (Btime of the .history file); SessionStarted = Btime of the matching .historynew file (subquery list, first entry)
+//NOTE: Terminal session history (.bash/.zsh_sessions); Timestamp = CommandTime (zsh EXTENDED_HISTORY prefix, Command = Line without it), else SessionEnded (Btime of the .history file); SessionStarted = Btime of the matching .historynew file (subquery list, first entry)
 .create table MacOSSysBashHistorySessions (
     Timestamp: datetime,
     Hostname: string,
     User: string,
+    Command: string,
+    CommandTime: datetime,
     Line: string,
     SessionStarted: datetime,
     SessionEnded: datetime,
     SessionResumed: datetime,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -63,17 +75,22 @@
         SessionStarted = todatetime(RawData.SessionStarted[0].Btime),
         SessionEnded = todatetime(RawData.SessionEnded),
         SessionResumed = todatetime(RawData.SessionResumed),
-        FullPath = tostring(RawData.FullPath)
-    | extend Timestamp = coalesce(SessionEnded, SessionStarted, Timestamp)
+        OSPath = tostring(RawData.FullPath)
+    | extend
+        CommandTime = unixtime_seconds_todatetime(tolong(extract(@"^: (\d{9,11}):\d+;", 1, Line))),
+        Command = coalesce(extract(@"^: \d+:\d+;(.*)$", 1, Line), Line)
+    | extend Timestamp = coalesce(CommandTime, SessionEnded, SessionStarted, Timestamp)
     | project
         Timestamp,
         Hostname,
         User,
+        Command,
+        CommandTime,
         Line,
         SessionStarted,
         SessionEnded,
         SessionResumed,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -81,5 +98,4 @@
         IngestionTime
 }
 
-.alter table MacOSSysBashHistorySessions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysBashHistorySessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSysBashHistorySessions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSysBashHistorySessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

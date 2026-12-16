@@ -1,18 +1,17 @@
 //ARTIFACT: Windows.Vhdx.Sys.Users
-//NOTE: Windows.Sys.Users replacement; on clients with the remap label rows come from C:/Users/*/NTUSER.DAT (Name/Uid/UUID = profile folder, no Data/ProfileLoadTime), else ProfileList (Uid = RID); Timestamp = ProfileList key / NTUSER.DAT Mtime
+//NOTE: Windows.Sys.Users replacement, same schema as WindowsSysUsers; on clients with the remap label rows come from C:/Users/*/NTUSER.DAT (User/Uid/UserSID = profile folder name, no ProfileLoadTime/ProfileUnloadTime), else ProfileList (Uid = RID, UserSID = SID); ProfileKey = ProfileList key path (upstream Description); Timestamp = ProfileList key / NTUSER.DAT Mtime (ProfileKeyMtime); times < 1971 -> null
 .create table WindowsVhdxSysUsers (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    UUID: string,
-    Directory: string,
+    User: string,
+    UserSID: string,
     Uid: string,
-    Gid: string,
-    Description: string,
-    Mtime: datetime,
-    HomedirMtime: datetime,
+    Directory: string,
     ProfileLoadTime: datetime,
     ProfileUnloadTime: datetime,
+    ProfileKeyMtime: datetime,
+    HomedirMtime: datetime,
+    ProfileKey: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -24,30 +23,33 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Vhdx.Sys.Users"
     | extend
-        Name = tostring(RawData.Name),
-        UUID = tostring(RawData.UUID),
-        Directory = tostring(RawData.Directory),
+        User = tostring(RawData.Name),
+        UserSID = tostring(RawData.UUID),
         Uid = tostring(RawData.Uid),
-        Gid = tostring(RawData.Gid),
-        Description = tostring(RawData.Description),
-        Mtime = todatetime(RawData.Mtime),
-        HomedirMtime = todatetime(RawData.HomedirMtime),
-        ProfileLoadTime = todatetime(RawData.Data.ProfileLoadTime),
-        ProfileUnloadTime = todatetime(RawData.Data.ProfileUnloadTime)
-    | extend Timestamp = coalesce(Mtime, Timestamp)
+        Directory = tostring(RawData.Directory),
+        ProfileLoadTime_ = todatetime(RawData.Data.ProfileLoadTime),
+        ProfileUnloadTime_ = todatetime(RawData.Data.ProfileUnloadTime),
+        ProfileKeyMtime_ = todatetime(RawData.Mtime),
+        HomedirMtime_ = todatetime(RawData.HomedirMtime),
+        ProfileKey = tostring(RawData.Description)
+    | extend
+        ProfileLoadTime = iff(ProfileLoadTime_ < datetime(1971-01-01), datetime(null), ProfileLoadTime_),
+        ProfileUnloadTime = iff(ProfileUnloadTime_ < datetime(1971-01-01), datetime(null), ProfileUnloadTime_),
+        ProfileKeyMtime = iff(ProfileKeyMtime_ < datetime(1971-01-01), datetime(null), ProfileKeyMtime_),
+        HomedirMtime = iff(HomedirMtime_ < datetime(1971-01-01), datetime(null), HomedirMtime_)
+    | extend Timestamp = coalesce(ProfileKeyMtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Name,
-        UUID,
-        Directory,
+        User,
+        UserSID,
         Uid,
-        Gid,
-        Description,
-        Mtime,
-        HomedirMtime,
+        Directory,
         ProfileLoadTime,
         ProfileUnloadTime,
+        ProfileKeyMtime,
+        HomedirMtime,
+        ProfileKey,
         Artifact,
         Organization,
         ClientId,
@@ -55,5 +57,4 @@
         IngestionTime
 }
 
-.alter table WindowsVhdxSysUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsVhdxSysUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVhdxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

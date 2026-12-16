@@ -49,5 +49,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsAnyDesk policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsAnyDesk()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsAnyDesk policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsAnyDesk()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

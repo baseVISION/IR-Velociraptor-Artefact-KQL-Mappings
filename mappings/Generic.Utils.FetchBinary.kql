@@ -8,7 +8,6 @@
     SHA256: string,
     MD5: string,
     DownloadStatus: string,
-    FullPath: string,
     Hash: dynamic,
     Artifact: string,
     Organization: string,
@@ -26,7 +25,6 @@
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
         DownloadStatus = tostring(RawData.DownloadStatus),
-        FullPath = tostring(RawData.FullPath),
         Hash = RawData.Hash
     | project
         Timestamp,
@@ -36,7 +34,6 @@
         SHA256,
         MD5,
         DownloadStatus,
-        FullPath,
         Hash,
         Artifact,
         Organization,

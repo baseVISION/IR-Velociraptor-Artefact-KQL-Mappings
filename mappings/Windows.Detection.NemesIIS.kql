@@ -6,8 +6,8 @@
     Confidence: string,
     Indicators: string,
     Actions: string,
-    ClientIP: string,
-    Username: string,
+    SourceIP: string,
+    User: string,
     Method: string,
     UriStem: string,
     UriQuery: string,
@@ -49,8 +49,8 @@
         Confidence = tostring(RawData.Confidence),
         Indicators = tostring(RawData.Indicators),
         Actions = tostring(RawData.Actions),
-        ClientIP = tostring(RawData.ClientIP),
-        Username = tostring(RawData.Username),
+        SourceIP = tostring(RawData.ClientIP),
+        User = tostring(RawData.Username),
         Method = tostring(RawData.Method),
         UriStem = tostring(RawData.UriStem),
         UriQuery = tostring(RawData.UriQuery),
@@ -85,8 +85,8 @@
         Confidence,
         Indicators,
         Actions,
-        ClientIP,
-        Username,
+        SourceIP,
+        User,
         Method,
         UriStem,
         UriQuery,
@@ -121,8 +121,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISNemesIISLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISNemesIISLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISNemesIISLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISNemesIISLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/CodeGenYara
 //NOTE: Timestamp = creation time of the Temporary ASP.NET Files artefact (= compile time); a hit means injected code was compiled
@@ -178,8 +177,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISCodeGenYara policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISCodeGenYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISCodeGenYara policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISCodeGenYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/CompiledPages
 //NOTE: Timestamp = CompileTime (Btime of the .compiled record = first compile of the page)
@@ -259,8 +257,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISCompiledPages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISCompiledPages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISCompiledPages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISCompiledPages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/WebShells
 //NOTE: Timestamp = file creation time (BulkChange rows: first change of the window); NtfsBtime/NtfsMtime = $SI times via the NTFS parser
@@ -280,7 +277,7 @@
     NtfsBtime: datetime,
     NtfsMtime: datetime,
     NTFS: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -306,7 +303,7 @@
         NtfsBtime = todatetime(RawData.NTFS.Btime),
         NtfsMtime = todatetime(RawData.NTFS.Mtime),
         NTFS = RawData.NTFS,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Btime, Mtime, Timestamp)
     | project
@@ -325,7 +322,7 @@
         NtfsBtime,
         NtfsMtime,
         NTFS,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -334,8 +331,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISWebShells policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISWebShells()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISWebShells policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISWebShells()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/TempFiles
 //NOTE: Timestamp = file creation time (first command output); Mtime - Btime > 10 min = hands-on activity
@@ -397,8 +393,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISTempFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISTempFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISTempFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISTempFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/ProcessEvents
 //NOTE: Sysmon 1 / Security 4688 / 4663; Timestamp = event time. Sysmon rows leave SubjectUserSid/TargetUserSid/ObjectName empty, Security rows the GUIDs
@@ -409,9 +404,9 @@
     Indicator: string,
     EventSource: string,
     User: string,
-    Image: string,
+    Exe: string,
     CommandLine: string,
-    ParentImage: string,
+    ParentExe: string,
     ParentCommandLine: string,
     ParentUser: string,
     PrecedingCompile: datetime,
@@ -439,9 +434,9 @@
         Indicator = tostring(RawData.Indicator),
         EventSource = tostring(RawData.EventSource),
         User = tostring(RawData.User),
-        Image = tostring(RawData.Image),
+        Exe = tostring(RawData.Image),
         CommandLine = tostring(RawData.CommandLine),
-        ParentImage = tostring(RawData.ParentImage),
+        ParentExe = tostring(RawData.ParentImage),
         ParentCommandLine = tostring(RawData.ParentCommandLine),
         ParentUser = tostring(RawData.ParentUser),
         PrecedingCompile = todatetime(RawData.PrecedingCompile),
@@ -462,9 +457,9 @@
         Indicator,
         EventSource,
         User,
-        Image,
+        Exe,
         CommandLine,
-        ParentImage,
+        ParentExe,
         ParentCommandLine,
         ParentUser,
         PrecedingCompile,
@@ -484,8 +479,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISProcessEvents policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISProcessEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISProcessEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISProcessEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/LiveProcesses
 //NOTE: live pslist(); Timestamp = process CreateTime; W3wpDepth 1-4 = levels below w3wp.exe (0 = app pool account only)
@@ -495,7 +489,7 @@
     Confidence: string,
     Indicator: string,
     Name: string,
-    Username: string,
+    User: string,
     CommandLine: string,
     Exe: string,
     SHA256: string,
@@ -520,7 +514,7 @@
         Confidence = tostring(RawData.Confidence),
         Indicator = tostring(RawData.Indicator),
         Name = tostring(RawData.Name),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         CommandLine = tostring(RawData.CommandLine),
         Exe = tostring(RawData.Exe),
         SHA256 = tostring(RawData.SHA256),
@@ -538,7 +532,7 @@
         Confidence,
         Indicator,
         Name,
-        Username,
+        User,
         CommandLine,
         Exe,
         SHA256,
@@ -556,20 +550,19 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISLiveProcesses policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISLiveProcesses()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISLiveProcesses policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISLiveProcesses()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/Network
 //NOTE: live netstat() connections to C2IPRegex addresses: Timestamp = collection time (no event time in output)
 .create table WindowsDetectionNemesIISNetwork (
     Timestamp: datetime,
     Hostname: string,
-    RemoteIP: string,
+    RemoteAddress: string,
     RemotePort: int,
     Name: string,
     CommandLine: string,
     Pid: long,
-    LocalIP: string,
+    LocalAddress: string,
     LocalPort: int,
     Status: string,
     Type: string,
@@ -584,24 +577,24 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.NemesIIS/Network"
     | extend
-        RemoteIP = tostring(RawData.RemoteIP),
+        RemoteAddress = tostring(RawData.RemoteIP),
         RemotePort = toint(RawData.RemotePort),
         Name = tostring(RawData.Name),
         CommandLine = tostring(RawData.CommandLine),
         Pid = tolong(RawData.Pid),
-        LocalIP = tostring(RawData.LocalIP),
+        LocalAddress = tostring(RawData.LocalIP),
         LocalPort = toint(RawData.LocalPort),
         Status = tostring(RawData.Status),
         Type = tostring(RawData["Type"])
     | project
         Timestamp,
         Hostname,
-        RemoteIP,
+        RemoteAddress,
         RemotePort,
         Name,
         CommandLine,
         Pid,
-        LocalIP,
+        LocalAddress,
         LocalPort,
         Status,
         Type,
@@ -612,8 +605,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISNetwork policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISNetwork()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISNetwork policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISNetwork()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/PowerShellEvents
 //NOTE: PowerShell 400 / 4104; Timestamp = event time; Matches = [{Rule, Match}] per PowerShellRules hit, Decoded = decoded -EncodedCommand
@@ -624,7 +616,7 @@
     Indicators: string,
     IOCMatch: string,
     EventSource: string,
-    UserSid: string,
+    UserSID: string,
     Text: string,
     Decoded: string,
     Matches: dynamic,
@@ -649,7 +641,7 @@
         Indicators = tostring(RawData.Indicators),
         IOCMatch = tostring(RawData.IOCMatch),
         EventSource = tostring(RawData.EventSource),
-        UserSid = tostring(RawData.UserSid),
+        UserSID = tostring(RawData.UserSid),
         Text = tostring(RawData.Text),
         Decoded = tostring(RawData.Decoded),
         Matches = RawData.Matches,
@@ -667,7 +659,7 @@
         Indicators,
         IOCMatch,
         EventSource,
-        UserSid,
+        UserSID,
         Text,
         Decoded,
         Matches,
@@ -684,8 +676,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISPowerShellEvents policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISPowerShellEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISPowerShellEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISPowerShellEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/UsnJournal
 //NOTE: one row per file (MFTId/Sequence), also deleted files; Timestamp = first USN record; Overwrites on %TEMP%\o ~ number of commands
@@ -694,7 +685,7 @@
     Hostname: string,
     Confidence: string,
     Indicator: string,
-    Filename: string,
+    FileName: string,
     OSPath: string,
     FirstSeen: datetime,
     LastSeen: datetime,
@@ -704,7 +695,7 @@
     Overwrites: long,
     RenamedTo: long,
     MFTId: long,
-    Sequence: long,
+    Sequence: int,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -718,7 +709,7 @@
     | extend
         Confidence = tostring(RawData.Confidence),
         Indicator = tostring(RawData.Indicator),
-        Filename = tostring(RawData.Filename),
+        FileName = tostring(RawData.Filename),
         OSPath = tostring(RawData.OSPath),
         FirstSeen = todatetime(RawData.FirstSeen),
         LastSeen = todatetime(RawData.LastSeen),
@@ -728,14 +719,14 @@
         Overwrites = tolong(RawData.Overwrites),
         RenamedTo = tolong(RawData.RenamedTo),
         MFTId = tolong(RawData.MFTId),
-        Sequence = tolong(RawData.Sequence)
+        Sequence = toint(RawData.Sequence)
     | extend Timestamp = coalesce(FirstSeen, Timestamp)
     | project
         Timestamp,
         Hostname,
         Confidence,
         Indicator,
-        Filename,
+        FileName,
         OSPath,
         FirstSeen,
         LastSeen,
@@ -753,8 +744,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISUsnJournal policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISUsnJournal()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISUsnJournal policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISUsnJournal()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/AspNetErrors
 //NOTE: Application 1309 / 1310 (ASP.NET); Timestamp = event time; Details = all EventData strings joined with ' | '
@@ -764,7 +754,7 @@
     Confidence: string,
     Indicators: string,
     EventID: int,
-    RequestUrl: string,
+    RequestURL: string,
     Computer: string,
     EventTime: datetime,
     Details: string,
@@ -782,7 +772,7 @@
         Confidence = tostring(RawData.Confidence),
         Indicators = tostring(RawData.Indicators),
         EventID = toint(RawData.EventID),
-        RequestUrl = tostring(RawData.RequestUrl),
+        RequestURL = tostring(RawData.RequestUrl),
         Computer = tostring(RawData.Computer),
         EventTime = todatetime(RawData.EventTime),
         Details = tostring(RawData.Details)
@@ -793,7 +783,7 @@
         Confidence,
         Indicators,
         EventID,
-        RequestUrl,
+        RequestURL,
         Computer,
         EventTime,
         Details,
@@ -804,8 +794,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISAspNetErrors policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISAspNetErrors()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISAspNetErrors policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISAspNetErrors()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/AccountsAndPersistence
 //NOTE: Security 4720-4756/4698, System 7045, WMI local accounts; Timestamp = FirstSeen (local account rows have none: collection time)
@@ -867,8 +856,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISAccountsAndPersistence policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISAccountsAndPersistence()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISAccountsAndPersistence policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISAccountsAndPersistence()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/IISModules
 //NOTE: Timestamp = Mtime of the module DLL (native/ISAPI) or of the registering config (managed types)
@@ -939,8 +927,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISIISModules policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISIISModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISIISModules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISIISModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/AuthBypassLogs
 //NOTE: CVE-2026-105519 heuristic: anonymous 200 responses to deny-protected paths per client/URI; Timestamp = FirstSeen
@@ -949,7 +936,7 @@
     Hostname: string,
     Confidence: string,
     OddPath: bool,
-    ClientIP: string,
+    SourceIP: string,
     UriStem: string,
     Requests: long,
     FirstSeen: datetime,
@@ -972,7 +959,7 @@
     | extend
         Confidence = tostring(RawData.Confidence),
         OddPath = tobool(RawData.OddPath),
-        ClientIP = tostring(RawData.ClientIP),
+        SourceIP = tostring(RawData.ClientIP),
         UriStem = tostring(RawData.UriStem),
         Requests = tolong(RawData.Requests),
         FirstSeen = todatetime(RawData.FirstSeen),
@@ -988,7 +975,7 @@
         Hostname,
         Confidence,
         OddPath,
-        ClientIP,
+        SourceIP,
         UriStem,
         Requests,
         FirstSeen,
@@ -1005,8 +992,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISAuthBypassLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISAuthBypassLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISAuthBypassLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISAuthBypassLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/IIS2BleedLogs
 //NOTE: per log file and client IP: 8.3 short name requests + 206 responses; Timestamp = FirstSeen
@@ -1014,7 +1000,7 @@
     Timestamp: datetime,
     Hostname: string,
     Confidence: string,
-    ClientIP: string,
+    SourceIP: string,
     ShortNameUris: string,
     ShortNameRequests: long,
     ConfigShortNameRequests: long,
@@ -1035,7 +1021,7 @@
     | where Artifact == "Windows.Detection.NemesIIS/IIS2BleedLogs"
     | extend
         Confidence = tostring(RawData.Confidence),
-        ClientIP = tostring(RawData.ClientIP),
+        SourceIP = tostring(RawData.ClientIP),
         ShortNameUris = tostring(RawData.ShortNameUris),
         ShortNameRequests = tolong(RawData.ShortNameRequests),
         ConfigShortNameRequests = tolong(RawData.ConfigShortNameRequests),
@@ -1049,7 +1035,7 @@
         Timestamp,
         Hostname,
         Confidence,
-        ClientIP,
+        SourceIP,
         ShortNameUris,
         ShortNameRequests,
         ConfigShortNameRequests,
@@ -1065,8 +1051,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISIIS2BleedLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISIIS2BleedLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISIIS2BleedLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISIIS2BleedLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/Crashes
 //NOTE: System 41/1001/6008 and kernel dump files; Timestamp = event time or dump Mtime; Details = serialized EventData (JSON string)
@@ -1116,8 +1101,7 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISCrashes policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISCrashes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISCrashes policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISCrashes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.NemesIIS/ViewStateEvents
 //NOTE: ASP.NET 1316 (ViewState verification failed); a forged ViewState with the stolen key is NOT logged
@@ -1164,5 +1148,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionNemesIISViewStateEvents policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISViewStateEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionNemesIISViewStateEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionNemesIISViewStateEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

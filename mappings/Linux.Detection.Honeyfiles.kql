@@ -1,17 +1,17 @@
 //ARTIFACT: Linux.Detection.Honeyfiles
-//NOTE: Honeyfile opened (eBPF security_file_open); Timestamp = file access time
+//NOTE: Honeyfile opened (eBPF security_file_open); Timestamp = file access time; Exe/ProcessName/User = ProcInfo.Image/ImageName/Username; OSPath = the honeyfile (artifact FileName)
 .create table LinuxDetectionHoneyfiles (
     Timestamp: datetime,
     Hostname: string,
-    FileName: string,
-    Image: string,
+    OSPath: string,
+    Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     Pid: long,
-    ParentImage: string,
+    ParentExe: string,
     ParentCommandLine: string,
     CallChain: string,
-    ImageName: string,
+    ProcessName: string,
     ProcessCreateTime: datetime,
     TrackerHit: bool,
     ComputerName: string,
@@ -28,15 +28,15 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Detection.Honeyfiles"
     | extend 
-        FileName = tostring(RawData.FileName),
-        Image = tostring(RawData.ProcInfo.Image),
+        OSPath = tostring(RawData.FileName),
+        Exe = tostring(RawData.ProcInfo.Image),
         CommandLine = tostring(RawData.ProcInfo.CommandLine),
-        Username = tostring(RawData.ProcInfo.Username),
+        User = tostring(RawData.ProcInfo.Username),
         Pid = tolong(RawData.Pid),
-        ParentImage = tostring(RawData.ProcInfo.ParentImage),
+        ParentExe = tostring(RawData.ProcInfo.ParentImage),
         ParentCommandLine = tostring(RawData.ProcInfo.ParentCommandLine),
         CallChain = tostring(RawData.ProcInfo.CallChain),
-        ImageName = tostring(RawData.ProcInfo.ImageName),
+        ProcessName = tostring(RawData.ProcInfo.ImageName),
         ProcessCreateTime = todatetime(RawData.ProcInfo.CreateTime),
         TrackerHit = tobool(RawData.ProcInfo.TrackerHit),
         ComputerName = tostring(RawData.ComputerName),
@@ -46,15 +46,15 @@
     | project
         Timestamp,
         Hostname,
-        FileName,
-        Image,
+        OSPath,
+        Exe,
         CommandLine,
-        Username,
+        User,
         Pid,
-        ParentImage,
+        ParentExe,
         ParentCommandLine,
         CallChain,
-        ImageName,
+        ProcessName,
         ProcessCreateTime,
         TrackerHit,
         ComputerName,
@@ -67,5 +67,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionHoneyfiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionHoneyfiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionHoneyfiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionHoneyfiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

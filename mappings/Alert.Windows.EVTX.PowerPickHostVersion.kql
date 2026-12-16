@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table AlertWindowsEVTXPowerPickHostVersion policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteAlertWindowsEVTXPowerPickHostVersion()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table AlertWindowsEVTXPowerPickHostVersion policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteAlertWindowsEVTXPowerPickHostVersion()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

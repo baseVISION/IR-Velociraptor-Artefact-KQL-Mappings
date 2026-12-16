@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Sys.Users
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output); the passwd password field (hash written into /etc/passwd = backdoor) is parsed but not selected upstream, so it is not in this table
 .create table LinuxSysUsers (
     Timestamp: datetime,
     Hostname: string,
@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryWDigest policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryWDigest()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryWDigest policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryWDigest()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

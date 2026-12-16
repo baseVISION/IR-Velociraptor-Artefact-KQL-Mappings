@@ -1,8 +1,10 @@
 //ARTIFACT: Network.ExternalIpAddress
+//NOTE: The artifact emits the http_client() Content as IP: on failure it is the error text. ExternalIP = trimmed body when it parses as an IP, else the text goes to Error. Timestamp = collection time (no event time in output)
 .create table NetworkExternalIpAddress (
     Timestamp: datetime,
     Hostname: string,
-    IP: string,
+    ExternalIP: string,
+    Error: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -13,17 +15,21 @@
 .create-or-alter function RouteNetworkExternalIpAddress() {
     RawVelociraptorEvents
     | where Artifact == "Network.ExternalIpAddress"
-    | extend 
-        IP = tostring(RawData.IP)
-    | project 
-        Timestamp, 
-        Hostname, 
-        IP,
+    | extend Body_ = trim(@"\s+", tostring(RawData.IP))
+    | extend IsIP_ = isnotnull(parse_ipv4(Body_)) or isnotnull(parse_ipv6(Body_))
+    | extend
+        ExternalIP = iff(IsIP_, Body_, ""),
+        Error = iff(IsIP_, "", Body_)
+    | project
+        Timestamp,
+        Hostname,
+        ExternalIP,
+        Error,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table NetworkExternalIpAddress policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteNetworkExternalIpAddress()","IsTransactional":false}]'
+.alter table NetworkExternalIpAddress policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteNetworkExternalIpAddress()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

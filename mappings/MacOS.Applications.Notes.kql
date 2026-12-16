@@ -1,5 +1,5 @@
 //ARTIFACT: MacOS.Applications.Notes
-//NOTE: Columns follow the NoteStore.sqlite query (legacy NotesV*.storedata rows leave most columns empty); Data = gunzipped note protobuf (body text); Upload only with UploadFiles
+//NOTE: Columns follow the NoteStore.sqlite query (legacy NotesV*.storedata rows leave most columns empty); NoteData = gunzipped note protobuf (body text); NoteKey = ZICNOTEDATA.Z_PK; AccountType = ZACCOUNTTYPE number as string; Upload only with UploadFiles
 .create table MacOSApplicationsNotes (
     Timestamp: datetime,
     Hostname: string,
@@ -15,13 +15,13 @@
     AttachmentUUID: string,
     AttachmentLocation: string,
     AccountName: string,
-    AccountType: long,
+    AccountType: string,
     AccountID: string,
     DirectoryID: string,
     NoteID: string,
     Note: long,
-    Key: long,
-    Data: string,
+    NoteKey: long,
+    NoteData: string,
     OSPath: string,
     Upload: dynamic,
     Artifact: string,
@@ -47,13 +47,13 @@
         AttachmentUUID = tostring(RawData.AttachmentUUID),
         AttachmentLocation = tostring(RawData.AttachmentLocation),
         AccountName = tostring(RawData._AccountName),
-        AccountType = tolong(RawData._AccountType),
+        AccountType = tostring(RawData._AccountType),
         AccountID = tostring(RawData._AccountID),
         DirectoryID = tostring(RawData.DirectoryID),
         NoteID = tostring(RawData._NoteID),
         Note = tolong(RawData.Note),
-        Key = tolong(RawData._Key),
-        Data = tostring(RawData.Data),
+        NoteKey = tolong(RawData._Key),
+        NoteData = tostring(RawData.Data),
         OSPath = tostring(RawData.OSPath),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(CreatedTime, LastOpenedTime, Timestamp)
@@ -77,8 +77,8 @@
         DirectoryID,
         NoteID,
         Note,
-        Key,
-        Data,
+        NoteKey,
+        NoteData,
         OSPath,
         Upload,
         Artifact,
@@ -88,5 +88,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsNotes policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsNotes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsNotes policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsNotes()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,14 +1,14 @@
 //ARTIFACT: MacOS.Sigma.BaseVQL
 //NOTE: sigma() match on live macOS VQL sources (process tracker pslist, TCC.db, vql/*); Timestamp = process CreateTime / TCC last_modified (collection time for vql/* rules)
-//NOTE: Image/CommandLine/User from _Event.EventData (TCC rows: User only, Client/Service stay in Event); ExtraFields only filled with Debug=Y
+//NOTE: Rule = sigma Title; Exe (EventData.Image)/CommandLine/User from _Event.EventData (TCC rows: User only, Client/Service stay in Event); ExtraFields only filled with Debug=Y
 .create table MacOSSigmaBaseVQL (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
     Channel: string,
     Computer: string,
-    Image: string,
+    Exe: string,
     CommandLine: string,
     User: string,
     Details: dynamic,
@@ -28,11 +28,11 @@
     RawVelociraptorEvents
     | where Artifact == "MacOS.Sigma.BaseVQL"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
-        Image = tostring(RawData._Event.EventData.Image),
+        Exe = tostring(RawData._Event.EventData.Image),
         CommandLine = tostring(RawData._Event.EventData.CommandLine),
         User = tostring(RawData._Event.EventData.User),
         Details = RawData.Details,
@@ -45,11 +45,11 @@
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
         Channel,
         Computer,
-        Image,
+        Exe,
         CommandLine,
         User,
         Details,

@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     SnapshotTime: datetime,
-    FullPath: string,
+    OSPath: string,
     ProductInfo: dynamic,
     Policy: dynamic,
     ScanState: dynamic,
@@ -20,7 +20,7 @@
     | where Artifact == "Windows.Applications.Cylance"
     | extend
         SnapshotTime = todatetime(RawData.SnapshotTime),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         ProductInfo = RawData.ProductInfo,
         Policy = RawData.Policy,
         ScanState = RawData.ScanState
@@ -29,7 +29,7 @@
         Timestamp,
         Hostname,
         SnapshotTime,
-        FullPath,
+        OSPath,
         ProductInfo,
         Policy,
         ScanState,
@@ -40,8 +40,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsCylance policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylance()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsCylance policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylance()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.Cylance/Threats
 //NOTE: Timestamp = threat time_stamp; file_hash_id = SHA256
@@ -103,8 +102,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsCylanceThreats policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceThreats()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsCylanceThreats policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceThreats()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.Cylance/Scripts
 //NOTE: Timestamp = script last_modified
@@ -115,10 +113,10 @@
     script_path: string,
     script_name: string,
     interpreter: string,
-    action: string,
-    username: string,
-    sid: string,
-    groups: string,
+    Action: string,
+    User: string,
+    UserSID: string,
+    Groups: dynamic,
     file_hash_id: string,
     file_md5: string,
     file_sha1: string,
@@ -139,10 +137,10 @@
         script_path = tostring(RawData.script_path),
         script_name = tostring(RawData.script_name),
         interpreter = tostring(RawData.interpreter),
-        action = tostring(RawData.action),
-        username = tostring(RawData.username),
-        sid = tostring(RawData.sid),
-        groups = tostring(RawData.groups),
+        Action = tostring(RawData.action),
+        User = tostring(RawData.username),
+        UserSID = tostring(RawData.sid),
+        Groups = RawData.groups,
         file_hash_id = tostring(RawData.file_hash_id),
         file_md5 = tostring(RawData.file_md5),
         file_sha1 = tostring(RawData.file_sha1),
@@ -156,10 +154,10 @@
         script_path,
         script_name,
         interpreter,
-        action,
-        username,
-        sid,
-        groups,
+        Action,
+        User,
+        UserSID,
+        Groups,
         file_hash_id,
         file_md5,
         file_sha1,
@@ -172,8 +170,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsCylanceScripts policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceScripts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsCylanceScripts policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceScripts()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.Cylance/Exploits
 //NOTE: memory protection events have no time in Status.json: Timestamp = collection time (no event time in output)
@@ -181,10 +178,10 @@
     Timestamp: datetime,
     Hostname: string,
     ImagePath: string,
-    ProcessId: long,
-    Username: string,
-    Sid: string,
-    Groups: string,
+    Pid: long,
+    User: string,
+    UserSID: string,
+    Groups: dynamic,
     ItemType: string,
     State: string,
     ImageHash: string,
@@ -205,10 +202,10 @@
     | where Artifact == "Windows.Applications.Cylance/Exploits"
     | extend
         ImagePath = tostring(RawData.ImagePath),
-        ProcessId = tolong(RawData.ProcessId),
-        Username = tostring(RawData.Username),
-        Sid = tostring(RawData.Sid),
-        Groups = tostring(RawData.Groups),
+        Pid = tolong(RawData.ProcessId),
+        User = tostring(RawData.Username),
+        UserSID = tostring(RawData.Sid),
+        Groups = RawData.Groups,
         ItemType = tostring(RawData.ItemType),
         State = tostring(RawData.State),
         ImageHash = tostring(RawData.ImageHash),
@@ -221,9 +218,9 @@
         Timestamp,
         Hostname,
         ImagePath,
-        ProcessId,
-        Username,
-        Sid,
+        Pid,
+        User,
+        UserSID,
         Groups,
         ItemType,
         State,
@@ -240,5 +237,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsCylanceExploits policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceExploits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsCylanceExploits policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsCylanceExploits()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

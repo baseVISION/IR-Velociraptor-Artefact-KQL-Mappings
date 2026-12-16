@@ -1,19 +1,20 @@
-//ARTIFACT: System.VFS.ListDirectory/Listing
+//ARTIFACT: System.VFS.ListDirectory/Listing, System.VFS.ListDirectory
+//NOTE: Timestamp = file Mtime (times < 1971, e.g. Btime 0001 without birth time, -> null); System.VFS.ListDirectory (no source name) = legacy glob source of clients without vfs_ls(), same columns
 .create table SystemVFSListDirectoryListing (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Components: dynamic,
-    Accessor: string,
-    Name: string,
+    FileName: string,
+    IsDir: bool,
     Size: long,
     Mode: string,
     Mtime: datetime,
     Atime: datetime,
     Ctime: datetime,
     Btime: datetime,
-    Idx: int,
+    Accessor: string,
     Data: dynamic,
+    Components: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,35 +24,41 @@
 
 .create-or-alter function RouteSystemVFSListDirectoryListing() {
     RawVelociraptorEvents
-    | where Artifact == "System.VFS.ListDirectory/Listing"
+    | where Artifact in ("System.VFS.ListDirectory/Listing", "System.VFS.ListDirectory")
     | extend 
         OSPath = tostring(RawData._OSPath),
         Components = RawData._Components,
         Accessor = tostring(RawData._Accessor),
-        Name = tostring(RawData.Name),
+        FileName = tostring(RawData.Name),
         Size = tolong(RawData.Size),
         Mode = tostring(RawData.Mode),
-        Mtime = todatetime(RawData.mtime),
-        Atime = todatetime(RawData.atime),
-        Ctime = todatetime(RawData.ctime),
-        Btime = todatetime(RawData.btime),
-        Idx = toint(RawData._Idx),
+        Mtime_ = todatetime(RawData.mtime),
+        Atime_ = todatetime(RawData.atime),
+        Ctime_ = todatetime(RawData.ctime),
+        Btime_ = todatetime(RawData.btime),
         Data = RawData._Data
+    | extend
+        IsDir = Mode startswith "d",
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project 
         Timestamp, 
         Hostname, 
         OSPath,
-        Components,
-        Accessor,
-        Name,
+        FileName,
+        IsDir,
         Size,
         Mode,
         Mtime,
         Atime,
         Ctime,
         Btime,
-        Idx,
+        Accessor,
         Data,
+        Components,
         Artifact,
         Organization,
         ClientId, 
@@ -59,15 +66,17 @@
         IngestionTime
 }
 
-.alter table SystemVFSListDirectoryListing policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteSystemVFSListDirectoryListing()","IsTransactional":false}]'
+.alter table SystemVFSListDirectoryListing policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteSystemVFSListDirectoryListing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: System.VFS.ListDirectory/Stats
+//NOTE: VFS bookkeeping (row index range of each listed directory); Timestamp = collection time (no event time in output)
 .create table SystemVFSListDirectoryStats (
     Timestamp: datetime,
     Hostname: string,
-    Components: dynamic,
+    OSPath: string,
     Accessor: string,
     Stats: dynamic,
+    Components: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -82,12 +91,14 @@
         Components = RawData.Components,
         Accessor = tostring(RawData.Accessor),
         Stats = RawData.Stats
+    | extend OSPath = iff(tostring(Components[0]) endswith ":", strcat_array(Components, "\\"), strcat("/", strcat_array(Components, "/")))
     | project 
         Timestamp, 
         Hostname, 
-        Components,
+        OSPath,
         Accessor,
         Stats,
+        Components,
         Artifact,
         Organization,
         ClientId, 
@@ -95,4 +106,4 @@
         IngestionTime
 }
 
-.alter table SystemVFSListDirectoryStats policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteSystemVFSListDirectoryStats()","IsTransactional":false}]'
+.alter table SystemVFSListDirectoryStats policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteSystemVFSListDirectoryStats()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

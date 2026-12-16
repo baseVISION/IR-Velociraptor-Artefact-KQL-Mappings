@@ -1,19 +1,18 @@
 //ARTIFACT: Linux.Search.FileFinder
-//NOTE: files matching the search globs; Keywords = YARA hit data (only with YaraRule), hashes only with Calculate_Hash, Upload only with Upload_File; Timestamp = MTime
+//NOTE: files matching the search globs; Keywords = YARA hit data (only with YaraRule), hashes only with Calculate_Hash, Upload only with Upload_File; Timestamp = Mtime. Mode = Go os.FileMode number (the later bare Mode in the artifact overrides Mode.String): permission bits = Mode % 512, dir = 2147483648, symlink = 134217728, setuid = 8388608, setgid = 4194304. Inode (Sys.mft) is NTFS-only and always null on Linux, so not mapped
 .create table LinuxSearchFileFinder (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
     Size: long,
-    MTime: datetime,
-    ATime: datetime,
-    CTime: datetime,
-    Mode: string,
+    Mtime: datetime,
+    Atime: datetime,
+    Ctime: datetime,
+    Mode: long,
     SHA256: string,
     MD5: string,
     SHA1: string,
     Keywords: string,
-    Inode: long,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -28,31 +27,29 @@
     | extend
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
-        MTime = todatetime(RawData.MTime),
-        ATime = todatetime(RawData.ATime),
-        CTime = todatetime(RawData.CTime),
-        Mode = tostring(RawData.Mode),
+        Mtime = todatetime(RawData.MTime),
+        Atime = todatetime(RawData.ATime),
+        Ctime = todatetime(RawData.CTime),
+        Mode = tolong(RawData.Mode),
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
         SHA1 = tostring(RawData.Hash.SHA1),
         Keywords = tostring(RawData.Keywords),
-        Inode = tolong(RawData.Inode),
         Upload = RawData.Upload
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
         Size,
-        MTime,
-        ATime,
-        CTime,
+        Mtime,
+        Atime,
+        Ctime,
         Mode,
         SHA256,
         MD5,
         SHA1,
         Keywords,
-        Inode,
         Upload,
         Artifact,
         Organization,
@@ -61,5 +58,4 @@
         IngestionTime
 }
 
-.alter table LinuxSearchFileFinder policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSearchFileFinder policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSearchFileFinder()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

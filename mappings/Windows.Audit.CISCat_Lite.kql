@@ -33,8 +33,7 @@
         IngestionTime
 }
 
-.alter table WindowsAuditCISCatLiteCISOutput policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAuditCISCatLiteCISOutput()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsAuditCISCatLiteCISOutput policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAuditCISCatLiteCISOutput()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Audit.CISCat_Lite
 //NOTE: uploaded CIS-CAT HTML reports: Timestamp = collection time (no event time in output)
@@ -68,5 +67,4 @@
         IngestionTime
 }
 
-.alter table WindowsAuditCISCatLite policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAuditCISCatLite()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsAuditCISCatLite policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAuditCISCatLite()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

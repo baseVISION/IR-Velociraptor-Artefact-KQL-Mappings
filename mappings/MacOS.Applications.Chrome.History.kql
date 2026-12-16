@@ -5,7 +5,7 @@
     Hostname: string,
     LastVisitTime: datetime,
     User: string,
-    VisitedUrl: string,
+    URL: string,
     Title: string,
     VisitCount: long,
     TypedCount: long,
@@ -24,7 +24,7 @@
     | extend
         LastVisitTime = todatetime(RawData.last_visit_time),
         User = tostring(RawData.User),
-        VisitedUrl = tostring(RawData.visited_url),
+        URL = tostring(RawData.visited_url),
         Title = tostring(RawData["title"]),
         VisitCount = tolong(RawData.visit_count),
         TypedCount = tolong(RawData.typed_count),
@@ -36,7 +36,7 @@
         Hostname,
         LastVisitTime,
         User,
-        VisitedUrl,
+        URL,
         Title,
         VisitCount,
         TypedCount,
@@ -49,5 +49,4 @@
         IngestionTime
 }
 
-.alter table MacOSApplicationsChromeHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsChromeHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSApplicationsChromeHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSApplicationsChromeHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

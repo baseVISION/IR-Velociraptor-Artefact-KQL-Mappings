@@ -1,10 +1,11 @@
 //ARTIFACT: Windows.Detection.USBYara
-//NOTE: Timestamp = USB plug-in time; FullPath is empty with current Generic.Detection.Yara.Glob (emits OSPath, artifact still selects FullPath) - use HitContext.Path / DriveName
+//NOTE: Timestamp = USB plug-in time; OSPath = FullPath if upstream ever fills it, else taken from the HitContext upload name '<OSPath>-<start>-<end>' (current Generic.Detection.Yara.Glob emits OSPath, the artifact still selects FullPath, which is always empty)
 .create table WindowsDetectionUSBYara (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
-    FullPath: string,
+    MetaDescription: string,
+    OSPath: string,
     HitOffset: long,
     Size: long,
     Fqdn: string,
@@ -30,7 +31,8 @@
     | where Artifact == "Windows.Detection.USBYara"
     | extend 
         Rule = tostring(RawData.Rule),
-        FullPath = tostring(RawData.FullPath),
+        MetaDescription = tostring(RawData.Meta.description),
+        OSPath = coalesce(tostring(RawData.FullPath), extract(@'^(.*)-\d+-\d+$', 1, tostring(RawData.HitContext.Path))),
         HitOffset = tolong(RawData.HitOffset),
         Size = tolong(RawData.Size),
         Fqdn = tostring(RawData.Hostname),
@@ -49,7 +51,8 @@
         Timestamp,
         Hostname,
         Rule,
-        FullPath,
+        MetaDescription,
+        OSPath,
         HitOffset,
         Size,
         Fqdn,
@@ -70,5 +73,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionUSBYara policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUSBYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionUSBYara policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUSBYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

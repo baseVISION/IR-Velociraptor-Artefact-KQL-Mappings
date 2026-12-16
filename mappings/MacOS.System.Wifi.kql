@@ -53,5 +53,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemWifi policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemWifi()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemWifi policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemWifi()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

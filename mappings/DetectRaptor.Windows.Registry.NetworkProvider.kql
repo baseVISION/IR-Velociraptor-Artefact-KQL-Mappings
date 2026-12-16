@@ -11,7 +11,7 @@
     SHA256: string,
     MD5: string,
     SHA1: string,
-    MTime: datetime,
+    Mtime: datetime,
     OSPath: string,
     Authenticode: dynamic,
     PEInfo: dynamic,
@@ -35,12 +35,12 @@
         SHA256 = tostring(RawData.Hashes.SHA256),
         MD5 = tostring(RawData.Hashes.MD5),
         SHA1 = tostring(RawData.Hashes.SHA1),
-        MTime = todatetime(RawData.MTime),
+        Mtime = todatetime(RawData.MTime),
         OSPath = tostring(RawData.OSPath),
         Authenticode = RawData.Authenticode,
         PEInfo = RawData.PEInfo,
         Hashes = RawData.Hashes
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -52,7 +52,7 @@
         SHA256,
         MD5,
         SHA1,
-        MTime,
+        Mtime,
         OSPath,
         Authenticode,
         PEInfo,
@@ -71,7 +71,7 @@
     Hostname: string,
     ProviderOrder: string,
     KeyPath: string,
-    MTime: datetime,
+    Mtime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -85,14 +85,14 @@
     | extend
         ProviderOrder = tostring(RawData.ProviderOrder),
         KeyPath = tostring(RawData.KeyPath),
-        MTime = todatetime(RawData.MTime)
-    | extend Timestamp = coalesce(MTime, Timestamp)
+        Mtime = todatetime(RawData.MTime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         ProviderOrder,
         KeyPath,
-        MTime,
+        Mtime,
         Artifact,
         Organization,
         ClientId,

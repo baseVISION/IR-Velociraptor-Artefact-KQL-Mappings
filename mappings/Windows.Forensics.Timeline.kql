@@ -1,9 +1,9 @@
 //ARTIFACT: Windows.Forensics.Timeline
+//NOTE: deprecated upstream, prefer the Generic.Forensic.SQLiteHunter Windows Activities tables; LastModifiedTime = ActivitiesCache Activity epoch seconds (0 = not set -> empty) -> Timestamp; the artifact's LastExecutionTS is always null (LastModifiedTime.Unix on an integer) and is not mapped
 .create table WindowsForensicsTimeline (
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    LastExecutionTS: string,
     Application: string,
     LastModifiedTime: datetime,
     Artifact: string,
@@ -16,17 +16,17 @@
 .create-or-alter function RouteWindowsForensicsTimeline() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Timeline"
-    | extend 
+    | extend
         User = tostring(RawData.User),
-        LastExecutionTS = tostring(RawData.LastExecutionTS),
         Application = tostring(RawData.Application),
-        LastModifiedTime = todatetime(RawData.LastModifiedTime)
-    | extend Timestamp = LastModifiedTime
-    | project 
-        Timestamp, 
-        Hostname, 
+        LastModifiedTime = iff(gettype(RawData.LastModifiedTime) in ("long", "int", "real", "double"),
+            iff(tolong(RawData.LastModifiedTime) > 0, unixtime_seconds_todatetime(tolong(RawData.LastModifiedTime)), datetime(null)),
+            todatetime(RawData.LastModifiedTime))
+    | extend Timestamp = coalesce(LastModifiedTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         User,
-        LastExecutionTS,
         Application,
         LastModifiedTime,
         Artifact,
@@ -36,4 +36,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsTimeline policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsTimeline()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsTimeline policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsTimeline()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

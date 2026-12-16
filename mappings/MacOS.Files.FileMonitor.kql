@@ -1,16 +1,17 @@
 //ARTIFACT: MacOS.Files.FileMonitor
-//NOTE: Parses Objective-See FileMonitor JSONL (JSONLGlob has no default); File = destination path, Path = process path; Content = full file record (e.g. source of renames)
+//NOTE: Parses Objective-See FileMonitor JSONL (JSONLGlob has no default); File = destination path, Exe = process path (Path), CommandLine = Arguments joined with spaces; Content = full file record (e.g. source of renames)
 .create table MacOSFilesFileMonitor (
     Timestamp: datetime,
     Hostname: string,
     Event: string,
     File: string,
-    Process: string,
-    Path: string,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
     Arguments: dynamic,
-    UID: long,
-    PID: long,
-    ParentPID: long,
+    Uid: string,
+    Pid: long,
+    Ppid: long,
     Ancestors: dynamic,
     SigningInfoReported: dynamic,
     SigningInfoComputed: dynamic,
@@ -29,12 +30,13 @@
     | extend 
         Event = tostring(RawData.Event),
         File = tostring(RawData.File),
-        Process = tostring(RawData.Process),
-        Path = tostring(RawData.Path),
+        ProcessName = tostring(RawData.Process),
+        Exe = tostring(RawData.Path),
+        CommandLine = strcat_array(RawData.Arguments, " "),
         Arguments = RawData.Arguments,
-        UID = tolong(RawData.UID),
-        PID = tolong(RawData.PID),
-        ParentPID = tolong(RawData["Parent PID"]),
+        Uid = tostring(RawData.UID),
+        Pid = tolong(RawData.PID),
+        Ppid = tolong(RawData["Parent PID"]),
         Ancestors = RawData.Ancestors,
         SigningInfoReported = RawData["Signing Info (Reported)"],
         SigningInfoComputed = RawData["Signing Info (Computed)"],
@@ -46,12 +48,13 @@
         Hostname,
         Event,
         File,
-        Process,
-        Path,
+        ProcessName,
+        Exe,
+        CommandLine,
         Arguments,
-        UID,
-        PID,
-        ParentPID,
+        Uid,
+        Pid,
+        Ppid,
         Ancestors,
         SigningInfoReported,
         SigningInfoComputed,
@@ -64,5 +67,4 @@
         IngestionTime
 }
 
-.alter table MacOSFilesFileMonitor policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSFilesFileMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSFilesFileMonitor policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSFilesFileMonitor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

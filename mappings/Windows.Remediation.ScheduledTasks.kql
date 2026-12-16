@@ -45,5 +45,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationScheduledTasks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationScheduledTasks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

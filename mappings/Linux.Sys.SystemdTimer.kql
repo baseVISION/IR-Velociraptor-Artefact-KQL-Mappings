@@ -1,19 +1,21 @@
 //ARTIFACT: Linux.Sys.SystemdTimer
+//NOTE: Timestamp = timer file Mtime (times < 1971, e.g. Btime 0001 without birth time, -> null); TimerUnit = Unit= of the [Timer] section, default <timer name>.service; User = owner of ~/.config/systemd/user timers
 .create table LinuxSysSystemdTimer (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
     OSPath: string,
+    FileName: string,
+    User: string,
+    TimerUnit: string,
+    OnCalendar: string,
+    OnBootSec: string,
+    OnUnitActiveSec: string,
     Mtime: datetime,
-    Atime: datetime,
     Ctime: datetime,
+    Atime: datetime,
     Btime: datetime,
     Size: long,
-    Mode: long,
-    IsDir: bool,
     IsLink: bool,
-    Data: dynamic,
-    Globs: dynamic,
     FileContent: string,
     Artifact: string,
     Organization: string,
@@ -26,35 +28,44 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.SystemdTimer"
     | extend 
-        Name = tostring(RawData.Name),
+        FileName = tostring(RawData.Name),
         OSPath = tostring(RawData.OSPath),
-        Mtime = todatetime(RawData.Mtime),
-        Atime = todatetime(RawData.Atime),
-        Ctime = todatetime(RawData.Ctime),
-        Btime = todatetime(RawData.Btime),
+        Mtime_ = todatetime(RawData.Mtime),
+        Atime_ = todatetime(RawData.Atime),
+        Ctime_ = todatetime(RawData.Ctime),
+        Btime_ = todatetime(RawData.Btime),
         Size = tolong(RawData.Size),
-        Mode = tolong(RawData.Mode),
-        IsDir = tobool(RawData.IsDir),
         IsLink = tobool(RawData.IsLink),
-        Data = RawData.Data,
-        Globs = RawData.Globs,
         FileContent = tostring(RawData.["read_file(filename=OSPath)"])
-    | extend Timestamp = Mtime
+    | extend
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        User = iff(OSPath startswith "/root/", "root", extract(@"^/home/([^/]+)/", 1, OSPath)),
+        TimerUnit_ = extract(@"(?m)^\s*Unit\s*=\s*(\S+)", 1, FileContent),
+        OnCalendar = trim_end(@"\s+", extract(@"(?m)^\s*OnCalendar\s*=\s*(.+)$", 1, FileContent)),
+        OnBootSec = trim_end(@"\s+", extract(@"(?m)^\s*OnBootSec\s*=\s*(.+)$", 1, FileContent)),
+        OnUnitActiveSec = trim_end(@"\s+", extract(@"(?m)^\s*OnUnitActiveSec\s*=\s*(.+)$", 1, FileContent))
+    | extend
+        TimerUnit = iff(isnotempty(TimerUnit_), TimerUnit_, replace_regex(FileName, @"\.timer$", ".service")),
+        Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Name,
         OSPath,
+        FileName,
+        User,
+        TimerUnit,
+        OnCalendar,
+        OnBootSec,
+        OnUnitActiveSec,
         Mtime,
-        Atime,
         Ctime,
+        Atime,
         Btime,
         Size,
-        Mode,
-        IsDir,
         IsLink,
-        Data,
-        Globs,
         FileContent,
         Artifact,
         Organization,
@@ -63,5 +74,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysSystemdTimer policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysSystemdTimer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysSystemdTimer policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysSystemdTimer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

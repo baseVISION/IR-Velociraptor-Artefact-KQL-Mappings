@@ -5,14 +5,14 @@
     Hostname: string,
     ClientMachine: string,
     User: string,
-    Commandline: string,
+    CommandLine: string,
     CreatedProcessExe: string,
     CreatedProcessPid: long,
     ClientProcessExe: string,
     ClientProcessPid: long,
     CreatedProcessCreationTime: datetime,
     ClientProcessCreationTime: datetime,
-    ID: int,
+    EventID: int,
     EventTime: datetime,
     CreatedProcessInfo: dynamic,
     ClientProcessInfo: dynamic,
@@ -29,14 +29,14 @@
     | extend
         ClientMachine = tostring(RawData.Hostname),
         User = tostring(RawData.User),
-        Commandline = tostring(RawData.Commandline),
+        CommandLine = tostring(RawData.Commandline),
         CreatedProcessExe = tostring(RawData.CreatedProcessInfo.Exe),
         CreatedProcessPid = tolong(RawData.CreatedProcessInfo.Pid),
         ClientProcessExe = tostring(RawData.ClientProcessInfo.Exe),
         ClientProcessPid = tolong(RawData.ClientProcessInfo.Pid),
         CreatedProcessCreationTime = todatetime(RawData.CreatedProcessCreationTime),
         ClientProcessCreationTime = todatetime(RawData.ClientProcessCreationTime),
-        ID = toint(RawData.ID),
+        EventID = toint(RawData.ID),
         EventTime = todatetime(RawData.Timestamp),
         CreatedProcessInfo = RawData.CreatedProcessInfo,
         ClientProcessInfo = RawData.ClientProcessInfo
@@ -46,14 +46,14 @@
         Hostname,
         ClientMachine,
         User,
-        Commandline,
+        CommandLine,
         CreatedProcessExe,
         CreatedProcessPid,
         ClientProcessExe,
         ClientProcessPid,
         CreatedProcessCreationTime,
         ClientProcessCreationTime,
-        ID,
+        EventID,
         EventTime,
         CreatedProcessInfo,
         ClientProcessInfo,
@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWWMIProcessCreate policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWWMIProcessCreate()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWWMIProcessCreate policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWWMIProcessCreate()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

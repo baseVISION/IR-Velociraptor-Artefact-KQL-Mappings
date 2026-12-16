@@ -1,5 +1,5 @@
 //ARTIFACT: Generic.Client.Defender.Health
-//NOTE: one row per client: MDATPHealth differs per OS (Linux/macOS: typed mdatp health JSON, Windows: Get-MpComputerStatus strings); the typed columns normalise the common fields; Timestamp = collection time (no event time in output)
+//NOTE: one row per client: MDATPHealth differs per OS (Linux/macOS: typed mdatp health JSON, Windows: Get-MpComputerStatus strings); the typed columns normalise the common fields; DefinitionsUpdated only from the Linux/macOS epoch or an ISO string - Windows AntivirusSignatureLastUpdated is a host-local, culture-formatted display string (dd.MM / MM/dd ambiguous) and stays null there, use SignatureAgeDays (locale independent); Timestamp = collection time (no event time in output)
 .create table GenericClientDefenderHealth (
     Timestamp: datetime,
     Hostname: string,
@@ -7,6 +7,7 @@
     RealTimeProtectionEnabled: bool,
     DefinitionsUpToDate: bool,
     DefinitionsUpdated: datetime,
+    SignatureAgeDays: long,
     DefinitionsVersion: string,
     AppVersion: string,
     EngineVersion: string,
@@ -29,7 +30,8 @@
         Healthy = tobool(RawData.MDATPHealth.healthy),
         RealTimeProtectionEnabled = coalesce(tobool(RawData.MDATPHealth.RealTimeProtectionEnabled), tobool(RawData.MDATPHealth.realTimeProtectionEnabled.value)),
         DefinitionsUpToDate = iff(isnotempty(RawData.MDATPHealth.definitionsStatus), tostring(RawData.MDATPHealth.definitionsStatus["$type"]) == "upToDate", iff(isnotempty(RawData.MDATPHealth.DefenderSignaturesOutOfDate), tostring(RawData.MDATPHealth.DefenderSignaturesOutOfDate) =~ "False", bool(null))),
-        DefinitionsUpdated = coalesce(iff(tolong(RawData.MDATPHealth.definitionsUpdated) > 100000000000, unixtime_milliseconds_todatetime(tolong(RawData.MDATPHealth.definitionsUpdated)), unixtime_seconds_todatetime(tolong(RawData.MDATPHealth.definitionsUpdated))), todatetime(RawData.MDATPHealth.AntivirusSignatureLastUpdated)),
+        DefinitionsUpdated = coalesce(iff(tolong(RawData.MDATPHealth.definitionsUpdated) > 100000000000, unixtime_milliseconds_todatetime(tolong(RawData.MDATPHealth.definitionsUpdated)), unixtime_seconds_todatetime(tolong(RawData.MDATPHealth.definitionsUpdated))), iff(tostring(RawData.MDATPHealth.AntivirusSignatureLastUpdated) matches regex @"^\d{4}-\d{2}-\d{2}", todatetime(RawData.MDATPHealth.AntivirusSignatureLastUpdated), datetime(null))),
+        SignatureAgeDays = coalesce(tolong(RawData.MDATPHealth.AntivirusSignatureAge), tolong(RawData.MDATPHealth.definitionsUpdatedMinutesAgo) / 1440),
         DefinitionsVersion = coalesce(tostring(RawData.MDATPHealth.definitionsVersion), tostring(RawData.MDATPHealth.AntivirusSignatureVersion)),
         AppVersion = coalesce(tostring(RawData.MDATPHealth.appVersion), tostring(RawData.MDATPHealth.AMProductVersion)),
         EngineVersion = coalesce(tostring(RawData.MDATPHealth.engineVersion), tostring(RawData.MDATPHealth.AMEngineVersion)),
@@ -45,6 +47,7 @@
         RealTimeProtectionEnabled,
         DefinitionsUpToDate,
         DefinitionsUpdated,
+        SignatureAgeDays,
         DefinitionsVersion,
         AppVersion,
         EngineVersion,
@@ -60,5 +63,4 @@
         IngestionTime
 }
 
-.alter table GenericClientDefenderHealth policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientDefenderHealth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericClientDefenderHealth policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientDefenderHealth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

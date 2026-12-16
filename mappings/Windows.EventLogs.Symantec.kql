@@ -1,10 +1,10 @@
 //ARTIFACT: Windows.EventLogs.Symantec
-//NOTE: EventData = first EventData string of the SEP event (contains detection name, path, user); Timestamp = EventTime
+//NOTE: EventText = first EventData string of the SEP event (contains detection name, path, user); Timestamp = EventTime
 .create table WindowsEventLogsSymantec (
     Timestamp: datetime,
     Hostname: string,
-    EventData: string,
-    EventId: long,
+    EventText: string,
+    EventID: int,
     Computer: string,
     EventTime: datetime,
     Artifact: string,
@@ -18,16 +18,16 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.Symantec"
     | extend
-        EventData = tostring(RawData.EventData),
-        EventId = tolong(RawData.EventId),
+        EventText = tostring(RawData.EventData),
+        EventID = toint(RawData.EventId),
         Computer = tostring(RawData.Computer),
         EventTime = todatetime(RawData.EventTime)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        EventData,
-        EventId,
+        EventText,
+        EventID,
         Computer,
         EventTime,
         Artifact,
@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsSymantec policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsSymantec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsSymantec policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsSymantec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,12 +1,12 @@
 //ARTIFACT: Linux.Proc.Modules
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output); UsedBy = list of dependent modules; Address is 0x0000000000000000 unless collected as root with kernel.kptr_restrict=0
 .create table LinuxProcModules (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    ModuleName: string,
     Size: long,
     UseCount: long,
-    UsedBy: string,
+    UsedBy: dynamic,
     Status: string,
     Address: string,
     Artifact: string,
@@ -20,16 +20,16 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Proc.Modules"
     | extend 
-        Name = tostring(RawData.Name),
+        ModuleName = tostring(RawData.Name),
         Size = tolong(RawData.Size),
         UseCount = tolong(RawData.UseCount),
-        UsedBy = tostring(RawData.UsedBy),
+        UsedBy = iff(isempty(tostring(RawData.UsedBy)), dynamic(null), split(tostring(RawData.UsedBy), ",")),
         Status = tostring(RawData.Status),
         Address = tostring(RawData.Address)
     | project
         Timestamp,
         Hostname,
-        Name,
+        ModuleName,
         Size,
         UseCount,
         UsedBy,
@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table LinuxProcModules policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxProcModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxProcModules policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxProcModules()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

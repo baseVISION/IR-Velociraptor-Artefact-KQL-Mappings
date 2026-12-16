@@ -30,5 +30,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsFTKImager policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFTKImager()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsFTKImager policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFTKImager()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

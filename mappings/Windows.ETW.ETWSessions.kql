@@ -6,11 +6,11 @@
     Action: string,
     SessionName: string,
     Provider: string,
-    ProviderGuid: string,
+    ProviderGUID: string,
     ProcessName: string,
     CommandLine: string,
-    ProcessId: long,
-    EventId: int,
+    Pid: long,
+    EventID: int,
     EventTime: datetime,
     ProcessInfo: dynamic,
     System: dynamic,
@@ -29,11 +29,11 @@
         Action = tostring(RawData.Action),
         SessionName = tostring(RawData.SessionName),
         Provider = tostring(RawData.Provider),
-        ProviderGuid = tostring(RawData._EventData.ProviderName),
+        ProviderGUID = tostring(RawData._EventData.ProviderName),
         ProcessName = tostring(RawData.ProcessInfo.Name),
         CommandLine = tostring(RawData.ProcessInfo.CommandLine),
-        ProcessId = tolong(RawData._System.ProcessID),
-        EventId = toint(RawData._System.ID),
+        Pid = tolong(RawData._System.ProcessID),
+        EventID = toint(RawData._System.ID),
         EventTime = todatetime(RawData.Timestamp),
         ProcessInfo = RawData.ProcessInfo,
         System = RawData._System,
@@ -45,11 +45,11 @@
         Action,
         SessionName,
         Provider,
-        ProviderGuid,
+        ProviderGUID,
         ProcessName,
         CommandLine,
-        ProcessId,
-        EventId,
+        Pid,
+        EventID,
         EventTime,
         ProcessInfo,
         System,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWETWSessions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWETWSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWETWSessions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWETWSessions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,15 +1,15 @@
 //ARTIFACT: Windows.Registry.RecentDocs
-//NOTE: One row per RecentDocs subkey (Type = extension or 'RecentDocs'), MruEntries in MRU order '<index> := <name>'; Timestamp = key LastWriteTime (= time of the first MruEntries item); Username/UUID empty in HiveGlob (offline) mode
+//NOTE: One row per RecentDocs subkey (Type = extension or 'RecentDocs'), MruEntries in MRU order '<index> := <name>'; Timestamp = key LastWriteTime (= time of the first MruEntries item); User/UserSID empty in HiveGlob (offline) mode
 .create table WindowsRegistryRecentDocs (
     Timestamp: datetime,
     Hostname: string,
-    Username: string,
+    User: string,
     Type: string,
     MruEntries: dynamic,
     LastWriteTime: datetime,
     Key: string,
     HiveName: string,
-    UUID: string,
+    UserSID: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,24 +21,24 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.RecentDocs"
     | extend
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         Type = tostring(RawData["Type"]),
         MruEntries = RawData.MruEntries,
         LastWriteTime = todatetime(RawData.LastWriteTime),
         Key = tostring(RawData.Key),
         HiveName = tostring(RawData.HiveName),
-        UUID = tostring(RawData.UUID)
+        UserSID = tostring(RawData.UUID)
     | extend Timestamp = coalesce(LastWriteTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        Username,
+        User,
         Type,
         MruEntries,
         LastWriteTime,
         Key,
         HiveName,
-        UUID,
+        UserSID,
         Artifact,
         Organization,
         ClientId,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryRecentDocs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRecentDocs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryRecentDocs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRecentDocs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,10 +1,16 @@
 //ARTIFACT: Windows.Sys.Interfaces
+//NOTE: parsed from English "ipconfig /all" text: only "Ethernet adapter" sections (no Wi-Fi, nothing on localized Windows), first IPv4 and first DNS server only, no IPv6 - prefer Windows.Network.InterfaceAddresses (same InterfaceName/IP/MacAddress columns)
+//NOTE: MacAddress normalised from 00-00-5E-00-53-01 to 00:00:5e:00:53:01; Timestamp = collection time (no event time in output)
 .create table WindowsSysInterfaces (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    InterfaceName: string,
+    IP: string,
+    MacAddress: string,
+    Gateway: string,
+    DNSServer: string,
+    DHCPServer: string,
     Description: string,
-    MAC: string,
     Details: dynamic,
     Artifact: string,
     Organization: string,
@@ -17,16 +23,24 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Sys.Interfaces"
     | extend 
-        Name = tostring(RawData.Name),
+        InterfaceName = tostring(RawData.Name),
+        IP = tostring(RawData.Details.IP),
+        MacAddress = replace_string(tolower(trim(@"\s+", tostring(RawData.Details.MAC))), "-", ":"),
+        Gateway = tostring(RawData.Details.Gateway),
+        DNSServer = tostring(RawData.Details.DNS),
+        DHCPServer = tostring(RawData.Details.DHCP),
         Description = tostring(RawData.Details.Description),
-        MAC = tostring(RawData.Details.MAC),
         Details = RawData.Details
     | project 
         Timestamp, 
         Hostname, 
-        Name,
+        InterfaceName,
+        IP,
+        MacAddress,
+        Gateway,
+        DNSServer,
+        DHCPServer,
         Description,
-        MAC,
         Details,
         Artifact,
         Organization,
@@ -35,4 +49,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysInterfaces policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysInterfaces()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSysInterfaces policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysInterfaces()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

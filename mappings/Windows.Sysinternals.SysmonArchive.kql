@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysinternalsSysmonArchive policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsSysmonArchive()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysinternalsSysmonArchive policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysinternalsSysmonArchive()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

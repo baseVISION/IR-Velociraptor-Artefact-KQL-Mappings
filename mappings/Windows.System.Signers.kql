@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemSigners policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemSigners()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemSigners policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemSigners()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

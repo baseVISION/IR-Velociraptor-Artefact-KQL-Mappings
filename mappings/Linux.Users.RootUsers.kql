@@ -1,15 +1,14 @@
 //ARTIFACT: Linux.Users.RootUsers
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output). Lists users whose `id -Gn` output matches "root" (any group name containing root) - NOT uid-0 accounts and not sudo/wheel members: hunt uid 0 with LinuxSysUsers | where Uid == "0"
 .create table LinuxUsersRootUsers (
     Timestamp: datetime,
     Hostname: string,
-    Host: string,
     User: string,
-    Description: string,
     Uid: string,
     Gid: string,
     Homedir: string,
     Shell: string,
+    Description: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,23 +20,21 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Users.RootUsers"
     | extend 
-        Host = tostring(RawData.Host),
         User = tostring(RawData.User),
-        Description = tostring(RawData.Description),
         Uid = tostring(RawData.Uid),
         Gid = tostring(RawData.Gid),
         Homedir = tostring(RawData.Homedir),
-        Shell = tostring(RawData.Shell)
+        Shell = tostring(RawData.Shell),
+        Description = tostring(RawData.Description)
     | project
         Timestamp,
         Hostname,
-        Host,
         User,
-        Description,
         Uid,
         Gid,
         Homedir,
         Shell,
+        Description,
         Artifact,
         Organization,
         ClientId,
@@ -45,5 +42,4 @@
         IngestionTime
 }
 
-.alter table LinuxUsersRootUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxUsersRootUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxUsersRootUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxUsersRootUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

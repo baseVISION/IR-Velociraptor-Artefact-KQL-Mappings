@@ -1,24 +1,18 @@
-// NOTE: verified against the upstream Velociraptor artifact definition that this artifact is
-// actually named "Windows.Forensics.Amcache" (not "Windows.System.Amcache" - that name does not
-// exist upstream). The table/function below were previously misnamed and filtered on a
-// non-existent artifact name, so they never received any data. If a deployment previously
-// created the old objects, clean them up with:
-//   .drop table WindowsSystemAmcacheInventoryApplicationFile ifexists
-//   .drop function RouteWindowsSystemAmcacheInventoryApplicationFile ifexists
 //ARTIFACT: Windows.Forensics.Amcache/InventoryApplicationFile
+//NOTE: Win10 1709+; Timestamp = key LastWrite (~first execution); LinkDate = PE link (compile) time parsed from 'MM/dd/yyyy HH:mm:ss'; SHA1 = FileId without the leading '0000'
 .create table WindowsForensicsAmcacheInventoryApplicationFile (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    FullPath: string,
+    OSPath: string,
+    FileName: string,
+    SHA1: string,
     OriginalFileName: string,
     ProductName: string,
     ProductVersion: string,
-    AppxPackageFullName: string,
-    SHA1: string,
-    Size: long,
     BinaryType: string,
-    LinkDate: string,
+    Size: long,
+    LinkDate: datetime,
+    AppxPackageFullName: string,
     Usn: long,
     Artifact: string,
     Organization: string,
@@ -30,32 +24,33 @@
 .create-or-alter function RouteWindowsForensicsAmcacheInventoryApplicationFile() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Amcache/InventoryApplicationFile"
-    | extend 
-        Name = tostring(RawData.Name),
-        FullPath = tostring(RawData.FullPath),
+    | extend
+        OSPath = tostring(RawData.FullPath),
+        FileName = tostring(RawData.Name),
+        SHA1 = tostring(RawData.SHA1),
         OriginalFileName = tostring(RawData.OriginalFileName),
         ProductName = tostring(RawData.ProductName),
         ProductVersion = tostring(RawData.ProductVersion),
-        AppxPackageFullName = tostring(RawData.AppxPackageFullName),
-        SHA1 = tostring(RawData.SHA1),
-        Size = tolong(RawData.Size),
         BinaryType = tostring(RawData.BinaryType),
-        LinkDate = tostring(RawData.LinkDate),
+        Size = tolong(RawData.Size),
+        LinkDate_ = todatetime(tostring(RawData.LinkDate)),
+        AppxPackageFullName = tostring(RawData.AppxPackageFullName),
         Usn = tolong(RawData.Usn)
-    | extend Timestamp = todatetime(RawData.Timestamp)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        FullPath,
+    | extend LinkDate = iff(LinkDate_ < datetime(1971-01-01), datetime(null), LinkDate_)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        FileName,
+        SHA1,
         OriginalFileName,
         ProductName,
         ProductVersion,
-        AppxPackageFullName,
-        SHA1,
-        Size,
         BinaryType,
+        Size,
         LinkDate,
+        AppxPackageFullName,
         Usn,
         Artifact,
         Organization,
@@ -64,22 +59,23 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsAmcacheInventoryApplicationFile policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryApplicationFile()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsAmcacheInventoryApplicationFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryApplicationFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.Amcache/InventoryDriverBinary
+//NOTE: Timestamp = key LastWrite; DriverTimeStamp = PE link time (epoch seconds) of the driver; SHA1 = DriverId without the leading '0000'
 .create table WindowsForensicsAmcacheInventoryDriverBinary (
     Timestamp: datetime,
     Hostname: string,
+    OSPath: string,
     DriverName: string,
-    Service: string,
+    SHA1: string,
+    ServiceName: string,
     DriverCompany: string,
     Product: string,
     ProductVersion: string,
     DriverVersion: string,
-    FullPath: string,
-    SHA1: string,
+    DriverTimeStamp: datetime,
     DriverType: long,
-    DriverTimeStamp: long,
     ImageSize: long,
     Artifact: string,
     Organization: string,
@@ -92,31 +88,31 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Amcache/InventoryDriverBinary"
     | extend
+        OSPath = tostring(RawData.FullPath),
         DriverName = tostring(RawData.DriverName),
-        Service = tostring(RawData.Service),
+        SHA1 = tostring(RawData.SHA1),
+        ServiceName = tostring(RawData.Service),
         DriverCompany = tostring(RawData.DriverCompany),
         Product = tostring(RawData.Product),
         ProductVersion = tostring(RawData.ProductVersion),
         DriverVersion = tostring(RawData.DriverVersion),
-        FullPath = tostring(RawData.FullPath),
-        SHA1 = tostring(RawData.SHA1),
+        DriverTimeStamp = iff(tolong(RawData.DriverTimeStamp) > 0, unixtime_seconds_todatetime(tolong(RawData.DriverTimeStamp)), datetime(null)),
         DriverType = tolong(RawData.DriverType),
-        DriverTimeStamp = tolong(RawData.DriverTimeStamp),
         ImageSize = tolong(RawData.ImageSize)
-    | extend Timestamp = todatetime(RawData.Timestamp)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
     | project
         Timestamp,
         Hostname,
+        OSPath,
         DriverName,
-        Service,
+        SHA1,
+        ServiceName,
         DriverCompany,
         Product,
         ProductVersion,
         DriverVersion,
-        FullPath,
-        SHA1,
-        DriverType,
         DriverTimeStamp,
+        DriverType,
         ImageSize,
         Artifact,
         Organization,
@@ -125,9 +121,10 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsAmcacheInventoryDriverBinary policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDriverBinary()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsAmcacheInventoryDriverBinary policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDriverBinary()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.Amcache/InventoryDevicePnp
+//NOTE: Timestamp = key LastWrite; InstallDate = first install of the device (e.g. first USB attach), parsed from 'MM/dd/yyyy HH:mm:ss'
 .create table WindowsForensicsAmcacheInventoryDevicePnp (
     Timestamp: datetime,
     Hostname: string,
@@ -136,8 +133,8 @@
     Model: string,
     Manufacturer: string,
     Enumerator: string,
-    InstallDate: string,
-    ParentId: string,
+    InstallDate: datetime,
+    ParentID: string,
     MatchingId: string,
     Artifact: string,
     Organization: string,
@@ -155,10 +152,11 @@
         Model = tostring(RawData.Model),
         Manufacturer = tostring(RawData.Manufacturer),
         Enumerator = tostring(RawData.Enumerator),
-        InstallDate = tostring(RawData.InstallDate),
-        ParentId = tostring(RawData.ParentId),
+        InstallDate_ = todatetime(tostring(RawData.InstallDate)),
+        ParentID = tostring(RawData.ParentId),
         MatchingId = tostring(RawData.MatchingId)
-    | extend Timestamp = todatetime(RawData.Timestamp)
+    | extend InstallDate = iff(InstallDate_ < datetime(1971-01-01), datetime(null), InstallDate_)
+    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -168,7 +166,7 @@
         Manufacturer,
         Enumerator,
         InstallDate,
-        ParentId,
+        ParentID,
         MatchingId,
         Artifact,
         Organization,
@@ -177,16 +175,14 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsAmcacheInventoryDevicePnp policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDevicePnp()", "IsEnabled": "True", "IsTransactional": true}]'
-
-
+.alter table WindowsForensicsAmcacheInventoryDevicePnp policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheInventoryDevicePnp()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //NOTE: legacy Amcache layout (Win8/2012 - Win10 1709, Win7 with KB2952664); Timestamp = key LastWrite (~first execution); ModificationTime/CreationTime are FILETIME QWORDs converted to datetime; SHA1 has the leading '0000' stripped
 //ARTIFACT: Windows.Forensics.Amcache/File
 .create table WindowsForensicsAmcacheFile (
     Timestamp: datetime,
     Hostname: string,
-    FullPath: string,
+    OSPath: string,
     SHA1: string,
     ProductId: string,
     LastModifiedKey: datetime,
@@ -203,17 +199,17 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.Amcache/File"
     | extend
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         SHA1 = iff(tostring(RawData.SHA1) matches regex "^0000[0-9a-fA-F]{40}$", substring(tostring(RawData.SHA1), 4), tostring(RawData.SHA1)),
         ProductId = tostring(RawData.ProductId),
         LastModifiedKey = todatetime(RawData.LastModifiedKey),
-        ModificationTime = iff(tolong(RawData.ModificationTime) > 0, datetime(1601-01-01) + tolong(RawData.ModificationTime) * 1tick, todatetime(RawData.ModificationTime)),
-        CreationTime = iff(tolong(RawData.CreationTime) > 0, datetime(1601-01-01) + tolong(RawData.CreationTime) * 1tick, todatetime(RawData.CreationTime))
+        ModificationTime = iff(tolong(RawData.ModificationTime) > 116444736000000000, datetime(1601-01-01) + tolong(RawData.ModificationTime) * 1tick, datetime(null)),
+        CreationTime = iff(tolong(RawData.CreationTime) > 116444736000000000, datetime(1601-01-01) + tolong(RawData.CreationTime) * 1tick, datetime(null))
     | extend Timestamp = coalesce(LastModifiedKey, Timestamp)
     | project
         Timestamp,
         Hostname,
-        FullPath,
+        OSPath,
         SHA1,
         ProductId,
         LastModifiedKey,
@@ -253,8 +249,8 @@
         Name = tostring(RawData.Name),
         Version = tostring(RawData.Version),
         Publisher = tostring(RawData.Publisher),
-        InstallationTime = iff(tolong(RawData.InstallationTime) > 0, unixtime_seconds_todatetime(tolong(RawData.InstallationTime)), todatetime(RawData.InstallationTime)),
-        UninstallationTime = iff(tolong(RawData.UninstallationTime) > 0, unixtime_seconds_todatetime(tolong(RawData.UninstallationTime)), todatetime(RawData.UninstallationTime)),
+        InstallationTime = iff(tolong(RawData.InstallationTime) > 0, unixtime_seconds_todatetime(tolong(RawData.InstallationTime)), datetime(null)),
+        UninstallationTime = iff(tolong(RawData.UninstallationTime) > 0, unixtime_seconds_todatetime(tolong(RawData.UninstallationTime)), datetime(null)),
         LastModifiedKey = todatetime(RawData.LastModifiedKey)
     | extend Timestamp = coalesce(InstallationTime, LastModifiedKey, Timestamp)
     | project
@@ -313,7 +309,7 @@
 
 .alter table WindowsForensicsAmcacheGeneric policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAmcacheGeneric()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
-//NOTE: Timestamp = key LastWrite; InstallDate kept as the raw 'MM/dd/yyyy HH:mm:ss' string; SHA1 is Velociraptor's name for ProgramInstanceId[4:44] (an id, not a file hash)
+//NOTE: Timestamp = InstallDate (parsed from 'MM/dd/yyyy HH:mm:ss'), else key LastWrite; ProgramID = ProgramInstanceId[4:44] (Velociraptor calls it SHA1, but it is an id, not a file hash)
 //ARTIFACT: Windows.Forensics.Amcache/InventoryApplication
 .create table WindowsForensicsAmcacheInventoryApplication (
     Timestamp: datetime,
@@ -321,14 +317,14 @@
     Name: string,
     Publisher: string,
     Version: string,
-    InstallDate: string,
+    InstallDate: datetime,
     SourceApp: string,
     Type: string,
     PackageFullName: string,
     ManifestPath: string,
     UninstallString: string,
-    Language: long,
-    SHA1: string,
+    Language: string,
+    ProgramID: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -343,15 +339,16 @@
         Name = tostring(RawData.Name),
         Publisher = tostring(RawData.Publisher),
         Version = tostring(RawData.Version),
-        InstallDate = tostring(RawData.InstallDate),
+        InstallDate_ = todatetime(tostring(RawData.InstallDate)),
         SourceApp = tostring(RawData.SourceApp),
-        Type = tostring(RawData.Type),
+        Type = tostring(RawData["Type"]),
         PackageFullName = tostring(RawData.PackageFullName),
         ManifestPath = tostring(RawData.ManifestPath),
         UninstallString = tostring(RawData.UninstallString),
-        Language = tolong(RawData.Language),
-        SHA1 = tostring(RawData.SHA1)
-    | extend Timestamp = coalesce(todatetime(RawData.Timestamp), Timestamp)
+        Language = tostring(RawData.Language),
+        ProgramID = tostring(RawData.SHA1)
+    | extend InstallDate = iff(InstallDate_ < datetime(1971-01-01), datetime(null), InstallDate_)
+    | extend Timestamp = coalesce(InstallDate, todatetime(RawData.Timestamp), Timestamp)
     | project
         Timestamp,
         Hostname,
@@ -365,7 +362,7 @@
         ManifestPath,
         UninstallString,
         Language,
-        SHA1,
+        ProgramID,
         Artifact,
         Organization,
         ClientId,

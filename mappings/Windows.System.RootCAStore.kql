@@ -1,12 +1,12 @@
 //ARTIFACT: Windows.System.RootCAStore
-//NOTE: Timestamp = ModTime of the certificate Blob registry value (when the root CA was added/changed); HKEY_USERS paths = per-user root store; FingerPrint = SHA1 thumbprint
+//NOTE: Timestamp = ModTime of the certificate Blob registry value (when the root CA was added/changed); HKEY_USERS paths = per-user root store; Fingerprint = SHA1 thumbprint
 .create table WindowsSystemRootCAStore (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
     Subject: string,
     Issuer: string,
-    FingerPrint: string,
+    Fingerprint: string,
     NotBefore: datetime,
     NotAfter: datetime,
     SerialNumber: string,
@@ -28,7 +28,7 @@
         Name = tostring(RawData.Name),
         Subject = tostring(RawData.Certificate.Subject),
         Issuer = tostring(RawData.Certificate.Issuer),
-        FingerPrint = tostring(RawData.FingerPrint),
+        Fingerprint = tostring(RawData.FingerPrint),
         NotBefore = todatetime(RawData.Certificate.NotBefore),
         NotAfter = todatetime(RawData.Certificate.NotAfter),
         SerialNumber = tostring(RawData.Certificate.SerialNumber),
@@ -43,7 +43,7 @@
         Name,
         Subject,
         Issuer,
-        FingerPrint,
+        Fingerprint,
         NotBefore,
         NotAfter,
         SerialNumber,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemRootCAStore policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRootCAStore()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemRootCAStore policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemRootCAStore()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

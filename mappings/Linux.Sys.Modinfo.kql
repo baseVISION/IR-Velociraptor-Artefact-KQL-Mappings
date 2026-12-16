@@ -1,18 +1,26 @@
 //ARTIFACT: Linux.Sys.Modinfo
+//NOTE: Timestamp = .ko Mtime in glob mode (ModuleTargetGlob), else collection time (no event time in output)
+//NOTE: execve() splits modinfo output > 10240 bytes (signed modules): the continuation row has Filename '' and no fields and is dropped here; the signature tail is lost upstream. Unsigned module: Signature is the string '' -> Signed = false. Filename holds Stderr on modinfo errors -> ModinfoError
 .create table LinuxSysModinfo (
     Timestamp: datetime,
     Hostname: string,
     Name: string,
-    Filename: string,
-    Description: string,
-    Alias: string,
+    OSPath: string,
+    ModinfoError: string,
+    Signed: bool,
+    Signer: string,
+    SigKey: string,
+    SigHashAlgo: string,
+    InTree: bool,
+    Retpoline: bool,
     License: string,
     Author: string,
-    SrcVersion: string,
-    Depends: string,
-    Retpoline: string,
-    Intree: string,
+    Description: string,
     Vermagic: string,
+    SrcVersion: string,
+    Depends: dynamic,
+    Alias: string,
+    Source: string,
     SourceInfo: dynamic,
     Signature: dynamic,
     Artifact: string,
@@ -25,34 +33,52 @@
 .create-or-alter function RouteLinuxSysModinfo() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.Modinfo"
+    | where isnotempty(tostring(RawData.Filename))
     | extend 
         Name = tostring(RawData.Name),
-        Filename = tostring(RawData.Filename),
+        Filename_ = tostring(RawData.Filename),
+        Depends_ = tostring(RawData.Depends),
         Description = tostring(RawData.Description),
         Alias = tostring(RawData.Alias),
         License = tostring(RawData.License),
         Author = tostring(RawData.Author),
         SrcVersion = tostring(RawData.SrcVersion),
-        Depends = tostring(RawData.Depends),
-        Retpoline = tostring(RawData.Retpoline),
-        Intree = tostring(RawData.Intree),
+        Retpoline = tostring(RawData.Retpoline) == "Y",
+        InTree = tostring(RawData.Intree) == "Y",
         Vermagic = tostring(RawData.Vermagic),
+        Signer = tostring(RawData.Signature.Signer),
+        SigKey = tostring(RawData.Signature.Key),
+        SigHashAlgo = tostring(RawData.Signature.Hashalgo),
+        Source = tostring(RawData.SourceInfo.Source),
+        Mtime_ = todatetime(RawData.SourceInfo.Mtime),
         SourceInfo = RawData.SourceInfo,
         Signature = RawData.Signature
+    | extend
+        OSPath = iff(Filename_ startswith "/", Filename_, ""),
+        ModinfoError = iff(Filename_ startswith "/", "", Filename_),
+        Signed = isnotempty(Signer) or isnotempty(SigKey),
+        Depends = iff(isempty(Depends_), dynamic([]), split(Depends_, ",")),
+        Timestamp = coalesce(iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_), Timestamp)
     | project
         Timestamp,
         Hostname,
         Name,
-        Filename,
-        Description,
-        Alias,
+        OSPath,
+        ModinfoError,
+        Signed,
+        Signer,
+        SigKey,
+        SigHashAlgo,
+        InTree,
+        Retpoline,
         License,
         Author,
+        Description,
+        Vermagic,
         SrcVersion,
         Depends,
-        Retpoline,
-        Intree,
-        Vermagic,
+        Alias,
+        Source,
         SourceInfo,
         Signature,
         Artifact,
@@ -62,5 +88,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysModinfo policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysModinfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysModinfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysModinfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

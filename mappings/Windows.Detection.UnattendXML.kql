@@ -7,7 +7,7 @@
     Type: string,
     ModificationTime: datetime,
     CreationTime: datetime,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -24,7 +24,7 @@
         Type = tostring(RawData["Type"]),
         ModificationTime = todatetime(RawData.ModificationTime),
         CreationTime = todatetime(RawData.CreationTime),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(ModificationTime, Timestamp)
     | project
@@ -34,7 +34,7 @@
         Type,
         ModificationTime,
         CreationTime,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionUnattendXML policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUnattendXML()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionUnattendXML policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionUnattendXML()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

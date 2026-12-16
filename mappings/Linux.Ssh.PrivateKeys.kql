@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table LinuxSshPrivateKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshPrivateKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSshPrivateKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSshPrivateKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

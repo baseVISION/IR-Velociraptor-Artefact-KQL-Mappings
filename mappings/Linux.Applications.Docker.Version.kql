@@ -1,16 +1,17 @@
 //ARTIFACT: Linux.Applications.Docker.Version
+//NOTE: Timestamp = collection time (no event time in output); BuildTime = build time of the Docker engine (RFC3339)
 .create table LinuxApplicationsDockerVersion (
     Timestamp: datetime,
     Hostname: string,
     Version: string,
     ApiVersion: string,
     MinAPIVersion: string,
-    GitCommit: string,
-    GoVersion: string,
-    Os: string,
+    OS: string,
     Arch: string,
     KernelVersion: string,
-    BuildTime: string,
+    GoVersion: string,
+    GitCommit: string,
+    BuildTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,27 +22,27 @@
 .create-or-alter function RouteLinuxApplicationsDockerVersion() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Applications.Docker.Version"
-    | extend 
+    | extend
         Version = tostring(RawData.Version),
         ApiVersion = tostring(RawData.ApiVersion),
         MinAPIVersion = tostring(RawData.MinAPIVersion),
-        GitCommit = tostring(RawData.GitCommit),
-        GoVersion = tostring(RawData.GoVersion),
-        Os = tostring(RawData.Os),
+        OS = tostring(RawData.Os),
         Arch = tostring(RawData.Arch),
         KernelVersion = tostring(RawData.KernelVersion),
-        BuildTime = tostring(RawData.BuildTime)
-    | project 
-        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
+        GoVersion = tostring(RawData.GoVersion),
+        GitCommit = tostring(RawData.GitCommit),
+        BuildTime = todatetime(RawData.BuildTime)
+    | project
+        Timestamp,
         Hostname,
         Version,
         ApiVersion,
         MinAPIVersion,
-        GitCommit,
-        GoVersion,
-        Os,
+        OS,
         Arch,
         KernelVersion,
+        GoVersion,
+        GitCommit,
         BuildTime,
         Artifact,
         Organization,
@@ -50,4 +51,4 @@
         IngestionTime
 }
 
-.alter table LinuxApplicationsDockerVersion policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxApplicationsDockerVersion()","IsTransactional":false}]'
+.alter table LinuxApplicationsDockerVersion policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsDockerVersion()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

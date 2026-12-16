@@ -1,19 +1,23 @@
 //ARTIFACT: Windows.Forensics.FilenameSearch
+//NOTE: row = MFT record containing the hit (offset / 1024): check FileName - a directory row means the name was found in its index, a reused record may describe another file
+//NOTE: Btime/Mtime/Ctime/Atime = $STANDARD_INFORMATION times, FNBtime/FNMtime = first $FILE_NAME times (timestomp check); dates before 1971 are empty; Timestamp = SI create time, else SI modified time
 .create table WindowsForensicsFilenameSearch (
     Timestamp: datetime,
     Hostname: string,
-    FullPath: string,
     OSPath: string,
-    Size: long,
-    IsDir: bool,
+    FileName: string,
     Allocated: bool,
-    SICreateTime: datetime,
-    SIFileModifiedTime: datetime,
-    SIMFTModifiedTime: datetime,
-    SIAccessedTime: datetime,
-    Hardlinks: dynamic,
-    MFTID: long,
+    IsDir: bool,
+    Size: long,
+    Btime: datetime,
+    Mtime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    FNBtime: datetime,
+    FNMtime: datetime,
+    MFTId: long,
     SequenceNumber: int,
+    Hardlinks: dynamic,
     Device: string,
     Offset: long,
     HexData: dynamic,
@@ -29,38 +33,49 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Forensics.FilenameSearch"
     | extend
-        Offset = tolong(RawData.Offset),
-        FullPath = tostring(RawData.MFT.FullPath),
         OSPath = tostring(RawData.MFT.OSPath),
-        Device = tostring(RawData.MFT.Device),
-        MFTID = tolong(RawData.MFT.MFTID),
-        SequenceNumber = toint(RawData.MFT.SequenceNumber),
-        Size = tolong(RawData.MFT.Size),
+        FileName = tostring(RawData.MFT.Filenames[0].Name),
         Allocated = tobool(RawData.MFT.Allocated),
         IsDir = tobool(RawData.MFT.IsDir),
-        SICreateTime = todatetime(RawData.MFT.SI_Times.CreateTime),
-        SIFileModifiedTime = todatetime(RawData.MFT.SI_Times.FileModifiedTime),
-        SIMFTModifiedTime = todatetime(RawData.MFT.SI_Times.MFTModifiedTime),
-        SIAccessedTime = todatetime(RawData.MFT.SI_Times.AccessedTime),
+        Size = tolong(RawData.MFT.Size),
+        Btime_ = todatetime(RawData.MFT.SI_Times.CreateTime),
+        Mtime_ = todatetime(RawData.MFT.SI_Times.FileModifiedTime),
+        Ctime_ = todatetime(RawData.MFT.SI_Times.MFTModifiedTime),
+        Atime_ = todatetime(RawData.MFT.SI_Times.AccessedTime),
+        FNBtime_ = todatetime(RawData.MFT.Filenames[0].Times.CreateTime),
+        FNMtime_ = todatetime(RawData.MFT.Filenames[0].Times.FileModifiedTime),
+        MFTId = tolong(RawData.MFT.MFTID),
+        SequenceNumber = toint(RawData.MFT.SequenceNumber),
         Hardlinks = RawData.MFT.Hardlinks,
+        Device = tostring(RawData.MFT.Device),
+        Offset = tolong(RawData.Offset),
         HexData = RawData.HexData,
         MFT = RawData.MFT
-    | extend Timestamp = SIFileModifiedTime
+    | extend
+        Btime = iff(Btime_ < datetime(1971-01-01), datetime(null), Btime_),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        Ctime = iff(Ctime_ < datetime(1971-01-01), datetime(null), Ctime_),
+        Atime = iff(Atime_ < datetime(1971-01-01), datetime(null), Atime_),
+        FNBtime = iff(FNBtime_ < datetime(1971-01-01), datetime(null), FNBtime_),
+        FNMtime = iff(FNMtime_ < datetime(1971-01-01), datetime(null), FNMtime_)
+    | extend Timestamp = coalesce(Btime, Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        FullPath,
         OSPath,
-        Size,
-        IsDir,
+        FileName,
         Allocated,
-        SICreateTime,
-        SIFileModifiedTime,
-        SIMFTModifiedTime,
-        SIAccessedTime,
-        Hardlinks,
-        MFTID,
+        IsDir,
+        Size,
+        Btime,
+        Mtime,
+        Ctime,
+        Atime,
+        FNBtime,
+        FNMtime,
+        MFTId,
         SequenceNumber,
+        Hardlinks,
         Device,
         Offset,
         HexData,
@@ -72,4 +87,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsFilenameSearch policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFilenameSearch()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsForensicsFilenameSearch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFilenameSearch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

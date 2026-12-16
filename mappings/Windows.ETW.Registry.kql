@@ -9,8 +9,8 @@
     ProcessName: string,
     Owner: string,
     CommandLine: string,
-    ProcessId: long,
-    EventId: int,
+    Pid: long,
+    EventID: int,
     EventTime: datetime,
     System: dynamic,
     EventData: dynamic,
@@ -31,8 +31,8 @@
         ProcessName = tostring(RawData.ProcessName),
         Owner = tostring(RawData.Owner),
         CommandLine = tostring(RawData.CommandLine),
-        ProcessId = tolong(RawData._System.ProcessID),
-        EventId = toint(RawData._System.ID),
+        Pid = tolong(RawData._System.ProcessID),
+        EventID = toint(RawData._System.ID),
         EventTime = todatetime(RawData.Timestamp),
         System = RawData._System,
         EventData = RawData._EventData
@@ -46,8 +46,8 @@
         ProcessName,
         Owner,
         CommandLine,
-        ProcessId,
-        EventId,
+        Pid,
+        EventID,
         EventTime,
         System,
         EventData,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWRegistry policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWRegistry policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWRegistry()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

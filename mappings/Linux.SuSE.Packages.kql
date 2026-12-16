@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table LinuxSuSEPackages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSuSEPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSuSEPackages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSuSEPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

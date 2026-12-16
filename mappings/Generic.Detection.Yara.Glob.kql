@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     OSPath: string,
     YaraString: string,
     HitOffset: long,
@@ -28,6 +29,7 @@
     | where Artifact == "Generic.Detection.Yara.Glob"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         OSPath = tostring(RawData.OSPath),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
@@ -45,6 +47,7 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         OSPath,
         YaraString,
         HitOffset,
@@ -64,5 +67,4 @@
         IngestionTime
 }
 
-.alter table GenericDetectionYaraGlob policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericDetectionYaraGlob policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericDetectionYaraGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,14 +1,15 @@
-//ARTIFACT: Generic.Collectors.File/All Matches Metadata
-//NOTE: files matched by the collection globs; Timestamp = Modified (Mtime)
+//ARTIFACT: Generic.Collectors.File/All Matches Metadata, Windows.Collectors.File/All Matches Metadata
+//NOTE: files matched by the collection globs; Windows.Collectors.File is an alias of Generic.Collectors.File (same rows, other Artifact name, routed here too); OSPath = SourceFile, Mtime/Btime/Ctime/Atime = Modified/Created/Changed/LastAccessed (<1971 -> null; Changed missing in very old versions); Timestamp = Mtime
 .create table GenericCollectorsFileAllMatchesMetadata (
     Timestamp: datetime,
     Hostname: string,
-    SourceFile: string,
+    OSPath: string,
+    FileName: string,
     Size: long,
-    Modified: datetime,
-    Created: datetime,
-    Changed: datetime,
-    LastAccessed: datetime,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -18,24 +19,31 @@
 
 .create-or-alter function RouteGenericCollectorsFileAllMatchesMetadata() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Collectors.File/All Matches Metadata"
+    | where Artifact in ("Generic.Collectors.File/All Matches Metadata", "Windows.Collectors.File/All Matches Metadata")
     | extend
-        SourceFile = tostring(RawData.SourceFile),
+        OSPath = tostring(RawData.SourceFile),
         Size = tolong(RawData.Size),
-        Modified = todatetime(RawData.Modified),
-        Created = todatetime(RawData.Created),
-        Changed = todatetime(RawData.Changed),
-        LastAccessed = todatetime(RawData.LastAccessed)
-    | extend Timestamp = coalesce(Modified, Timestamp)
+        Mtime = todatetime(RawData.Modified),
+        Btime = todatetime(RawData.Created),
+        Ctime = todatetime(RawData.Changed),
+        Atime = todatetime(RawData.LastAccessed)
+    | extend
+        FileName = tostring(split(replace_string(OSPath, '\\', '/'), '/')[-1]),
+        Mtime = iff(Mtime < datetime(1971-01-01), datetime(null), Mtime),
+        Btime = iff(Btime < datetime(1971-01-01), datetime(null), Btime),
+        Ctime = iff(Ctime < datetime(1971-01-01), datetime(null), Ctime),
+        Atime = iff(Atime < datetime(1971-01-01), datetime(null), Atime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        SourceFile,
+        OSPath,
+        FileName,
         Size,
-        Modified,
-        Created,
-        Changed,
-        LastAccessed,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
         Artifact,
         Organization,
         ClientId,
@@ -43,23 +51,23 @@
         IngestionTime
 }
 
-.alter table GenericCollectorsFileAllMatchesMetadata policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectorsFileAllMatchesMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericCollectorsFileAllMatchesMetadata policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectorsFileAllMatchesMetadata()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
-//ARTIFACT: Generic.Collectors.File/Uploads
-//NOTE: uploaded files; CopiedOnTimestamp = now() on the client (epoch seconds); Timestamp = Modified (Mtime)
+//ARTIFACT: Generic.Collectors.File/Uploads, Windows.Collectors.File/Uploads
+//NOTE: uploaded files (Windows.Collectors.File/Uploads is an alias, routed here too); SHA256 = sha256 of the uploaded file, UploadPath = DestinationFile, UploadTime = CopiedOnTimestamp (client now(), epoch seconds); Timestamp = Mtime
 .create table GenericCollectorsFileUploads (
     Timestamp: datetime,
     Hostname: string,
-    SourceFile: string,
-    FileSize: long,
-    SourceFileSha256: string,
-    DestinationFile: string,
-    Modified: datetime,
-    Created: datetime,
-    Changed: datetime,
-    LastAccessed: datetime,
-    CopiedOnTimestamp: datetime,
+    OSPath: string,
+    FileName: string,
+    SHA256: string,
+    Size: long,
+    UploadPath: string,
+    Mtime: datetime,
+    Btime: datetime,
+    Ctime: datetime,
+    Atime: datetime,
+    UploadTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -69,30 +77,37 @@
 
 .create-or-alter function RouteGenericCollectorsFileUploads() {
     RawVelociraptorEvents
-    | where Artifact == "Generic.Collectors.File/Uploads"
+    | where Artifact in ("Generic.Collectors.File/Uploads", "Windows.Collectors.File/Uploads")
     | extend
-        SourceFile = tostring(RawData.SourceFile),
-        FileSize = tolong(RawData.FileSize),
-        SourceFileSha256 = tostring(RawData.SourceFileSha256),
-        DestinationFile = tostring(RawData.DestinationFile),
-        Modified = todatetime(RawData.Modified),
-        Created = todatetime(RawData.Created),
-        Changed = todatetime(RawData.Changed),
-        LastAccessed = todatetime(RawData.LastAccessed),
-        CopiedOnTimestamp = unixtime_seconds_todatetime(tolong(RawData.CopiedOnTimestamp))
-    | extend Timestamp = coalesce(Modified, Timestamp)
+        OSPath = tostring(RawData.SourceFile),
+        SHA256 = tostring(RawData.SourceFileSha256),
+        Size = tolong(RawData.FileSize),
+        UploadPath = tostring(RawData.DestinationFile),
+        Mtime = todatetime(RawData.Modified),
+        Btime = todatetime(RawData.Created),
+        Ctime = todatetime(RawData.Changed),
+        Atime = todatetime(RawData.LastAccessed),
+        UploadTime = unixtime_seconds_todatetime(tolong(RawData.CopiedOnTimestamp))
+    | extend
+        FileName = tostring(split(replace_string(OSPath, '\\', '/'), '/')[-1]),
+        Mtime = iff(Mtime < datetime(1971-01-01), datetime(null), Mtime),
+        Btime = iff(Btime < datetime(1971-01-01), datetime(null), Btime),
+        Ctime = iff(Ctime < datetime(1971-01-01), datetime(null), Ctime),
+        Atime = iff(Atime < datetime(1971-01-01), datetime(null), Atime)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        SourceFile,
-        FileSize,
-        SourceFileSha256,
-        DestinationFile,
-        Modified,
-        Created,
-        Changed,
-        LastAccessed,
-        CopiedOnTimestamp,
+        OSPath,
+        FileName,
+        SHA256,
+        Size,
+        UploadPath,
+        Mtime,
+        Btime,
+        Ctime,
+        Atime,
+        UploadTime,
         Artifact,
         Organization,
         ClientId,
@@ -100,5 +115,4 @@
         IngestionTime
 }
 
-.alter table GenericCollectorsFileUploads policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectorsFileUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericCollectorsFileUploads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCollectorsFileUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

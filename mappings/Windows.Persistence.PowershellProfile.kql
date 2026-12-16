@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table WindowsPersistencePowershellProfile policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePowershellProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsPersistencePowershellProfile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePowershellProfile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

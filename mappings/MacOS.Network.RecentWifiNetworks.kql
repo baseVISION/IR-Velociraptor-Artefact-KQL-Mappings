@@ -64,5 +64,4 @@
         IngestionTime
 }
 
-.alter table MacOSNetworkRecentWifiNetworks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkRecentWifiNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSNetworkRecentWifiNetworks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSNetworkRecentWifiNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

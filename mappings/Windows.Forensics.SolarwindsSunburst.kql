@@ -10,7 +10,7 @@
     Size: long,
     ModTime: datetime,
     HitOffset: long,
-    HitContext: string,
+    HitContext: dynamic,
     Hash: dynamic,
     Artifact: string,
     Organization: string,
@@ -30,7 +30,7 @@
         Size = tolong(RawData.Size),
         ModTime = todatetime(RawData.ModTime),
         HitOffset = tolong(RawData.HitOffset),
-        HitContext = tostring(RawData.HitContext),
+        HitContext = RawData.HitContext,
         Hash = RawData.Hash
     | extend Timestamp = coalesce(ModTime, Timestamp)
     | project
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsSolarwindsSunburst policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSolarwindsSunburst()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsSolarwindsSunburst policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSolarwindsSunburst()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

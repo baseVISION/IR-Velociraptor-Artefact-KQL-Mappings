@@ -1,12 +1,13 @@
 //ARTIFACT: Generic.Applications.ZeroTier/Identities
-//NOTE: secret: identity.secret private key (redacted by default, full with RedactPrivateKeys='') is NOT mapped, only PrivateKeyPresent; it stays in RawData
-//NOTE: Timestamp = Btime (ZeroTier first run) or Mtime
+//NOTE: secret: PrivateKey = identity.secret private key (artifact redacts it by default, full key with RedactPrivateKeys=''); PrivateKeyPresent = the file holds a private key
+//NOTE: Timestamp = Btime (ZeroTier first run) or Mtime; KeyType = identity type (0 = C25519, 1 = P384)
 .create table GenericApplicationsZeroTierIdentities (
     Timestamp: datetime,
     Hostname: string,
     NodeID: string,
-    KeyType: int,
+    KeyType: string,
     PublicKey: string,
+    PrivateKey: string,
     PrivateKeyPresent: bool,
     OSPath: string,
     Mtime: datetime,
@@ -25,8 +26,9 @@
     | where Artifact == "Generic.Applications.ZeroTier/Identities"
     | extend
         NodeID = tostring(RawData.Identity["ID"]),
-        KeyType = toint(RawData.Identity["Type"]),
+        KeyType = tostring(RawData.Identity["Type"]),
         PublicKey = tostring(RawData.Identity.PublicKey),
+        PrivateKey = tostring(RawData.Identity.PrivateKey),
         PrivateKeyPresent = isnotempty(tostring(RawData.Identity.PrivateKey)),
         OSPath = tostring(RawData.OSPath),
         Mtime = todatetime(RawData.Mtime),
@@ -40,6 +42,7 @@
         NodeID,
         KeyType,
         PublicKey,
+        PrivateKey,
         PrivateKeyPresent,
         OSPath,
         Mtime,
@@ -53,8 +56,7 @@
         IngestionTime
 }
 
-.alter table GenericApplicationsZeroTierIdentities policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierIdentities()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericApplicationsZeroTierIdentities policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierIdentities()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Applications.ZeroTier/Networks
 //NOTE: Timestamp = LastAuthenticated (certificate of membership issued by the controller), else network config time; Routes = [{From, Via}] (Via = gateway peer)
@@ -73,7 +75,7 @@
     DNS: dynamic,
     NetworkConfigTime: datetime,
     NodeID: string,
-    Version: long,
+    ConfigVersion: long,
     Revision: long,
     MTU: int,
     SSO: dynamic,
@@ -105,7 +107,7 @@
         DNS = RawData.DNS,
         NetworkConfigTime = todatetime(RawData["Timestamp"]),
         NodeID = tostring(RawData._NodeID),
-        Version = tolong(RawData._Version),
+        ConfigVersion = tolong(RawData._Version),
         Revision = tolong(RawData._Revision),
         MTU = toint(RawData._MTU),
         SSO = RawData._SSO,
@@ -130,7 +132,7 @@
         DNS,
         NetworkConfigTime,
         NodeID,
-        Version,
+        ConfigVersion,
         Revision,
         MTU,
         SSO,
@@ -146,8 +148,7 @@
         IngestionTime
 }
 
-.alter table GenericApplicationsZeroTierNetworks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericApplicationsZeroTierNetworks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Applications.ZeroTier/LocalNetworks
 //NOTE: per-network local policy (*.local.conf); AllowDefault = all traffic via the overlay; Timestamp = Mtime
@@ -209,8 +210,7 @@
         IngestionTime
 }
 
-.alter table GenericApplicationsZeroTierLocalNetworks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierLocalNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericApplicationsZeroTierLocalNetworks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierLocalNetworks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Applications.ZeroTier/Peers
 //NOTE: cached peers (peers.d); Endpoints = last known direct ip:port paths; Timestamp = Mtime (written at shutdown/peer eviction, not last contact)
@@ -263,8 +263,7 @@
         IngestionTime
 }
 
-.alter table GenericApplicationsZeroTierPeers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierPeers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericApplicationsZeroTierPeers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierPeers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Applications.ZeroTier/Worlds
 //NOTE: planet/moons; IsDefaultPlanet false or any moon = private root servers; Timestamp = Mtime (installed), WorldTimestamp = time inside the world definition
@@ -323,5 +322,4 @@
         IngestionTime
 }
 
-.alter table GenericApplicationsZeroTierWorlds policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierWorlds()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericApplicationsZeroTierWorlds policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericApplicationsZeroTierWorlds()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

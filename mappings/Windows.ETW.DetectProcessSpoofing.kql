@@ -6,7 +6,7 @@
     SuspiciousImage: string,
     SuspiciousPid: long,
     SuspiciousCommandLine: string,
-    SuspiciousUsername: string,
+    SuspiciousUser: string,
     ClaimedParentImage: string,
     ClaimedParentPid: long,
     RealParentImage: string,
@@ -32,7 +32,7 @@
         SuspiciousImage = tostring(RawData.SuspiciousProcess.ImageName),
         SuspiciousPid = tolong(RawData.SuspiciousProcess.Pid),
         SuspiciousCommandLine = tostring(RawData.SuspiciousProcess.CommandLine),
-        SuspiciousUsername = tostring(RawData.SuspiciousProcess.Username),
+        SuspiciousUser = tostring(RawData.SuspiciousProcess.Username),
         ClaimedParentImage = tostring(RawData.ClaimedParent.ImageName),
         ClaimedParentPid = tolong(RawData.ClaimedParent.Pid),
         RealParentImage = tostring(RawData.RealParent.ImageName),
@@ -51,7 +51,7 @@
         SuspiciousImage,
         SuspiciousPid,
         SuspiciousCommandLine,
-        SuspiciousUsername,
+        SuspiciousUser,
         ClaimedParentImage,
         ClaimedParentPid,
         RealParentImage,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWDetectProcessSpoofing policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDetectProcessSpoofing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWDetectProcessSpoofing policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWDetectProcessSpoofing()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

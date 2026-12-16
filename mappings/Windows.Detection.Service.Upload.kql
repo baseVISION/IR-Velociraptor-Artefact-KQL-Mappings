@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.Detection.Service.Upload
-//NOTE: System EventID 7045 (via Windows.Events.ServiceCreation) + upload of the service binary; Timestamp = event time, Upload null if the binary could not be read
+//NOTE: System EventID 7045 (via Windows.Events.ServiceCreation) + upload of the service binary; Timestamp = event time (System.TimeCreated.SystemTime, epoch seconds float); Upload is null if the binary could not be read and also for an unquoted ImagePath with arguments (upstream regex_replace returns $2 = empty) - use ImagePath then
 .create table WindowsDetectionServiceUpload (
     Timestamp: datetime,
     Hostname: string,
@@ -38,7 +38,7 @@
         StartType = tostring(RawData._EventData.StartType),
         AccountName = tostring(RawData._EventData.AccountName),
         UserSID = tostring(RawData._System.Security.UserID),
-        EventTime = todatetime(RawData.Timestamp),
+        EventTime = iff(gettype(RawData.Timestamp) in ('long', 'int', 'real', 'double'), unixtime_seconds_todatetime(todouble(RawData.Timestamp)), todatetime(RawData.Timestamp)),
         Upload = RawData.Upload,
         EventData = RawData._EventData,
         System = RawData._System

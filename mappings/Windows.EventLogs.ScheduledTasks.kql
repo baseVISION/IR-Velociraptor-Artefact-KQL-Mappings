@@ -5,7 +5,7 @@
     Hostname: string,
     TaskName: string,
     TaskAction: string,
-    UserName: string,
+    User: string,
     Message: string,
     EventID: int,
     Channel: string,
@@ -27,7 +27,7 @@
     | extend
         TaskName = tostring(RawData.TaskName),
         TaskAction = tostring(RawData.TaskAction),
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         Message = tostring(RawData.Message),
         EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
@@ -42,7 +42,7 @@
         Hostname,
         TaskName,
         TaskAction,
-        UserName,
+        User,
         Message,
         EventID,
         Channel,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsScheduledTasks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsScheduledTasks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsScheduledTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

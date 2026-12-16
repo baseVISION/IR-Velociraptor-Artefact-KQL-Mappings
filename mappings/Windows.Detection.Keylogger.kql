@@ -8,7 +8,7 @@
     Pid: long,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     CallChain: string,
     EventTime: datetime,
     ProcInfo: dynamic,
@@ -28,7 +28,7 @@
         Pid = tolong(RawData.Pid),
         Exe = tostring(RawData.ProcInfo.Exe),
         CommandLine = tostring(RawData.ProcInfo.CommandLine),
-        Username = tostring(RawData.ProcInfo.Username),
+        User = tostring(RawData.ProcInfo.Username),
         CallChain = tostring(RawData.CallChain),
         EventTime = todatetime(RawData.Timestamp),
         ProcInfo = RawData.ProcInfo
@@ -41,7 +41,7 @@
         Pid,
         Exe,
         CommandLine,
-        Username,
+        User,
         CallChain,
         EventTime,
         ProcInfo,
@@ -52,5 +52,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionKeylogger policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionKeylogger()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionKeylogger policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionKeylogger()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

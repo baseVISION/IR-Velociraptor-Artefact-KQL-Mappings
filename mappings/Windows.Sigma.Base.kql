@@ -1,12 +1,13 @@
 //ARTIFACT: Windows.Sigma.Base
-//NOTE: sigma() match on Windows event logs (Hayabusa-style output, same column names as WindowsHayabusaRules); Timestamp = System.TimeCreated of the matched event; Details = rule/default details string; Event = System+EventData+Message
+//NOTE: sigma() match on Windows event logs (Hayabusa-style output, column names aligned with WindowsHayabusaRules); Timestamp = System.TimeCreated of the matched event; Details = rule/default details string; Event = System+EventData+Message
 //NOTE: ExtraFields only filled with Debug=Y (then the full sigma row incl. _Rule/_Match is emitted)
+//NOTE: Rule = Title, EventID = EID (sigma rule title / event id)
 .create table WindowsSigmaBase (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
-    EID: int,
+    EventID: int,
     Channel: string,
     Computer: string,
     Provider: string,
@@ -28,9 +29,9 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Sigma.Base"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
-        EID = toint(RawData.EID),
+        EventID = toint(RawData.EID),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
         Provider = tostring(RawData._Event.System.Provider.Name),
@@ -45,9 +46,9 @@
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
-        EID,
+        EventID,
         Channel,
         Computer,
         Provider,

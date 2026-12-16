@@ -1,20 +1,19 @@
 //ARTIFACT: Windows.ETW.KernelFile
-//NOTE: Timestamp = ETW event time (_System.TimeStamp); FileName = EventData.FileName or FilePath (Rename/RenamePath); ProcInfo/CallChain need a running process tracker (Windows.Events.TrackProcesses*), content depends on the tracker
+//NOTE: Timestamp = ETW event time (_System.TimeStamp); FileName = EventData.FileName or FilePath (Rename/RenamePath); CallChain = Exe paths joined with " -> "; ProcInfo/CallChain need a running process tracker (Windows.Events.TrackProcesses*), content depends on the tracker
 .create table WindowsETWKernelFile (
     Timestamp: datetime,
     Hostname: string,
     EventType: string,
     FileName: string,
     Exe: string,
-    Username: string,
+    User: string,
     CommandLine: string,
-    ProcessId: long,
-    EID: int,
+    Pid: long,
+    EventID: int,
     EventTime: datetime,
-    CallChain: dynamic,
+    CallChain: string,
     ProcInfo: dynamic,
     EventData: dynamic,
-    System: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,15 +28,14 @@
         EventType = tostring(RawData.EventType),
         FileName = tostring(coalesce(RawData.EventData.FileName, RawData.EventData.FilePath)),
         Exe = tostring(RawData.ProcInfo.Exe),
-        Username = tostring(RawData.ProcInfo.Username),
+        User = tostring(RawData.ProcInfo.Username),
         CommandLine = tostring(RawData.ProcInfo.CommandLine),
-        ProcessId = tolong(RawData._System.ProcessID),
-        EID = toint(RawData.EID),
+        Pid = tolong(RawData._System.ProcessID),
+        EventID = toint(RawData.EID),
         EventTime = todatetime(RawData._System.TimeStamp),
-        CallChain = RawData.CallChain,
+        CallChain = strcat_array(RawData.CallChain, " -> "),
         ProcInfo = RawData.ProcInfo,
-        EventData = RawData.EventData,
-        System = RawData._System
+        EventData = RawData.EventData
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
@@ -45,15 +43,14 @@
         EventType,
         FileName,
         Exe,
-        Username,
+        User,
         CommandLine,
-        ProcessId,
-        EID,
+        Pid,
+        EventID,
         EventTime,
         CallChain,
         ProcInfo,
         EventData,
-        System,
         Artifact,
         Organization,
         ClientId,
@@ -61,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWKernelFile policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWKernelFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWKernelFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWKernelFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

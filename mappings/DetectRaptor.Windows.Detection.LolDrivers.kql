@@ -1,21 +1,23 @@
-//ARTIFACT: DetectRaptor.Windows.Detection.LolDrivers
+//ARTIFACT: DetectRaptor.Windows.Detection.LolDrivers, DetectRaptor.Windows.Detection.LolDriversVulnerable, DetectRaptor.Windows.Detection.LolDriversMalicious
+//NOTE: Amcache InventoryDriverBinary entries matching the loldrivers.io SHA1 list; DriverName = loldrivers.io catalogue name; DriverList = which DetectRaptor list matched (the LolDrivers IOC list is empty upstream, so rows come from LolDriversVulnerable and LolDriversMalicious). Timestamp = Amcache key last write (KeyMtime)
 .create table DetectRaptorWindowsDetectionLolDrivers (
     Timestamp: datetime,
     Hostname: string,
-    KeyMTime: datetime,
-    Name: string,
+    DriverName: string,
     SHA1: string,
     Category: string,
     Usecase: string,
     Product: string,
-    MachineType: string,
+    Description: string,
     FileVersion: string,
     ProductVersion: string,
-    HivePath: string,
-    EntryKey: string,
+    MachineType: string,
     EntryType: string,
-    LolDriversUrl: string,
-    Description: string,
+    EntryKey: string,
+    HivePath: string,
+    KeyMtime: datetime,
+    LolDriversURL: string,
+    DriverList: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -25,40 +27,44 @@
 
 .create-or-alter function RouteDetectRaptorWindowsDetectionLolDrivers() {
     RawVelociraptorEvents
-    | where Artifact in ("DetectRaptor.Windows.Detection.LolDrivers", "DetectRaptor.Windows.Detection.LolDriversVulnerable")
+    | where Artifact in ("DetectRaptor.Windows.Detection.LolDrivers", "DetectRaptor.Windows.Detection.LolDriversVulnerable", "DetectRaptor.Windows.Detection.LolDriversMalicious")
     | extend
-        KeyMTime = todatetime(RawData.KeyMTime),
-        Name = tostring(RawData.Name),
+        KeyMTime_ = todatetime(RawData.KeyMTime)
+    | extend
+        DriverName = tostring(RawData.Name),
         SHA1 = tostring(RawData.SHA1),
         Category = tostring(RawData.Category),
         Usecase = tostring(RawData.Usecase),
         Product = tostring(RawData.Product),
-        MachineType = tostring(RawData.MachineType),
+        Description = tostring(RawData.Description),
         FileVersion = tostring(RawData.FileVersion),
         ProductVersion = tostring(RawData.ProductVersion),
-        HivePath = tostring(RawData.HivePath),
-        EntryKey = tostring(RawData.EntryKey),
+        MachineType = tostring(RawData.MachineType),
         EntryType = tostring(RawData.EntryType),
-        LolDriversUrl = tostring(RawData.LolDriversUrl),
-        Description = tostring(RawData.Description)
-    | extend Timestamp = KeyMTime
+        EntryKey = tostring(RawData.EntryKey),
+        HivePath = tostring(RawData.HivePath),
+        KeyMtime = iff(KeyMTime_ < datetime(1971-01-01), datetime(null), KeyMTime_),
+        LolDriversURL = tostring(RawData.LolDriversUrl),
+        DriverList = case(Artifact endswith "Malicious", "malicious", Artifact endswith "Vulnerable", "vulnerable", "all")
+    | extend Timestamp = coalesce(KeyMtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        KeyMTime,
-        Name,
+        DriverName,
         SHA1,
         Category,
         Usecase,
         Product,
-        MachineType,
+        Description,
         FileVersion,
         ProductVersion,
-        HivePath,
-        EntryKey,
+        MachineType,
         EntryType,
-        LolDriversUrl,
-        Description,
+        EntryKey,
+        HivePath,
+        KeyMtime,
+        LolDriversURL,
+        DriverList,
         Artifact,
         Organization,
         ClientId,
@@ -66,4 +72,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionLolDrivers policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolDrivers()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionLolDrivers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionLolDrivers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

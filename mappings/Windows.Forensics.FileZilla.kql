@@ -9,7 +9,7 @@
     User: string,
     Protocol: string,
     ServerType: string,
-    Logontype: string,
+    LogonType: string,
     Name: string,
     RemotePath: string,
     LocalPath: string,
@@ -32,7 +32,7 @@
         User = tostring(RawData["User"]),
         Protocol = tostring(RawData.Protocol),
         ServerType = tostring(RawData["Type"]),
-        Logontype = tostring(RawData.Logontype),
+        LogonType = tostring(RawData.Logontype),
         Name = tostring(RawData.Name),
         RemotePath = tostring(RawData.RemotePath),
         LocalPath = tostring(RawData.Attrlocal),
@@ -47,7 +47,7 @@
         User,
         Protocol,
         ServerType,
-        Logontype,
+        LogonType,
         Name,
         RemotePath,
         LocalPath,
@@ -60,8 +60,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsFileZillaFileZilla policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaFileZilla()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsFileZillaFileZilla policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaFileZilla()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.FileZilla/RecentServers
 //NOTE: recentservers.xml (FTP/SFTP servers the user connected to); Protocol 0=FTP 1=SFTP; Timestamp = collection time (no event time in output); Pass (base64 saved password) is never mapped, it stays in RawData only
@@ -74,7 +73,7 @@
     User: string,
     Protocol: string,
     ServerType: string,
-    Logontype: string,
+    LogonType: string,
     PasvMode: string,
     EncodingType: string,
     BypassProxy: string,
@@ -97,7 +96,7 @@
         User = tostring(RawData["User"]),
         Protocol = tostring(RawData.Protocol),
         ServerType = tostring(RawData["Type"]),
-        Logontype = tostring(RawData.Logontype),
+        LogonType = tostring(RawData.Logontype),
         PasvMode = tostring(RawData.PasvMode),
         EncodingType = tostring(RawData.EncodingType),
         BypassProxy = tostring(RawData.BypassProxy),
@@ -112,7 +111,7 @@
         User,
         Protocol,
         ServerType,
-        Logontype,
+        LogonType,
         PasvMode,
         EncodingType,
         BypassProxy,
@@ -125,8 +124,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsFileZillaRecentServers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaRecentServers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsFileZillaRecentServers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaRecentServers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.FileZilla/Queue_SQLITE3
 //NOTE: queued transfers from queue.sqlite3 (RemoteHost = FTP server, LocalPath + File = local file); Timestamp = collection time (no event time in output)
@@ -169,5 +167,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsFileZillaQueueSQLITE3 policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaQueueSQLITE3()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsFileZillaQueueSQLITE3 policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsFileZillaQueueSQLITE3()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

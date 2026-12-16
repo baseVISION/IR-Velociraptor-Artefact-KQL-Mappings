@@ -1,11 +1,24 @@
-//ARTIFACT: Linux.Forensics.Journal
+//ARTIFACT: Linux.Forensics.Journal, Linux.Forensics.Journal/Uploads
 //DESCRIPTION: Systemd journal logs with system and event data
 //TABLE: LinuxForensicsJournal
-//NOTE: event time is System.Timestamp (0.77+), older versions System.__REALTIME_TIMESTAMP. Message: EventData.MESSAGE, source: EventData.SYSLOG_IDENTIFIER
-
+//NOTE: event time is System.Timestamp (0.77+), older versions System.__REALTIME_TIMESTAMP; SourceTime = SOURCE_REALTIME_TIMESTAMP (time the sender logged it). Message is decoded if journald stored it as a byte array
 .create table LinuxForensicsJournal (
     Timestamp: datetime,
     Hostname: string,
+    SyslogIdentifier: string,
+    Priority: int,
+    Message: string,
+    SystemdUnit: string,
+    Pid: long,
+    Uid: string,
+    Gid: string,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    Transport: string,
+    JournalHostname: string,
+    BootID: string,
+    SourceTime: datetime,
     System: dynamic,
     EventData: dynamic,
     Artifact: string,
@@ -13,18 +26,46 @@
     ClientId: string,
     FlowId: string,
     IngestionTime: datetime
-) 
+)
 
 .create-or-alter function RouteLinuxForensicsJournal() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Forensics.Journal"
-    | extend 
+    | extend
+        SyslogIdentifier = tostring(RawData.EventData.SYSLOG_IDENTIFIER),
+        Priority = toint(RawData.EventData.PRIORITY),
+        Message = iff(gettype(RawData.EventData.MESSAGE) == "array", make_string(RawData.EventData.MESSAGE), tostring(RawData.EventData.MESSAGE)),
+        SystemdUnit = tostring(RawData.System._SYSTEMD_UNIT),
+        Pid = tolong(RawData.System._PID),
+        Uid = tostring(RawData.System._UID),
+        Gid = tostring(RawData.System._GID),
+        ProcessName = tostring(RawData.System._COMM),
+        Exe = tostring(RawData.System._EXE),
+        CommandLine = tostring(RawData.System._CMDLINE),
+        Transport = tostring(RawData.System._TRANSPORT),
+        JournalHostname = tostring(RawData.System._HOSTNAME),
+        BootID = tostring(RawData.System._BOOT_ID),
+        SourceTime = todatetime(RawData.System.SOURCE_REALTIME_TIMESTAMP),
         System = RawData.System,
         EventData = RawData.EventData
     | extend Timestamp = coalesce(todatetime(RawData.System.Timestamp), unixtime_microseconds_todatetime(tolong(RawData.System.__REALTIME_TIMESTAMP)), Timestamp)
     | project
         Timestamp,
         Hostname,
+        SyslogIdentifier,
+        Priority,
+        Message,
+        SystemdUnit,
+        Pid,
+        Uid,
+        Gid,
+        ProcessName,
+        Exe,
+        CommandLine,
+        Transport,
+        JournalHostname,
+        BootID,
+        SourceTime,
         System,
         EventData,
         Artifact,
@@ -34,5 +75,49 @@
         IngestionTime
 }
 
-.alter table LinuxForensicsJournal policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsJournal()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxForensicsJournal policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsJournal()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: raw journal files uploaded with AlsoUpload=Y; Timestamp = collection time (no event time in output)
+.create table LinuxForensicsJournalUploads (
+    Timestamp: datetime,
+    Hostname: string,
+    OSPath: string,
+    SHA256: string,
+    MD5: string,
+    UploadSize: long,
+    UploadError: string,
+    Upload: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteLinuxForensicsJournalUploads() {
+    RawVelociraptorEvents
+    | where Artifact == "Linux.Forensics.Journal/Uploads"
+    | extend
+        OSPath = tostring(RawData.OSPath),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        UploadSize = tolong(RawData.Upload.Size),
+        UploadError = tostring(RawData.Upload.Error),
+        Upload = RawData.Upload
+    | project
+        Timestamp,
+        Hostname,
+        OSPath,
+        SHA256,
+        MD5,
+        UploadSize,
+        UploadError,
+        Upload,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table LinuxForensicsJournalUploads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsJournalUploads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

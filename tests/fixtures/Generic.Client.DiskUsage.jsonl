@@ -1,0 +1,1 @@
+{"_artifact": "Generic.Client.DiskUsage", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"DirPath": "C:\\Program Files\\Example App", "TotalSize": 734003200, "TotalSizeHuman": "734 MB"}}

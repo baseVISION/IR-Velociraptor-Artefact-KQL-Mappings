@@ -46,12 +46,11 @@
         IngestionTime
 }
 
-.alter table LinuxPersistenceLdPreload policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxPersistenceLdPreload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxPersistenceLdPreload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxPersistenceLdPreload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Persistence.LdPreload/Environment Variable
 //NOTE: processes started with LD_PRELOAD in their environment; Timestamp = collection time (no event time in output)
-//NOTE: secret: Environ (full process environment, may hold tokens/passwords) is NOT mapped, it stays in RawData
+//NOTE: CommandLine = /proc/<pid>/cmdline with NUL separators replaced by spaces; Environ = full process environment (may hold tokens/passwords, mapped on purpose)
 .create table LinuxPersistenceLdPreloadEnvironmentVariable (
     Timestamp: datetime,
     Hostname: string,
@@ -59,9 +58,10 @@
     Pid: long,
     Name: string,
     Exe: string,
-    Cmdline: string,
-    PPid: long,
+    CommandLine: string,
+    Ppid: long,
     WorkingDir: string,
+    Environ: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -77,9 +77,10 @@
         Pid = tolong(RawData.Pid),
         Name = tostring(RawData.Name),
         Exe = tostring(RawData.Exe),
-        Cmdline = tostring(RawData.Cmdline),
-        PPid = tolong(RawData.PPid),
-        WorkingDir = tostring(RawData.WorkingDir)
+        CommandLine = trim_end(" ", replace_string(tostring(RawData.Cmdline), "\u0000", " ")),
+        Ppid = tolong(RawData.PPid),
+        WorkingDir = tostring(RawData.WorkingDir),
+        Environ = RawData.Environ
     | project
         Timestamp,
         Hostname,
@@ -87,9 +88,10 @@
         Pid,
         Name,
         Exe,
-        Cmdline,
-        PPid,
+        CommandLine,
+        Ppid,
         WorkingDir,
+        Environ,
         Artifact,
         Organization,
         ClientId,
@@ -97,5 +99,4 @@
         IngestionTime
 }
 
-.alter table LinuxPersistenceLdPreloadEnvironmentVariable policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxPersistenceLdPreloadEnvironmentVariable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxPersistenceLdPreloadEnvironmentVariable policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxPersistenceLdPreloadEnvironmentVariable()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

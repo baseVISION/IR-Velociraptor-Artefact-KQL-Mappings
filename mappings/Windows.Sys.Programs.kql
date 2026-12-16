@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsSysPrograms policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysPrograms()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSysPrograms policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSysPrograms()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

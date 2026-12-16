@@ -1,23 +1,16 @@
-//ARTIFACT: Linux.Forensics.Targets/*
-// Generic table for all Linux.Forensics.Targets upload artifacts
-// Handles 10 sub-artifacts:
-// - BootTargets, CertificateTargets, CronTargets, LogTargets, NetworkTargets
-// - PackageTargets, ServiceTargets, SystemTargets, SystemVersionTargets, UserTargets
+//ARTIFACT: Linux.Forensics.Targets/BootTargets, Linux.Forensics.Targets/CertificateTargets, Linux.Forensics.Targets/CronTargets, Linux.Forensics.Targets/LogTargets, Linux.Forensics.Targets/NetworkTargets, Linux.Forensics.Targets/PackageTargets, Linux.Forensics.Targets/ServiceTargets, Linux.Forensics.Targets/SystemTargets, Linux.Forensics.Targets/SystemVersionTargets, Linux.Forensics.Targets/UserTargets
+//NOTE: one table for the 10 upload sources (TargetType = source name); each row = one collected file with its upload hashes (Upload.Error set when the file could not be read). Timestamp = collection time (no file time in output)
 .create table LinuxForensicsTargets (
     Timestamp: datetime,
     Hostname: string,
-    OSPath: string,
-    UploadPath: string,
-    UploadSize: long,
-    UploadId: long,
-    StoredSize: long,
-    Sha256: string,
-    Md5: string,
-    UploadError: string,
-    UploadAccessor: string,
-    UploadComponents: string,
-    UploadStoredName: string,
     TargetType: string,
+    OSPath: string,
+    FileName: string,
+    SHA256: string,
+    MD5: string,
+    UploadSize: long,
+    UploadError: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -27,35 +20,27 @@
 
 .create-or-alter function RouteLinuxForensicsTargets() {
     RawVelociraptorEvents
-    | where Artifact startswith "Linux.Forensics.Targets/"
-    | extend 
+    | where Artifact in ("Linux.Forensics.Targets/BootTargets", "Linux.Forensics.Targets/CertificateTargets", "Linux.Forensics.Targets/CronTargets", "Linux.Forensics.Targets/LogTargets", "Linux.Forensics.Targets/NetworkTargets", "Linux.Forensics.Targets/PackageTargets", "Linux.Forensics.Targets/ServiceTargets", "Linux.Forensics.Targets/SystemTargets", "Linux.Forensics.Targets/SystemVersionTargets", "Linux.Forensics.Targets/UserTargets")
+    | extend
+        TargetType = tostring(split(Artifact, "/")[1]),
         OSPath = tostring(RawData.OSPath),
-        UploadPath = tostring(RawData.Upload.Path),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
         UploadSize = tolong(RawData.Upload.Size),
-        UploadId = tolong(RawData.Upload.UploadId),
-        StoredSize = tolong(RawData.Upload.StoredSize),
-        Sha256 = tostring(RawData.Upload.sha256),
-        Md5 = tostring(RawData.Upload.md5),
         UploadError = tostring(RawData.Upload.Error),
-        UploadAccessor = tostring(RawData.Upload.Accessor),
-        UploadComponents = tostring(RawData.Upload.Components),
-        UploadStoredName = tostring(RawData.Upload.StoredName),
-        TargetType = tostring(split(Artifact, "/")[1])  // BootTargets, CertificateTargets, etc.
-    | project 
-        Timestamp = coalesce(todatetime(RawData.timestamp), Timestamp),
+        Upload = RawData.Upload
+    | extend FileName = extract(@"([^/]+)$", 1, OSPath)
+    | project
+        Timestamp,
         Hostname,
-        OSPath,
-        UploadPath,
-        UploadSize,
-        UploadId,
-        StoredSize,
-        Sha256,
-        Md5,
-        UploadError,
-        UploadAccessor,
-        UploadComponents,
-        UploadStoredName,
         TargetType,
+        OSPath,
+        FileName,
+        SHA256,
+        MD5,
+        UploadSize,
+        UploadError,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -63,4 +48,4 @@
         IngestionTime
 }
 
-.alter table LinuxForensicsTargets policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxForensicsTargets()","IsTransactional":false}]'
+.alter table LinuxForensicsTargets policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxForensicsTargets()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

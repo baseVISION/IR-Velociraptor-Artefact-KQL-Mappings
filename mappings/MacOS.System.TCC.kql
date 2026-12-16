@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemTCC policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemTCC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemTCC policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemTCC()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

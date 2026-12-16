@@ -21,7 +21,7 @@
     MetaModified: datetime,
     Meta: dynamic,
     HitContext: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -53,7 +53,7 @@
         MetaModified = todatetime(RawData.Meta["modified"]),
         Meta = RawData.Meta,
         HitContext = RawData.HitContext,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
@@ -78,7 +78,7 @@
         MetaModified,
         Meta,
         HitContext,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -87,5 +87,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorGenericDetectionYaraWebshell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionYaraWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table DetectRaptorGenericDetectionYaraWebshell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorGenericDetectionYaraWebshell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

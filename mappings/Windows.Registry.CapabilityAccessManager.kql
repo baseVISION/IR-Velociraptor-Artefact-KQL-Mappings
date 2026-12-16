@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryCapabilityAccessManager policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCapabilityAccessManager()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryCapabilityAccessManager policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCapabilityAccessManager()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

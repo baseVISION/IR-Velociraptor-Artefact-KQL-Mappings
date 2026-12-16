@@ -8,7 +8,7 @@
     Run: string,
     Locale: string,
     LocaleTimestamp: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -25,7 +25,7 @@
         Run = tostring(RawData.run),
         Locale = tostring(RawData.locale),
         LocaleTimestamp = tostring(RawData.locale_timestamp),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | extend Timestamp = coalesce(ModificationTime, Timestamp)
     | project
         Timestamp,
@@ -35,7 +35,7 @@
         Run,
         Locale,
         LocaleTimestamp,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -43,8 +43,7 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsAdvancedPortScannerAdvancedPortScanner policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAdvancedPortScannerAdvancedPortScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsAdvancedPortScannerAdvancedPortScanner policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAdvancedPortScannerAdvancedPortScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Forensics.AdvancedPortScanner/State
 //NOTE: scanned IP ranges / ports of Advanced Port Scanner; Timestamp = State key LastWrite (= last scan)
@@ -58,7 +57,7 @@
     IpRangesMruList: string,
     PortsMruList: string,
     SearchMruList: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -77,7 +76,7 @@
         IpRangesMruList = tostring(RawData.IpRangesMruList),
         PortsMruList = tostring(RawData.PortsMruList),
         SearchMruList = tostring(RawData.SearchMruList),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(RawData.FullPath)
     | extend Timestamp = coalesce(ModificationTime, Timestamp)
     | project
         Timestamp,
@@ -89,7 +88,7 @@
         IpRangesMruList,
         PortsMruList,
         SearchMruList,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -97,5 +96,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsAdvancedPortScannerState policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAdvancedPortScannerState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsAdvancedPortScannerState policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsAdvancedPortScannerState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

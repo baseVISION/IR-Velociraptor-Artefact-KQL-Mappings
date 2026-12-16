@@ -3,9 +3,9 @@
 .create table MacOSSystemLocationServices (
     Timestamp: datetime,
     Hostname: string,
-    BundleId: string,
+    BundleID: string,
     BundlePath: string,
-    Authorized: string,
+    Authorized: bool,
     Whitelisted: bool,
     Hide: bool,
     Registered: string,
@@ -22,9 +22,9 @@
     RawVelociraptorEvents
     | where Artifact == "MacOS.System.LocationServices"
     | extend 
-        BundleId = tostring(RawData.BundleId),
+        BundleID = tostring(RawData.BundleId),
         BundlePath = tostring(RawData.BundlePath),
-        Authorized = tostring(RawData.Authorized),
+        Authorized = tobool(RawData.Authorized),
         Whitelisted = tobool(RawData.Whitelisted),
         Hide = tobool(RawData.Hide),
         Registered = tostring(RawData.Registered),
@@ -33,7 +33,7 @@
     | project
         Timestamp,
         Hostname,
-        BundleId,
+        BundleID,
         BundlePath,
         Authorized,
         Whitelisted,
@@ -48,5 +48,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemLocationServices policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemLocationServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemLocationServices policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemLocationServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

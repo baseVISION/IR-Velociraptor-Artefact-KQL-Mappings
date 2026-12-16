@@ -1,0 +1,1 @@
+{"_artifact": "Server.Utils.DeleteClient", "_collection_time": true, "_allow_empty": ["Error"], "_source": "synthetic from artifact definition 2026-12-15", "row": {"client_id": "C.0123456789abcdef", "type": "Filestore", "vfs_path": "/clients/C.0123456789abcdef/collections/F.D0ABCDEF12345/uploads/auto/C%3A/Windows/System32/config/SAM", "error": ""}}

@@ -1,0 +1,53 @@
+//ARTIFACT: Admin.Client.Uninstall/Windows
+//ARTIFACT: Admin.Client.Uninstall/Debian
+//ARTIFACT: Admin.Client.Uninstall/RPMBased
+//ARTIFACT: Admin.Client.Uninstall/MacOS
+//NOTE: records the removal of the Velociraptor client (end of evidence collection on that host)
+//NOTE: Windows: the uninstalled package (UninstallLog only with ReallyDoIt); Linux/macOS: execve() output of the package manager
+//NOTE: Timestamp = collection time (no event time in output)
+.create table AdminClientUninstall (
+    Timestamp: datetime,
+    Hostname: string,
+    DisplayName: string,
+    UninstallString: string,
+    KeyName: string,
+    UninstallLog: string,
+    Stdout: string,
+    Stderr: string,
+    ReturnCode: int,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteAdminClientUninstall() {
+    RawVelociraptorEvents
+    | where Artifact startswith "Admin.Client.Uninstall"
+    | extend
+        DisplayName = tostring(RawData.DisplayName),
+        UninstallString = tostring(RawData.UninstallString),
+        KeyName = tostring(RawData.KeyName),
+        UninstallLog = tostring(RawData.UninstallLog),
+        Stdout = tostring(RawData.Stdout),
+        Stderr = tostring(RawData.Stderr),
+        ReturnCode = toint(RawData.ReturnCode)
+    | project
+        Timestamp,
+        Hostname,
+        DisplayName,
+        UninstallString,
+        KeyName,
+        UninstallLog,
+        Stdout,
+        Stderr,
+        ReturnCode,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table AdminClientUninstall policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteAdminClientUninstall()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

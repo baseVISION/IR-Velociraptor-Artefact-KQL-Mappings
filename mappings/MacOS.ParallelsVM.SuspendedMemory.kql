@@ -1,13 +1,17 @@
-//ARTIFACT: MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles
-//NOTE: Timestamp = Mtime of the .mem/.mem.sh file (time the VM was suspended)
+//ARTIFACT: MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles, MacOS.ParallelsVM.SuspendedMemory/Uploads
+//NOTE: Timestamp = Mtime of the .mem/.mem.sh file (time the VM was suspended); rows of the Uploads source (UploadFiles=Y) carry the acquired memory image (SHA256/MD5/StoredName, Upload = upload object)
 .create table MacOSParallelsVMSuspendedMemoryParallelsMemoryFiles (
     Timestamp: datetime,
     Hostname: string,
     User: string,
     VMName: string,
-    FullPath: string,
+    OSPath: string,
     Size: long,
     Mtime: datetime,
+    SHA256: string,
+    MD5: string,
+    StoredName: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -17,22 +21,32 @@
 
 .create-or-alter function RouteMacOSParallelsVMSuspendedMemoryParallelsMemoryFiles() {
     RawVelociraptorEvents
-    | where Artifact == "MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles"
-    | extend 
+    | where Artifact in ("MacOS.ParallelsVM.SuspendedMemory/ParallelsMemoryFiles", "MacOS.ParallelsVM.SuspendedMemory/Uploads")
+    | extend
+        Mtime_ = todatetime(RawData.Mtime)
+    | extend
         User = tostring(RawData.User),
         VMName = tostring(RawData.VMName),
-        FullPath = tostring(RawData.FullPath),
-        Size = tolong(RawData.Size),
-        Mtime = todatetime(RawData.Mtime)
+        OSPath = tostring(RawData.FullPath),
+        Size = coalesce(tolong(RawData.Size), tolong(RawData.FileDetails.Size)),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        SHA256 = tostring(RawData.FileDetails.sha256),
+        MD5 = tostring(RawData.FileDetails.md5),
+        StoredName = tostring(RawData.FileDetails.StoredName),
+        Upload = RawData.FileDetails
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         User,
         VMName,
-        FullPath,
+        OSPath,
         Size,
         Mtime,
+        SHA256,
+        MD5,
+        StoredName,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -40,5 +54,4 @@
         IngestionTime
 }
 
-.alter table MacOSParallelsVMSuspendedMemoryParallelsMemoryFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSParallelsVMSuspendedMemoryParallelsMemoryFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSParallelsVMSuspendedMemoryParallelsMemoryFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSParallelsVMSuspendedMemoryParallelsMemoryFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

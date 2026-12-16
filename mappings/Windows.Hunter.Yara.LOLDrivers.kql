@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     MatchType: string,
     OSPath: string,
     YaraString: string,
@@ -23,6 +24,7 @@
     | where Artifact == "Windows.Hunter.Yara.LOLDrivers/MalwareYaraRule"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         MatchType = tostring(RawData.MatchType),
         OSPath = tostring(RawData.OSPath),
         YaraString = tostring(RawData.YaraString),
@@ -34,6 +36,7 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         MatchType,
         OSPath,
         YaraString,
@@ -48,8 +51,7 @@
         IngestionTime
 }
 
-.alter table WindowsHunterYaraLOLDriversMalwareYaraRule policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHunterYaraLOLDriversMalwareYaraRule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsHunterYaraLOLDriversMalwareYaraRule policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHunterYaraLOLDriversMalwareYaraRule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Hunter.Yara.LOLDrivers/VulnerabilityYaraRule
 //NOTE: LOLDrivers YARA hit (vulnerability) on a file in a loaded driver's folder; Timestamp = collection time (no event time in output)
@@ -57,6 +59,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     MatchType: string,
     OSPath: string,
     YaraString: string,
@@ -76,6 +79,7 @@
     | where Artifact == "Windows.Hunter.Yara.LOLDrivers/VulnerabilityYaraRule"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         MatchType = tostring(RawData.MatchType),
         OSPath = tostring(RawData.OSPath),
         YaraString = tostring(RawData.YaraString),
@@ -87,6 +91,7 @@
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         MatchType,
         OSPath,
         YaraString,
@@ -101,5 +106,4 @@
         IngestionTime
 }
 
-.alter table WindowsHunterYaraLOLDriversVulnerabilityYaraRule policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHunterYaraLOLDriversVulnerabilityYaraRule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsHunterYaraLOLDriversVulnerabilityYaraRule policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsHunterYaraLOLDriversVulnerabilityYaraRule()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

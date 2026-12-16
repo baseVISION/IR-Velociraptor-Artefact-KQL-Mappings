@@ -1,16 +1,20 @@
 //ARTIFACT: Windows.Analysis.EvidenceOfDownload
+//NOTE: Files with a Zone.Identifier ADS; OSPath = DownloadedFilePath without the \\.\ ntfs device prefix; User/UserSID derived from the path (C:\Users\<user>\ or $Recycle.Bin\<SID>\); URL = HostUrl; Timestamp = file Mtime (~ download time)
 .create table WindowsAnalysisEvidenceOfDownload (
     Timestamp: datetime,
     Hostname: string,
-    DownloadedFilePath: string,
+    User: string,
+    UserSID: string,
+    OSPath: string,
+    FileName: string,
+    URL: string,
+    ReferrerURL: string,
+    ZoneId: int,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
     Mtime: datetime,
-    ZoneId: string,
-    HostUrl: string,
-    ReferrerUrl: string,
     ZoneIdentifierContent: string,
-    FileHashMD5: string,
-    FileHashSHA1: string,
-    FileHashSHA256: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -21,34 +25,43 @@
 .create-or-alter function RouteWindowsAnalysisEvidenceOfDownload() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Analysis.EvidenceOfDownload"
-    | extend 
-        DownloadedFilePath = tostring(RawData.DownloadedFilePath),
-        Mtime = todatetime(RawData.Mtime),
-        ZoneId = tostring(RawData.ZoneId),
-        HostUrl = tostring(RawData.HostUrl),
-        ReferrerUrl = tostring(RawData.ReferrerUrl),
-        ZoneIdentifierContent = tostring(RawData._ZoneIdentifierContent),
-        FileHashMD5 = tostring(RawData.FileHash.MD5),
-        FileHashSHA1 = tostring(RawData.FileHash.SHA1),
-        FileHashSHA256 = tostring(RawData.FileHash.SHA256)
-    | extend Timestamp = Mtime
-    | project 
-        Timestamp, 
-        Hostname, 
-        DownloadedFilePath,
-        Mtime,
+    | extend
+        OSPath_ = trim_start(@"\\\\\.\\", tostring(RawData.DownloadedFilePath)),
+        Mtime_ = todatetime(RawData.Mtime)
+    | extend
+        User = extract(@"(?i)\\Users\\([^\\]+)\\", 1, OSPath_),
+        UserSID = extract(@"(?i)\\\$Recycle\.Bin\\(S-1-[0-9-]+)\\", 1, OSPath_),
+        OSPath = OSPath_,
+        FileName = extract(@"([^\\]+)$", 1, OSPath_),
+        URL = tostring(RawData.HostUrl),
+        ReferrerURL = tostring(RawData.ReferrerUrl),
+        ZoneId = toint(RawData.ZoneId),
+        SHA256 = tostring(RawData.FileHash.SHA256),
+        SHA1 = tostring(RawData.FileHash.SHA1),
+        MD5 = tostring(RawData.FileHash.MD5),
+        Mtime = iff(Mtime_ < datetime(1971-01-01), datetime(null), Mtime_),
+        ZoneIdentifierContent = tostring(RawData._ZoneIdentifierContent)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        UserSID,
+        OSPath,
+        FileName,
+        URL,
+        ReferrerURL,
         ZoneId,
-        HostUrl,
-        ReferrerUrl,
+        SHA256,
+        SHA1,
+        MD5,
+        Mtime,
         ZoneIdentifierContent,
-        FileHashMD5,
-        FileHashSHA1,
-        FileHashSHA256,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table WindowsAnalysisEvidenceOfDownload policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteWindowsAnalysisEvidenceOfDownload()","IsTransactional":false}]'
+.alter table WindowsAnalysisEvidenceOfDownload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAnalysisEvidenceOfDownload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

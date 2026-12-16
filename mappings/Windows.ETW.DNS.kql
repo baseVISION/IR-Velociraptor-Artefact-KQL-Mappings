@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.ETW.DNS
-//NOTE: Microsoft-Windows-DNS-Client ETW event 3008 (query completed); Process* come from the process tracker (Windows.Events.TrackProcesses) and are empty without it
+//NOTE: Microsoft-Windows-DNS-Client ETW event 3008 (query completed); ProcessName/Exe/CommandLine/User/Pid/ProcessInfo come from the process tracker (Windows.Events.TrackProcesses) and are empty without it
 .create table WindowsETWDNS (
     Timestamp: datetime,
     Hostname: string,
@@ -9,10 +9,10 @@
     ProcessName: string,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     Pid: long,
     EventTime: datetime,
-    Process: dynamic,
+    ProcessInfo: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -30,10 +30,10 @@
         ProcessName = tostring(RawData.Process.Name),
         Exe = tostring(RawData.Process.Exe),
         CommandLine = tostring(RawData.Process.CommandLine),
-        Username = tostring(RawData.Process.Username),
+        User = tostring(RawData.Process.Username),
         Pid = tolong(RawData.Process.Pid),
         EventTime = todatetime(RawData.EventTime),
-        Process = RawData.Process
+        ProcessInfo = RawData.Process
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
@@ -44,10 +44,10 @@
         ProcessName,
         Exe,
         CommandLine,
-        Username,
+        User,
         Pid,
         EventTime,
-        Process,
+        ProcessInfo,
         Artifact,
         Organization,
         ClientId,

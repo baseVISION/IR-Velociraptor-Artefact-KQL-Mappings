@@ -1,13 +1,14 @@
 //ARTIFACT: Windows.Attack.ParentProcess
+//NOTE: processes (process tracker) whose parent does not match the expected parent regex of the lookup table; ExpectedParentRegex = the regex (ParentRegex), not a name; Pid/Ppid arrive as strings; EndTime empty while running (tracker zero time 0001 -> null); Timestamp = process StartTime
 .create table WindowsAttackParentProcess (
-    Hostname: string,
     Timestamp: datetime,
-    Username: string,
-    ActualProcessName: string,
-    ActualParentName: string,
-    ExpectedParentName: string,
-    Pid: string,
-    Ppid: string,
+    Hostname: string,
+    ProcessName: string,
+    ParentProcessName: string,
+    ExpectedParentRegex: string,
+    User: string,
+    Pid: long,
+    Ppid: long,
     Exe: string,
     CommandLine: string,
     CallChain: string,
@@ -23,26 +24,29 @@
 .create-or-alter function RouteWindowsAttackParentProcess() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Attack.ParentProcess"
-    | extend 
-        Timestamp = todatetime(RawData.StartTime),
-        Username = tostring(RawData.Username),
-        ActualProcessName = tostring(RawData.ActualProcessName),
-        ActualParentName = tostring(RawData.ActualParentName),
-        ExpectedParentName = tostring(RawData.ExpectedParentName),
-        Pid = tostring(RawData.Pid),
-        Ppid = tostring(RawData.Ppid),
+    | extend
+        ProcessName = tostring(RawData.ActualProcessName),
+        ParentProcessName = tostring(RawData.ActualParentName),
+        ExpectedParentRegex = tostring(RawData.ExpectedParentName),
+        User = tostring(RawData.Username),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
         Exe = tostring(RawData.Exe),
         CommandLine = tostring(RawData.CommandLine),
         CallChain = tostring(RawData.CallChain),
         StartTime = todatetime(RawData.StartTime),
         EndTime = todatetime(RawData.EndTime)
-    | project 
-        Hostname, 
+    | extend
+        StartTime = iff(StartTime < datetime(1971-01-01), datetime(null), StartTime),
+        EndTime = iff(EndTime < datetime(1971-01-01), datetime(null), EndTime)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
+    | project
         Timestamp,
-        Username,
-        ActualProcessName,
-        ActualParentName,
-        ExpectedParentName,
+        Hostname,
+        ProcessName,
+        ParentProcessName,
+        ExpectedParentRegex,
+        User,
         Pid,
         Ppid,
         Exe,
@@ -57,4 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsAttackParentProcess policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsAttackParentProcess()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsAttackParentProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAttackParentProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

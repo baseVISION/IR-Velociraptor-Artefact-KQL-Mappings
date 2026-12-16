@@ -16,11 +16,21 @@
 .create-or-alter function RouteLinuxSysLogGrep() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.LogGrep"
-    | extend LogTimeParsed = coalesce(coalesce(todatetime(extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)', 1, tostring(RawData.Line))), iff(isnotempty(extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line))), todatetime(strcat(getyear(IngestionTime), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^(\w{3})\s', 1, tostring(RawData.Line))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^\w{3}\s+(\d{1,2})\s', 1, tostring(RawData.Line)))), 'dd'), ' ', extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line)))), datetime(null))), todatetime(strcat(extract(@'^\d{1,2}/\w{3}/(\d{4}):', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^\d{1,2}/(\w{3})/', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^(\d{1,2})/', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))))), 'dd'), ' ', extract(@':(\d\d:\d\d:\d\d)', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))))) - (coalesce(toint(extract(@'([+-]\d\d)\d\d$', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))), 0) * 1h + iff(extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)) matches regex @'-\d{4}$', -1, 1) * coalesce(toint(extract(@'[+-]\d\d(\d\d)$', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))), 0) * 1m))
     | extend
-        LogTime = iff(LogTimeParsed > IngestionTime + 1d, datetime_add('year', -1, LogTimeParsed), LogTimeParsed),
         Line = tostring(RawData.Line),
         OSPath = tostring(RawData.OSPath)
+    | extend
+        Iso_ = extract(@"^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)", 1, Line),
+        Sys_ = extract_all(@"^(\w{3})\s+(\d{1,2})\s+(\d\d:\d\d:\d\d)", Line),
+        Clf_ = extract_all(@"\[(\d{1,2})/(\w{3})/(\d{4}):(\d\d:\d\d:\d\d) ([+-])(\d\d)(\d\d)\]", Line)
+    | extend
+        SysMon_ = indexof("JanFebMarAprMayJunJulAugSepOctNovDec", tostring(Sys_[0][0])),
+        ClfMon_ = indexof("JanFebMarAprMayJunJulAugSepOctNovDec", tostring(Clf_[0][1]))
+    | extend
+        IsoTime_ = todatetime(Iso_),
+        SysTime_ = iff(SysMon_ >= 0 and SysMon_ % 3 == 0, make_datetime(getyear(IngestionTime), SysMon_ / 3 + 1, toint(Sys_[0][1])) + totimespan(tostring(Sys_[0][2])), datetime(null)),
+        ClfTime_ = iff(ClfMon_ >= 0 and ClfMon_ % 3 == 0, make_datetime(toint(Clf_[0][2]), ClfMon_ / 3 + 1, toint(Clf_[0][0])) + totimespan(tostring(Clf_[0][3])) - iff(tostring(Clf_[0][4]) == "-", -1, 1) * (toint(Clf_[0][5]) * 1h + toint(Clf_[0][6]) * 1m), datetime(null))
+    | extend LogTime = coalesce(IsoTime_, iff(SysTime_ > IngestionTime + 1d, datetime_add("year", -1, SysTime_), SysTime_), ClfTime_)
     | extend Timestamp = coalesce(LogTime, Timestamp)
     | project
         Timestamp,
@@ -35,5 +45,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysLogGrep policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLogGrep()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysLogGrep policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysLogGrep()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemMountedDiskImages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemMountedDiskImages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemMountedDiskImages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemMountedDiskImages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -5,10 +5,10 @@
     Hostname: string,
     EventTime: datetime,
     Message: string,
-    RemoteIP: string,
+    RemoteAddress: string,
     ExternalIPAddress: string,
-    PID: long,
-    PPID: long,
+    Pid: long,
+    Ppid: long,
     Date: string,
     Artifact: string,
     Organization: string,
@@ -23,10 +23,10 @@
     | extend
         EventTime = todatetime(RawData.Date),
         Message = tostring(RawData.Message),
-        RemoteIP = tostring(RawData.RemoteIP),
+        RemoteAddress = tostring(RawData.RemoteIP),
         ExternalIPAddress = tostring(RawData.ExternalIPAddress),
-        PID = tolong(RawData.PID),
-        PPID = tolong(RawData.PPID),
+        Pid = tolong(RawData.PID),
+        Ppid = tolong(RawData.PPID),
         Date = tostring(RawData.Date)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -34,10 +34,10 @@
         Hostname,
         EventTime,
         Message,
-        RemoteIP,
+        RemoteAddress,
         ExternalIPAddress,
-        PID,
-        PPID,
+        Pid,
+        Ppid,
         Date,
         Artifact,
         Organization,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsAnyDeskLogParser policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsAnyDeskLogParser()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsAnyDeskLogParser policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsAnyDeskLogParser()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

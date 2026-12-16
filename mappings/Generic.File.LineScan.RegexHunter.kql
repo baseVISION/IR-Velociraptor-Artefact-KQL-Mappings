@@ -5,7 +5,7 @@
     Hostname: string,
     FileName: string,
     LineMatch: string,
-    UploadSha256: string,
+    UploadSHA256: string,
     UploadedFile: dynamic,
     Artifact: string,
     Organization: string,
@@ -20,14 +20,14 @@
     | extend
         FileName = tostring(RawData.FileName),
         LineMatch = tostring(RawData.LineMatch),
-        UploadSha256 = tostring(RawData.UploadedFile.sha256),
+        UploadSHA256 = tostring(RawData.UploadedFile.sha256),
         UploadedFile = RawData.UploadedFile
     | project
         Timestamp,
         Hostname,
         FileName,
         LineMatch,
-        UploadSha256,
+        UploadSHA256,
         UploadedFile,
         Artifact,
         Organization,
@@ -36,5 +36,4 @@
         IngestionTime
 }
 
-.alter table GenericFileLineScanRegexHunter policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericFileLineScanRegexHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericFileLineScanRegexHunter policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericFileLineScanRegexHunter()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

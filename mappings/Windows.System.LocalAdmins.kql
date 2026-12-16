@@ -1,9 +1,12 @@
 //ARTIFACT: Windows.System.LocalAdmins
+//NOTE: members of BUILTIN\Administrators (Get-LocalGroupMember); Timestamp = collection time (no event time in output)
+//NOTE: PrincipalSource: upstream translates only 1/2; 0/3/4 are mapped here to Unknown/AzureAD/MicrosoftAccount
+//NOTE: NO rows when the group has exactly one member (ConvertTo-Json emits an object, not an array) or contains an orphaned SID (upstream) - an empty result is not evidence of "no admins"; cross-check with Windows.Forensics.SAM
 .create table WindowsSystemLocalAdmins (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    SID: string,
+    User: string,
+    UserSID: string,
     PrincipalSource: string,
     Artifact: string,
     Organization: string,
@@ -15,15 +18,20 @@
 .create-or-alter function RouteWindowsSystemLocalAdmins() {
     RawVelociraptorEvents
     | where Artifact == "Windows.System.LocalAdmins"
-    | extend 
-        Name = tostring(RawData.Name),
-        SID = tostring(RawData.SID),
-        PrincipalSource = tostring(RawData.PrincipalSource)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        SID,
+    | extend PrincipalSource_ = tostring(RawData.PrincipalSource)
+    | extend
+        User = tostring(RawData.Name),
+        UserSID = tostring(RawData.SID),
+        PrincipalSource = case(
+            PrincipalSource_ == "0", "Unknown",
+            PrincipalSource_ == "3", "AzureAD",
+            PrincipalSource_ == "4", "MicrosoftAccount",
+            PrincipalSource_)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        UserSID,
         PrincipalSource,
         Artifact,
         Organization,
@@ -32,4 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemLocalAdmins policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemLocalAdmins()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSystemLocalAdmins policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemLocalAdmins()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

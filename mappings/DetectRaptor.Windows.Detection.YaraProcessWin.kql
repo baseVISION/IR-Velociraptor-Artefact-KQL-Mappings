@@ -1,24 +1,26 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.YaraProcessWin
+//NOTE: Timestamp = collection time (no event time in output: memory scan); MetaDate/MetaModified = yara rule dates; Exe = ExePath; ProcessDump = upload of the process dump (only with UploadHits); the scanning velociraptor process itself is excluded by the artifact
 .create table DetectRaptorWindowsDetectionYaraProcessWin (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
-    MetaDescription: string,
     MetaScore: int,
+    MetaDescription: string,
     ProcessName: string,
-    ExePath: string,
-    Pid: int,
+    Pid: long,
+    Exe: string,
     CommandLine: string,
-    Namespace: string,
     YaraString: string,
     HitOffset: long,
-    MetaReference: string,
+    Namespace: string,
     MetaAuthor: string,
+    MetaReference: string,
     MetaId: string,
     MetaDate: datetime,
     MetaModified: datetime,
-    Meta: dynamic,
     HitContext: dynamic,
+    ProcessDump: dynamic,
+    Meta: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,44 +31,46 @@
 .create-or-alter function RouteDetectRaptorWindowsDetectionYaraProcessWin() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Windows.Detection.YaraProcessWin"
-    | extend 
+    | extend
         Rule = tostring(RawData.Rule),
+        MetaScore = toint(RawData.Meta.score),
+        MetaDescription = tostring(RawData.Meta.description),
         ProcessName = tostring(RawData.ProcessName),
-        ExePath = tostring(RawData.ExePath),
-        Pid = toint(RawData.Pid),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.ExePath),
         CommandLine = tostring(RawData.CommandLine),
-        Namespace = tostring(RawData.Namespace),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
-        MetaDescription = tostring(RawData.Meta.description),
+        Namespace = tostring(RawData.Namespace),
         MetaAuthor = tostring(RawData.Meta.author),
         MetaReference = tostring(RawData.Meta.reference),
-        MetaScore = toint(RawData.Meta.score),
         MetaId = tostring(RawData.Meta.id),
         MetaDate = todatetime(RawData.Meta["date"]),
         MetaModified = todatetime(RawData.Meta["modified"]),
-        Meta = RawData.Meta,
-        HitContext = RawData.HitContext
-    | project 
-        Timestamp, 
-        Hostname, 
+        HitContext = RawData.HitContext,
+        ProcessDump = RawData.ProcessDump,
+        Meta = RawData.Meta
+    | project
+        Timestamp,
+        Hostname,
         Rule,
-        MetaDescription,
         MetaScore,
+        MetaDescription,
         ProcessName,
-        ExePath,
         Pid,
+        Exe,
         CommandLine,
-        Namespace,
         YaraString,
         HitOffset,
-        MetaReference,
+        Namespace,
         MetaAuthor,
+        MetaReference,
         MetaId,
         MetaDate,
         MetaModified,
-        Meta,
         HitContext,
+        ProcessDump,
+        Meta,
         Artifact,
         Organization,
         ClientId,
@@ -74,4 +78,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorWindowsDetectionYaraProcessWin policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionYaraProcessWin()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table DetectRaptorWindowsDetectionYaraProcessWin policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorWindowsDetectionYaraProcessWin()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,10 +1,10 @@
 //ARTIFACT: Generic.CommonLogFormat.AccessLogs
-//NOTE: Timestamp = request time; Referer/UserAgent keep the quotes of the grok QUOTEDSTRING; lines that do not match the grok pattern only fill OSPath
+//NOTE: Timestamp = request time; SourceIP = ClientIP field (client of the request); Referer/UserAgent keep the quotes of the grok QUOTEDSTRING; lines that do not match the grok pattern only fill OSPath
 .create table GenericCommonLogFormatAccessLogs (
     Timestamp: datetime,
     Hostname: string,
     Time: datetime,
-    ClientIP: string,
+    SourceIP: string,
     RequestMethod: string,
     RequestURL: string,
     ResponseStatus: int,
@@ -25,7 +25,7 @@
     | where Artifact == "Generic.CommonLogFormat.AccessLogs"
     | extend
         Time = todatetime(RawData["Time"]),
-        ClientIP = tostring(RawData.ClientIP),
+        SourceIP = tostring(RawData.ClientIP),
         RequestMethod = tostring(RawData.RequestMethod),
         RequestURL = tostring(RawData.RequestURL),
         ResponseStatus = toint(RawData.ResponseStatus),
@@ -39,7 +39,7 @@
         Timestamp,
         Hostname,
         Time,
-        ClientIP,
+        SourceIP,
         RequestMethod,
         RequestURL,
         ResponseStatus,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table GenericCommonLogFormatAccessLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCommonLogFormatAccessLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericCommonLogFormatAccessLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericCommonLogFormatAccessLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

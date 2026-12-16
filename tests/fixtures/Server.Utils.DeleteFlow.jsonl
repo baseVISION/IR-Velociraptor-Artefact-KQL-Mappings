@@ -1,0 +1,1 @@
+{"_artifact": "Server.Utils.DeleteFlow", "_collection_time": true, "_allow_empty": ["Error"], "_source": "synthetic from artifact definition 2026-12-15", "row": {"Type": "CollectionContext", "VFSPath": "/clients/C.0123456789abcdef/collections/F.D0ABCDEF12345/collection_context.json", "Error": ""}}

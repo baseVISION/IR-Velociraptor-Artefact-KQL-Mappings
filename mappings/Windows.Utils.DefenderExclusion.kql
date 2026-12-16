@@ -39,5 +39,4 @@
         IngestionTime
 }
 
-.alter table WindowsUtilsDefenderExclusionInitialExclusions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsUtilsDefenderExclusionInitialExclusions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsUtilsDefenderExclusionInitialExclusions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsUtilsDefenderExclusionInitialExclusions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

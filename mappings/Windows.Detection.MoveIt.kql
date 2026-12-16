@@ -7,6 +7,7 @@
     OSPath: string,
     FileName: string,
     Rule: string,
+    MetaDescription: string,
     YaraString: string,
     HitOffset: long,
     Size: long,
@@ -29,6 +30,7 @@
         OSPath = tostring(RawData.OSPath),
         FileName = tostring(RawData.FileName),
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
         Size = tolong(RawData.Size),
@@ -44,6 +46,7 @@
         OSPath,
         FileName,
         Rule,
+        MetaDescription,
         YaraString,
         HitOffset,
         Size,
@@ -58,18 +61,18 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMoveItYara policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMoveItYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionMoveItYara policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMoveItYara()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.MoveIt/Evtx
-//NOTE: MOVEit event log entries with IOC IPs / IocRegex; EventData = 'Key: value' pairs parsed from the MOVEit message (+ User); Timestamp = EventTime; the artifact's FullPath column is always empty (EvtxHunter returns OSPath) and is not mapped
+//NOTE: MOVEit event log entries with IOC IPs / IocRegex; EventData = 'Key: value' pairs parsed from the MOVEit message (+ User); SourceIP = EventData.IPAddress (the IOC the artifact matches), User = EventData.Username else the 'User ...' name from the message text; Timestamp = EventTime; the artifact's FullPath column is always empty (EvtxHunter returns OSPath) and is not mapped
 .create table WindowsDetectionMoveItEvtx (
     Timestamp: datetime,
     Hostname: string,
     EventTime: datetime,
-    EventID: long,
-    Message: string,
+    EventID: int,
+    SourceIP: string,
     User: string,
+    Message: string,
     Computer: string,
     Channel: string,
     Provider: string,
@@ -88,9 +91,10 @@
     | where Artifact == "Windows.Detection.MoveIt/Evtx"
     | extend
         EventTime = todatetime(RawData.EventTime),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
+        SourceIP = tostring(RawData.EventData.IPAddress),
+        User = coalesce(tostring(RawData.EventData.Username), tostring(RawData.EventData.User)),
         Message = tostring(RawData.Message),
-        User = tostring(RawData.EventData.User),
         Computer = tostring(RawData.Computer),
         Channel = tostring(RawData.Channel),
         Provider = tostring(RawData.Provider),
@@ -103,8 +107,9 @@
         Hostname,
         EventTime,
         EventID,
-        Message,
+        SourceIP,
         User,
+        Message,
         Computer,
         Channel,
         Provider,
@@ -118,5 +123,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMoveItEvtx policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMoveItEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionMoveItEvtx policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMoveItEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

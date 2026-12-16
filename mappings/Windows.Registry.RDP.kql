@@ -3,8 +3,8 @@
 .create table WindowsRegistryRDPServers (
     Timestamp: datetime,
     Hostname: string,
-    Username: string,
-    SID: string,
+    User: string,
+    UserSID: string,
     Server: string,
     UsernameHint: string,
     LastWriteTime: datetime,
@@ -22,8 +22,8 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.RDP/Servers"
     | extend
-        Username = tostring(RawData.Username),
-        SID = tostring(RawData.SID),
+        User = tostring(RawData.Username),
+        UserSID = tostring(RawData.SID),
         Server = tostring(RawData.Server),
         UsernameHint = tostring(RawData.UsernameHint),
         LastWriteTime = todatetime(RawData.LastWriteTime),
@@ -34,8 +34,8 @@
     | project
         Timestamp,
         Hostname,
-        Username,
-        SID,
+        User,
+        UserSID,
         Server,
         UsernameHint,
         LastWriteTime,
@@ -49,16 +49,15 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryRDPServers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRDPServers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryRDPServers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRDPServers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Registry.RDP/Mru
 //NOTE: RDP client MRU list (Default\MRU0..9) per user; Timestamp = MRU key LastWriteTime (most recent entry MRU0)
 .create table WindowsRegistryRDPMru (
     Timestamp: datetime,
     Hostname: string,
-    Username: string,
-    SID: string,
+    User: string,
+    UserSID: string,
     Mru: dynamic,
     LastWriteTime: datetime,
     Key: string,
@@ -74,8 +73,8 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.RDP/Mru"
     | extend
-        Username = tostring(RawData.Username),
-        SID = tostring(RawData.SID),
+        User = tostring(RawData.Username),
+        UserSID = tostring(RawData.SID),
         Mru = RawData.Mru,
         LastWriteTime = todatetime(RawData.LastWriteTime),
         Key = tostring(RawData.Key),
@@ -84,8 +83,8 @@
     | project
         Timestamp,
         Hostname,
-        Username,
-        SID,
+        User,
+        UserSID,
         Mru,
         LastWriteTime,
         Key,
@@ -97,5 +96,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryRDPMru policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRDPMru()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryRDPMru policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryRDPMru()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

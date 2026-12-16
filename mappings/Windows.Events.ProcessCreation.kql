@@ -3,10 +3,10 @@
 .create table WindowsEventsProcessCreation (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    ProcessName: string,
     CommandLine: string,
-    PID: long,
-    PPID: long,
+    Pid: long,
+    Ppid: long,
     ParentCommandLine: string,
     CallChain: string,
     EventTime: datetime,
@@ -21,10 +21,10 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Events.ProcessCreation"
     | extend
-        Name = tostring(RawData.Name),
+        ProcessName = tostring(RawData.Name),
         CommandLine = tostring(RawData.CommandLine),
-        PID = tolong(RawData.PID),
-        PPID = tolong(RawData.PPID),
+        Pid = tolong(RawData.PID),
+        Ppid = tolong(RawData.PPID),
         ParentCommandLine = tostring(RawData.ParentCommandLine),
         CallChain = tostring(RawData.CallChain),
         EventTime = todatetime(RawData.Timestamp)
@@ -32,10 +32,10 @@
     | project
         Timestamp,
         Hostname,
-        Name,
+        ProcessName,
         CommandLine,
-        PID,
-        PPID,
+        Pid,
+        Ppid,
         ParentCommandLine,
         CallChain,
         EventTime,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventsProcessCreation policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventsProcessCreation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventsProcessCreation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

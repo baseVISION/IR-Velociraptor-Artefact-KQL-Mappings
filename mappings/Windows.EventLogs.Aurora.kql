@@ -1,5 +1,6 @@
 //ARTIFACT: Windows.EventLogs.Aurora
-//NOTE: Nextron Aurora agent events (Application log); Sigma rule details in EventData/Message; FullPath always empty in 0.77 (EvtxHunter returns OSPath)
+//NOTE: Nextron Aurora agent events (Application log); Sigma rule details in EventData/Message
+//NOTE: OSPath always empty (upstream: artifact selects FullPath, EvtxHunter returns OSPath since 0.7x)
 .create table WindowsEventLogsAurora (
     Timestamp: datetime,
     Hostname: string,
@@ -7,11 +8,11 @@
     Computer: string,
     Channel: string,
     Provider: string,
-    EventID: long,
+    EventID: int,
     EventRecordID: long,
     EventData: dynamic,
     Message: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -27,11 +28,11 @@
         Computer = tostring(RawData.Computer),
         Channel = tostring(RawData.Channel),
         Provider = tostring(RawData.Provider),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         EventRecordID = tolong(RawData.EventRecordID),
         EventData = RawData.EventData,
         Message = tostring(RawData.Message),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(coalesce(RawData.OSPath, RawData.FullPath))
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
@@ -44,7 +45,7 @@
         EventRecordID,
         EventData,
         Message,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -52,5 +53,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsAurora policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsAurora()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsAurora policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsAurora()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

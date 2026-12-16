@@ -1,13 +1,14 @@
 //ARTIFACT: Linux.Sys.Services
 //NOTE: Timestamp = collection time (no event time in output)
+//NOTE: upstream runs 'systemctl list-units --type=service' without --all/--plain: inactive units are missing and failed units ('●' prefix) are dropped by the artifact's WHERE Unit =~ ".service" - check unit files separately
 .create table LinuxSysServices (
     Timestamp: datetime,
     Hostname: string,
-    Unit: string,
-    Description: string,
+    ServiceName: string,
     Active: string,
-    Load: string,
     Sub: string,
+    Load: string,
+    Description: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -19,7 +20,7 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.Services"
     | extend 
-        Unit = tostring(RawData.Unit),
+        ServiceName = tostring(RawData.Unit),
         Description = tostring(RawData.Description),
         Active = tostring(RawData.Active),
         Load = tostring(RawData.Load),
@@ -27,11 +28,11 @@
     | project
         Timestamp,
         Hostname,
-        Unit,
-        Description,
+        ServiceName,
         Active,
-        Load,
         Sub,
+        Load,
+        Description,
         Artifact,
         Organization,
         ClientId,
@@ -39,5 +40,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysServices policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysServices policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysServices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

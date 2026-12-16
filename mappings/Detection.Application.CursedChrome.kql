@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table DetectionApplicationCursedChrome policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectionApplicationCursedChrome()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table DetectionApplicationCursedChrome policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectionApplicationCursedChrome()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

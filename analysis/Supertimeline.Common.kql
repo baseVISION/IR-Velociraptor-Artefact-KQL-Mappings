@@ -1,0 +1,39 @@
+//ARTIFACT: Supertimeline.Common
+// Shared post-processing of WindowsSupertimeline() and LinuxSupertimeline().
+//
+// SupertimelineDedup(dedup): one row per event when the same event was reported more than once,
+//   by a repeated collection of the same host or by several artifacts that read the same source:
+//     Prefetch run      PrefetchTimeline / PrefetchRun / PrefetchHit        (executable name + run time)
+//     Amcache           AmcacheInventory / AmcacheFile / AmcacheDetection   (file name + key time)
+//     Account times     SAM* / User* LastLogin, PasswordReset, PasswordFail (user + time)
+//     SSH login         SSHLogin / SSHLoginCarved / journal "[SSH] Login"   (user + source IP + result + second;
+//                       auth.log has second precision, the journal microseconds)
+//     all other rows    same EventType, Path and Description at the same time (exact time)
+//   The row with the most complete Path is kept (then the latest collection); AlsoSeenIn lists the other artifacts that reported the event.
+//   dedup=false keeps every row (AlsoSeenIn empty).
+.create-or-alter function with (folder="Analysis", docstring="Deduplicates supertimeline rows (repeated collections, overlapping artifacts); adds AlsoSeenIn.", skipvalidation="true")
+SupertimelineDedup(T:(*), dedup:bool) {
+    T
+    | extend _grp = case(
+        EventType in ("PrefetchTimeline", "PrefetchRun", "PrefetchHit"),       "PrefetchRun",
+        EventType in ("AmcacheInventory", "AmcacheFile", "AmcacheDetection"),  "Amcache",
+        EventType in ("SAMLastLogin", "UserLastLogin"),                        "LastLogin",
+        EventType in ("SAMPasswordReset", "UserPasswordReset"),                "PasswordReset",
+        EventType in ("SAMPasswordFail", "UserPasswordFail"),                  "PasswordFail",
+        EventType in ("SSHLogin", "SSHLoginCarved"),                           "SSHLogin",
+        EventType in ("Journal", "JournalEvent") and Description startswith "[SSH] Login", "SSHLogin",
+        EventType)
+    | extend _obj = case(
+        _grp in ("PrefetchRun", "Amcache"),                      tolower(extract(@"([^\\/]+)$", 1, Path)),
+        _grp in ("LastLogin", "PasswordReset", "PasswordFail"), tolower(extract(@"([^\\]+)$", 1, User)),
+        // user from the description (journal User is the sshd UID), result: failed vs. successful login
+        _grp == "SSHLogin",                                      strcat(extract(@"User: ([^ |]+)", 1, Description), "|", extract(@"From: ([^ |]+)", 1, Description), "|",
+                                                                        iff(Description matches regex @"^\[SSH[^\]]*\] (Failed|Login FAILED)", "fail", "ok")),
+        strcat(Path, "|", Description))
+    | extend _key = iff(dedup, tostring(hash(strcat(tolower(Hostname), "|", tostring(iff(_grp == "SSHLogin", bin(EventTime, 1s), EventTime)), "|", _grp, "|", _obj))), tostring(new_guid()))
+    // keep the row with the most complete path, then the one of the latest collection
+    | extend _score = todouble(strlen(Path)) * 1e12 + (IngestionTime - datetime(2000-01-01)) / 1s
+    | summarize arg_max(_score, *), _srcs = make_set(SourceArtifact, 8) by _key
+    | extend AlsoSeenIn = strcat_array(set_difference(_srcs, pack_array(SourceArtifact)), ", ")
+    | project-away _key, _grp, _obj, _srcs, _score
+}

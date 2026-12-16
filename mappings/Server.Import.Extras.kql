@@ -1,11 +1,11 @@
 //ARTIFACT: Server.Import.Extras
+//NOTE: Rows come from Artifact.Server.Import.ArtifactBundle (same columns as ServerImportArtifactBundle; constant _Source not kept). One row per imported artifact definition. Timestamp = collection time (no event time in output)
 .create table ServerImportExtras (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Description: string,
+    ArtifactName: string,
     Author: string,
-    Source: string,
+    Description: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -16,23 +16,21 @@
 .create-or-alter function RouteServerImportExtras() {
     RawVelociraptorEvents
     | where Artifact == "Server.Import.Extras"
-    | extend 
-        Name = tostring(RawData.Name),
-        Description = tostring(RawData.Description),
+    | extend
+        ArtifactName = tostring(RawData.Name),
         Author = tostring(RawData.Author),
-        Source = tostring(RawData._Source)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Description,
+        Description = tostring(RawData.Description)
+    | project
+        Timestamp,
+        Hostname,
+        ArtifactName,
         Author,
-        Source,
+        Description,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table ServerImportExtras policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteServerImportExtras()","IsTransactional":false}]'
+.alter table ServerImportExtras policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerImportExtras()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -12,7 +12,7 @@
     SecondRecordID: long,
     RecordIDSequence: long,
     Computer: string,
-    FullPath: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -33,7 +33,7 @@
         SecondRecordID = tolong(RawData.SecondRecordID),
         RecordIDSequence = tolong(RawData._RecordIDSequence),
         Computer = tostring(RawData.Computer),
-        FullPath = tostring(RawData.FullPath)
+        OSPath = tostring(coalesce(RawData.OSPath, RawData.FullPath))
     | extend Timestamp = coalesce(SecondEventTime, Timestamp)
     | project
         Timestamp,
@@ -47,7 +47,7 @@
         SecondRecordID,
         RecordIDSequence,
         Computer,
-        FullPath,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsRecordIDCheck policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRecordIDCheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsRecordIDCheck policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRecordIDCheck()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

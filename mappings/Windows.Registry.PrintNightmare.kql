@@ -6,7 +6,7 @@
     KeyName: string,
     KeyValue: long,
     KeyType: string,
-    FullPath: string,
+    OSPath: string,
     Modified: datetime,
     Sys: dynamic,
     Artifact: string,
@@ -23,7 +23,7 @@
         KeyName = tostring(RawData.KeyName),
         KeyValue = tolong(RawData.KeyValue),
         KeyType = tostring(RawData.KeyType),
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         Modified = todatetime(RawData.Modified),
         Sys = RawData.Sys
     | extend Timestamp = coalesce(Modified, Timestamp)
@@ -33,7 +33,7 @@
         KeyName,
         KeyValue,
         KeyType,
-        FullPath,
+        OSPath,
         Modified,
         Sys,
         Artifact,
@@ -43,5 +43,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryPrintNightmare policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryPrintNightmare policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

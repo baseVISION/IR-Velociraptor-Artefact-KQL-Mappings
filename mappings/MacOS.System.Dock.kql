@@ -9,7 +9,7 @@
     BundleIdentifier: string,
     FileModDate: datetime,
     ParentModDate: datetime,
-    GUID: long,
+    GUID: string,
     DockExtra: bool,
     Book: string,
     OSPath: string,
@@ -30,7 +30,7 @@
         BundleIdentifier = tostring(RawData.BundleIdentifier),
         FileModDate = todatetime(RawData.FileModDate),
         ParentModDate = todatetime(RawData.ParentModDate),
-        GUID = tolong(RawData.GUID),
+        GUID = tostring(RawData.GUID),
         DockExtra = tobool(RawData.DockExtra),
         Book = tostring(RawData.Book),
         OSPath = tostring(RawData.OSPath)
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemDock policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemDock()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemDock policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemDock()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

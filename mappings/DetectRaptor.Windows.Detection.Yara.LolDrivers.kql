@@ -1,9 +1,10 @@
 //ARTIFACT: DetectRaptor.Windows.Detection.Yara.LolDrivers
-//NOTE: Built-in rules are hash-only (Meta.category malicious / vulnerable driver), so YaraString/HitOffset/HitContext are usually empty; Upload only with UploadMatches; Timestamp = file Mtime
+//NOTE: Built-in rules are hash-only (Meta.category malicious / vulnerable driver), so YaraString/HitOffset/HitContext are usually empty; Upload only with UploadMatches; Timestamp = file Btime (BYOVD drop time; a dropped driver keeps the vendor Mtime), else Mtime
 .create table DetectRaptorWindowsDetectionYaraLolDrivers (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     OSPath: string,
     MetaCategory: string,
     MetaHash: string,
@@ -12,7 +13,7 @@
     Atime: datetime,
     Ctime: datetime,
     Btime: datetime,
-    OriginalFilename: string,
+    OriginalFileName: string,
     CompanyName: string,
     MetaSource: string,
     Tags: dynamic,
@@ -21,7 +22,7 @@
     Meta: dynamic,
     PEInfo: dynamic,
     HitContext: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -35,6 +36,7 @@
     | where Artifact == "DetectRaptor.Windows.Detection.Yara.LolDrivers"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         OSPath = tostring(RawData.OSPath),
         MetaCategory = tostring(RawData.Meta.category),
         MetaHash = tostring(RawData.Meta.hash),
@@ -43,7 +45,7 @@
         Atime = todatetime(RawData.Timestamps.Atime),
         Ctime = todatetime(RawData.Timestamps.Ctime),
         Btime = todatetime(RawData.Timestamps.Btime),
-        OriginalFilename = tostring(RawData.PEInfo.VersionInformation.OriginalFilename),
+        OriginalFileName = tostring(RawData.PEInfo.VersionInformation.OriginalFilename),
         CompanyName = tostring(RawData.PEInfo.VersionInformation.CompanyName),
         MetaSource = tostring(RawData.Meta.source),
         Tags = RawData.Tags,
@@ -52,13 +54,14 @@
         Meta = RawData.Meta,
         PEInfo = RawData.PEInfo,
         HitContext = RawData.HitContext,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
-    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | extend Timestamp = coalesce(iff(Btime < datetime(1971-01-01), datetime(null), Btime), Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         OSPath,
         MetaCategory,
         MetaHash,
@@ -67,7 +70,7 @@
         Atime,
         Ctime,
         Btime,
-        OriginalFilename,
+        OriginalFileName,
         CompanyName,
         MetaSource,
         Tags,
@@ -76,7 +79,7 @@
         Meta,
         PEInfo,
         HitContext,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,

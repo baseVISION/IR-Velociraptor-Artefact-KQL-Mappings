@@ -7,7 +7,7 @@
     EventID: int,
     Channel: string,
     Provider: string,
-    Username: string,
+    User: string,
     UserSID: string,
     Message: string,
     EventData: dynamic,
@@ -30,7 +30,7 @@
         EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
         Provider = tostring(RawData.Provider),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         UserSID = tostring(RawData.UserSID),
         Message = tostring(RawData.Message),
         EventData = RawData.EventData,
@@ -46,7 +46,7 @@
         EventID,
         Channel,
         Provider,
-        Username,
+        User,
         UserSID,
         Message,
         EventData,
@@ -68,7 +68,7 @@
 .create table WindowsCarvingEvtxUploadRecostruction (
     Timestamp: datetime,
     Hostname: string,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -81,12 +81,12 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Carving.Evtx/UploadRecostruction"
     | extend
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | project
         Timestamp,
         Hostname,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,

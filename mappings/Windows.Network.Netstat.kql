@@ -1,17 +1,24 @@
 //ARTIFACT: Windows.Network.Netstat
+//NOTE: Timestamp = socket creation time (netstat() Timestamp); sockets without one fall back to collection/ingestion time
+//NOTE: the artifact only resolves the process Name; Ppid/Exe/CommandLine/User stay empty (use Windows.Network.NetstatEnriched)
 .create table WindowsNetworkNetstat (
     Timestamp: datetime,
     Hostname: string,
-    EventTimestamp: datetime,
-    Name: string,
-    Type: string,
-    Status: string,
-    Pid: int,
     Family: string,
-    LaddrIP: string,
-    LaddrPort: int,
-    RaddrIP: string,
-    RaddrPort: int,
+    Protocol: string,
+    Status: string,
+    LocalAddress: string,
+    LocalPort: int,
+    RemoteAddress: string,
+    RemotePort: int,
+    SocketPath: string,
+    Pid: long,
+    Ppid: long,
+    ProcessName: string,
+    Exe: string,
+    CommandLine: string,
+    User: string,
+    SocketCreateTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -22,31 +29,43 @@
 .create-or-alter function RouteWindowsNetworkNetstat() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Network.Netstat"
-    | extend 
-        EventTimestamp = todatetime(RawData.Timestamp),
-        Name = tostring(RawData.Name),
-        Type = tostring(RawData.Type),
+    | extend
+        SocketCreateTime = todatetime(RawData.Timestamp)
+    | extend
+        SocketCreateTime = iff(SocketCreateTime > datetime(1971-01-01), SocketCreateTime, datetime(null)),
+        Family = tolower(tostring(RawData.Family)),
+        Protocol = tostring(RawData.Type),
         Status = tostring(RawData.Status),
-        Pid = toint(RawData.Pid),
-        Family = tostring(RawData.Family),
-        LaddrIP = tostring(RawData["Laddr.IP"]),
-        LaddrPort = toint(RawData["Laddr.Port"]),
-        RaddrIP = tostring(RawData["Raddr.IP"]),
-        RaddrPort = toint(RawData["Raddr.Port"])
-    | extend Timestamp = EventTimestamp
-    | project 
-        Timestamp, 
-        Hostname, 
-        EventTimestamp,
-        Name,
-        Type,
-        Status,
-        Pid,
+        LocalAddress = tostring(RawData["Laddr.IP"]),
+        LocalPort = toint(RawData["Laddr.Port"]),
+        RemoteAddress = tostring(RawData["Raddr.IP"]),
+        RemotePort = toint(RawData["Raddr.Port"]),
+        SocketPath = "",
+        Pid = tolong(RawData.Pid),
+        Ppid = long(null),
+        ProcessName = tostring(RawData.Name),
+        Exe = "",
+        CommandLine = "",
+        User = ""
+    | extend Timestamp = coalesce(SocketCreateTime, iff(Timestamp > datetime(1971-01-01), Timestamp, IngestionTime))
+    | project
+        Timestamp,
+        Hostname,
         Family,
-        LaddrIP,
-        LaddrPort,
-        RaddrIP,
-        RaddrPort,
+        Protocol,
+        Status,
+        LocalAddress,
+        LocalPort,
+        RemoteAddress,
+        RemotePort,
+        SocketPath,
+        Pid,
+        Ppid,
+        ProcessName,
+        Exe,
+        CommandLine,
+        User,
+        SocketCreateTime,
         Artifact,
         Organization,
         ClientId,
@@ -54,4 +73,4 @@
         IngestionTime
 }
 
-.alter table WindowsNetworkNetstat policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkNetstat()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsNetworkNetstat policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkNetstat()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

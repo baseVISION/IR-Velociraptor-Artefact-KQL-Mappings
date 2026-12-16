@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsActiveDirectoryPrivilegedUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsActiveDirectoryPrivilegedUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsActiveDirectoryPrivilegedUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsActiveDirectoryPrivilegedUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

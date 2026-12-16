@@ -31,5 +31,4 @@
         IngestionTime
 }
 
-.alter table WindowsRemediationQuarantine policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRemediationQuarantine policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRemediationQuarantine()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -12,7 +12,7 @@
     SectionMtime: datetime,
     DocumentHash: dynamic,
     SectionHash: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -34,7 +34,7 @@
         SectionMtime = todatetime(RawData.SectionMtime),
         DocumentHash = RawData.DocumentHash,
         SectionHash = RawData.SectionHash,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
@@ -49,7 +49,7 @@
         SectionMtime,
         DocumentHash,
         SectionHash,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionTemplateInjection policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTemplateInjection()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionTemplateInjection policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionTemplateInjection()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

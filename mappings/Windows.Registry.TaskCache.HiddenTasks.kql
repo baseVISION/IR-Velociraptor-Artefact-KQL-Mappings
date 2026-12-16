@@ -1,14 +1,14 @@
 //ARTIFACT: Windows.Registry.TaskCache.HiddenTasks
-//NOTE: tasks whose TaskCache\Tree key has no SD value (hidden task, Tarrask); Path = task name, TaskXML = Windows.System.TaskScheduler row for the task file (empty if the XML file is gone); Timestamp = TaskCache Date value (task registration time, local time without zone)
+//NOTE: tasks whose TaskCache\Tree key has no SD value (hidden task, Tarrask); TaskName = task name (Path), Exe/Arguments/User from TaskXML, TaskXML = Windows.System.TaskScheduler row for the task file (empty if the XML file is gone); Timestamp = TaskCache Date value (task registration time, local time without zone, read as UTC); RegistrationDate keeps the raw string
 .create table WindowsRegistryTaskCacheHiddenTasks (
     Timestamp: datetime,
     Hostname: string,
-    Path: string,
+    TaskName: string,
     TaskID: string,
-    Command: string,
+    Exe: string,
     Arguments: string,
-    UserId: string,
-    Date: datetime,
+    User: string,
+    RegistrationDate: string,
     KeyFullPath: string,
     TaskXML: dynamic,
     Artifact: string,
@@ -22,24 +22,25 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Registry.TaskCache.HiddenTasks"
     | extend
-        Path = tostring(RawData.Path),
+        TaskName = tostring(RawData.Path),
         TaskID = tostring(RawData.TaskID),
-        Command = tostring(RawData.TaskXML.Command),
+        Exe = tostring(RawData.TaskXML.Command),
         Arguments = tostring(RawData.TaskXML.Arguments),
-        UserId = tostring(RawData.TaskXML.UserId),
-        Date = todatetime(RawData["Date"]),
+        User = tostring(RawData.TaskXML.UserId),
+        RegistrationDate = tostring(RawData["Date"]),
         KeyFullPath = tostring(RawData["Key.FullPath"]),
         TaskXML = RawData.TaskXML
-    | extend Timestamp = coalesce(Date, Timestamp)
+    | extend Date_ = todatetime(RegistrationDate)
+    | extend Timestamp = coalesce(iff(Date_ < datetime(1971-01-01), datetime(null), Date_), Timestamp)
     | project
         Timestamp,
         Hostname,
-        Path,
+        TaskName,
         TaskID,
-        Command,
+        Exe,
         Arguments,
-        UserId,
-        Date,
+        User,
+        RegistrationDate,
         KeyFullPath,
         TaskXML,
         Artifact,
@@ -49,5 +50,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryTaskCacheHiddenTasks policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryTaskCacheHiddenTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryTaskCacheHiddenTasks policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryTaskCacheHiddenTasks()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -34,8 +34,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsMouseWithoutBordersRuntimeLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersRuntimeLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsMouseWithoutBordersRuntimeLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersRuntimeLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.MouseWithoutBorders/ModuleInterfaceLogs
 //NOTE: Timestamp = log line time
@@ -73,8 +72,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsMouseWithoutBordersModuleInterfaceLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersModuleInterfaceLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsMouseWithoutBordersModuleInterfaceLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersModuleInterfaceLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.MouseWithoutBorders/Configuration
 //NOTE: settings.json; SecurityKey (shared pairing secret) is deliberately not mapped, it stays only in RawData; Timestamp = settings.json mtime
@@ -142,5 +140,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsMouseWithoutBordersConfiguration policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersConfiguration()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsMouseWithoutBordersConfiguration policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsMouseWithoutBordersConfiguration()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,10 +1,11 @@
 //ARTIFACT: Windows.Detection.MsdtFollina
-//NOTE: Timestamp = Mtime of PCW.debugreport.xml; upstream selects FullPath/Content from Generic.Detection.Yara.Glob which only returns OSPath -> both always empty in 0.77
+//NOTE: Timestamp = Mtime of PCW.debugreport.xml; OSPath = upstream FullPath; upstream selects FullPath/Content from Generic.Detection.Yara.Glob which only returns OSPath -> OSPath and Content always empty in 0.77
 .create table WindowsDetectionMsdtFollina (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
-    FullPath: string,
+    MetaDescription: string,
+    OSPath: string,
     Size: long,
     Mtime: datetime,
     Atime: datetime,
@@ -24,7 +25,8 @@
     | where Artifact == "Windows.Detection.MsdtFollina"
     | extend
         Rule = tostring(RawData.Rule),
-        FullPath = tostring(RawData.FullPath),
+        MetaDescription = tostring(RawData.Meta.description),
+        OSPath = tostring(RawData.FullPath),
         Size = tolong(RawData.Size),
         Mtime = todatetime(RawData.Mtime),
         Atime = todatetime(RawData.Atime),
@@ -37,7 +39,8 @@
         Timestamp,
         Hostname,
         Rule,
-        FullPath,
+        MetaDescription,
+        OSPath,
         Size,
         Mtime,
         Atime,
@@ -52,5 +55,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMsdtFollina policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMsdtFollina()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionMsdtFollina policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMsdtFollina()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

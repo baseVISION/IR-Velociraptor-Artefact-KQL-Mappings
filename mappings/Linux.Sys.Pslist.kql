@@ -1,20 +1,22 @@
 //ARTIFACT: Linux.Sys.Pslist
-//NOTE: Velociraptor 0.77+ names the field CreateTime (older: CreatedTime) - both are read
+//NOTE: Velociraptor 0.77+ names the field CreateTime (older: CreatedTime) - both are read; older clients emit CreatedTime/RSS as null -> Timestamp = collection time then
+//NOTE: hash(path='') hashes empty input for processes without Exe (kernel threads, other users' processes when not root): SHA256/SHA1/MD5 are left empty for those
 .create table LinuxSysPslist (
     Timestamp: datetime,
     Hostname: string,
-    Pid: string,
-    Ppid: string,
-    Name: string,
-    CommandLine: string,
+    Pid: long,
+    Ppid: long,
+    ProcessName: string,
+    User: string,
     Exe: string,
-    HashMD5: string,
-    HashSHA1: string,
-    HashSHA256: string,
-    Username: string,
-    CreatedTime: datetime,
+    CommandLine: string,
+    SHA256: string,
+    SHA1: string,
+    MD5: string,
+    CreateTime: datetime,
     RSS: long,
     Deleted: bool,
+    Hash: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -26,34 +28,38 @@
     RawVelociraptorEvents
     | where Artifact == "Linux.Sys.Pslist"
     | extend 
-        Pid = tostring(RawData.Pid),
-        Ppid = tostring(RawData.Ppid),
-        Name = tostring(RawData.Name),
+        Pid = tolong(RawData.Pid),
+        Ppid = tolong(RawData.Ppid),
+        ProcessName = tostring(RawData.Name),
         CommandLine = tostring(RawData.CommandLine),
         Exe = tostring(RawData.Exe),
-        HashMD5 = tostring(RawData.Hash.MD5),
-        HashSHA1 = tostring(RawData.Hash.SHA1),
-        HashSHA256 = tostring(RawData.Hash.SHA256),
-        Username = tostring(RawData.Username),
-        CreatedTime = coalesce(todatetime(RawData.CreateTime), todatetime(RawData.CreatedTime)),
+        User = tostring(RawData.Username),
+        CreateTime_ = coalesce(todatetime(RawData.CreateTime), todatetime(RawData.CreatedTime)),
         RSS = tolong(RawData.RSS),
-        Deleted = tobool(RawData.Deleted)
-    | extend Timestamp = coalesce(CreatedTime, Timestamp)
+        Deleted = tobool(RawData.Deleted),
+        Hash = RawData.Hash
+    | extend
+        MD5 = iff(isempty(Exe), "", tostring(Hash.MD5)),
+        SHA1 = iff(isempty(Exe), "", tostring(Hash.SHA1)),
+        SHA256 = iff(isempty(Exe), "", tostring(Hash.SHA256)),
+        CreateTime = iff(CreateTime_ < datetime(1971-01-01), datetime(null), CreateTime_)
+    | extend Timestamp = coalesce(CreateTime, Timestamp)
     | project 
         Timestamp, 
         Hostname, 
         Pid,
         Ppid,
-        Name,
-        CommandLine,
+        ProcessName,
+        User,
         Exe,
-        HashMD5,
-        HashSHA1,
-        HashSHA256,
-        Username,
-        CreatedTime,
+        CommandLine,
+        SHA256,
+        SHA1,
+        MD5,
+        CreateTime,
         RSS,
         Deleted,
+        Hash,
         Artifact,
         Organization,
         ClientId, 
@@ -61,4 +67,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysPslist policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteLinuxSysPslist()","IsTransactional":false}]'
+.alter table LinuxSysPslist policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysPslist()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

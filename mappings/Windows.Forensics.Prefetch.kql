@@ -1,23 +1,23 @@
-//ARTIFACT: Windows.Forensics.Prefetch
+//ARTIFACT: Windows.Forensics.Prefetch, Windows.Packs.LateralMovement/WMIC
+//NOTE: Timestamp = last execution (newest of LastRunTimes, up to 8 run times; mv-expand LastRunTimes for a per-run timeline), else pf file Mtime; Exe = drive-letter path resolved by the artifact, may still be a \VOLUME{...} path (use ProcessName for joins); PrefetchHash = the pf path hash ('0X...'), not a file hash; Btime/Mtime/FileSize = the .pf file
 .create table WindowsForensicsPrefetch (
     Timestamp: datetime,
     Hostname: string,
+    ProcessName: string,
+    Exe: string,
+    ExecutablePath: string,
+    RunCount: int,
+    LastRunTime: datetime,
+    LastRunTimes: dynamic,
+    PrefetchHash: string,
+    PrefetchFileName: string,
+    OSPath: string,
+    Btime: datetime,
+    Mtime: datetime,
     Version: string,
     FileSize: long,
-    Executable: string,
-    Hash: string,
-    LastRunTimes: dynamic,
-    RunCount: int,
-    ExecutablePath: string,
-    ExecutableDosPath: string,
-    OSPath: string,
-    PrefetchFileName: string,
-    CreationTime: datetime,
-    ModificationTime: datetime,
-    Binary: string,
-    SCCAHeader: dynamic,
-    VolumeInfo: dynamic,
     FilesAccessed: dynamic,
+    VolumeInfo: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -27,49 +27,48 @@
 
 .create-or-alter function RouteWindowsForensicsPrefetch() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Forensics.Prefetch"
-    | extend 
+    | where Artifact in ("Windows.Forensics.Prefetch", "Windows.Packs.LateralMovement/WMIC")
+    | extend
+        ProcessName = tostring(RawData.Executable),
+        Exe = tostring(RawData.ExecutableDosPath),
+        ExecutablePath = tostring(RawData.ExecutablePath),
+        RunCount = toint(RawData.RunCount),
+        LastRunTimes = RawData.LastRunTimes,
+        PrefetchHash = tostring(RawData.Hash),
+        PrefetchFileName = tostring(RawData.PrefetchFileName),
+        OSPath = tostring(RawData.OSPath),
+        Btime = todatetime(RawData.CreationTime),
+        Mtime = todatetime(RawData.ModificationTime),
         Version = tostring(RawData.Version),
         FileSize = tolong(RawData.FileSize),
-        Executable = tostring(RawData.Executable),
-        Hash = tostring(RawData.Hash),
-        LastRunTimes = RawData.LastRunTimes,
-        RunCount = toint(RawData.RunCount),
-        ExecutablePath = tostring(RawData.ExecutablePath),
-        ExecutableDosPath = tostring(RawData.ExecutableDosPath),
-        OSPath = tostring(RawData.OSPath),
-        PrefetchFileName = tostring(RawData.PrefetchFileName),
-        CreationTime = todatetime(RawData.CreationTime),
-        ModificationTime = todatetime(RawData.ModificationTime),
-        Binary = tostring(RawData.Binary),
-        SCCAHeader = RawData._SCCAHeader,
-        VolumeInfo = RawData.VolumeInfo,
-        FilesAccessed = RawData.FilesAccessed
-    | extend Timestamp = ModificationTime
-    | project 
-        Timestamp, 
-        Hostname, 
+        FilesAccessed = RawData.FilesAccessed,
+        VolumeInfo = RawData.VolumeInfo
+    | extend LastRunTime_ = todatetime(array_sort_desc(LastRunTimes)[0])
+    | extend LastRunTime = iff(LastRunTime_ < datetime(1971-01-01), datetime(null), LastRunTime_)
+    | extend Timestamp = coalesce(LastRunTime, Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        ProcessName,
+        Exe,
+        ExecutablePath,
+        RunCount,
+        LastRunTime,
+        LastRunTimes,
+        PrefetchHash,
+        PrefetchFileName,
+        OSPath,
+        Btime,
+        Mtime,
         Version,
         FileSize,
-        Executable,
-        Hash,
-        LastRunTimes,
-        RunCount,
-        ExecutablePath,
-        ExecutableDosPath,
-        OSPath,
-        PrefetchFileName,
-        CreationTime,
-        ModificationTime,
-        Binary,
-        SCCAHeader,
-        VolumeInfo,
         FilesAccessed,
+        VolumeInfo,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table WindowsForensicsPrefetch policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteWindowsForensicsPrefetch()","IsTransactional":false}]'
+.alter table WindowsForensicsPrefetch policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsPrefetch()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

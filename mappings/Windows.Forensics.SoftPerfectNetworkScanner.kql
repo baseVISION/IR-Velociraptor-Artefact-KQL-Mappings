@@ -40,5 +40,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsSoftPerfectNetworkScanner policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSoftPerfectNetworkScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsSoftPerfectNetworkScanner policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsSoftPerfectNetworkScanner()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,18 +1,18 @@
 //ARTIFACT: Linux.Debian.GPGKeys/KeyringKeys
-//NOTE: one row per key in the apt keyrings; UserID = first uid, UserIDs = all ([[{UserID}]]); Timestamp = key creation
+//NOTE: one row per key in the apt keyrings; KeyUserID = first uid, KeyUserIDs = all ([[{UserID}]]); Algorithm = OpenPGP algorithm id translated to its name (1 RSA, 17 DSA, 18 ECDH, 19 ECDSA, 22 EdDSA), else the number; Timestamp = key creation
 .create table LinuxDebianGPGKeys (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    UserID: string,
+    KeyUserID: string,
     KeyID: string,
     Fingerprint: string,
     KeyType: string,
     Validity: string,
-    Algorithm: int,
+    Algorithm: string,
     Created: datetime,
     Expiry: datetime,
-    UserIDs: dynamic,
+    KeyUserIDs: dynamic,
     SubKeys: dynamic,
     Artifact: string,
     Organization: string,
@@ -22,26 +22,27 @@
 )
 
 .create-or-alter function RouteLinuxDebianGPGKeys() {
+    let PgpAlgs = dynamic({"1": "RSA", "2": "RSA-E", "3": "RSA-S", "16": "Elgamal", "17": "DSA", "18": "ECDH", "19": "ECDSA", "22": "EdDSA", "25": "X25519", "27": "Ed25519"});
     RawVelociraptorEvents
     | where Artifact == "Linux.Debian.GPGKeys/KeyringKeys"
     | extend
         OSPath = tostring(RawData.OSPath),
-        UserID = tostring(RawData.UserIDs[0][0].UserID),
+        KeyUserID = tostring(RawData.UserIDs[0][0].UserID),
         KeyID = tostring(RawData.KeyInfo["ID"]),
         Fingerprint = tostring(RawData.KeyInfo.Fingerprint),
         KeyType = tostring(RawData.KeyInfo["Type"]),
         Validity = tostring(RawData.KeyInfo.Validity),
-        Algorithm = toint(RawData.KeyInfo.Algorithm),
+        Algorithm = coalesce(tostring(PgpAlgs[tostring(RawData.KeyInfo.Algorithm)]), tostring(RawData.KeyInfo.Algorithm)),
         Created = todatetime(RawData.KeyInfo.Created),
         Expiry = todatetime(RawData.KeyInfo.Expiry),
-        UserIDs = RawData.UserIDs,
+        KeyUserIDs = RawData.UserIDs,
         SubKeys = RawData.SubKeys
     | extend Timestamp = coalesce(Created, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
-        UserID,
+        KeyUserID,
         KeyID,
         Fingerprint,
         KeyType,
@@ -49,7 +50,7 @@
         Algorithm,
         Created,
         Expiry,
-        UserIDs,
+        KeyUserIDs,
         SubKeys,
         Artifact,
         Organization,
@@ -58,5 +59,4 @@
         IngestionTime
 }
 
-.alter table LinuxDebianGPGKeys policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianGPGKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDebianGPGKeys policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianGPGKeys()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -5,7 +5,7 @@
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    Uid: long,
+    Uid: string,
     Name: string,
     Identifier: string,
     Version: string,
@@ -31,7 +31,7 @@
     | where Artifact == "Linux.Applications.Chrome.Extensions"
     | extend
         User = tostring(RawData.User),
-        Uid = tolong(RawData.Uid),
+        Uid = tostring(RawData.Uid),
         Name = tostring(RawData.Name),
         Identifier = tostring(RawData.Identifier),
         Version = tostring(RawData.Version),
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table LinuxApplicationsChromeExtensions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsChromeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxApplicationsChromeExtensions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxApplicationsChromeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

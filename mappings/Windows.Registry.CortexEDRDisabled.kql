@@ -30,5 +30,4 @@
         IngestionTime
 }
 
-.alter table WindowsRegistryCortexEDRDisabled policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCortexEDRDisabled()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsRegistryCortexEDRDisabled policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryCortexEDRDisabled()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

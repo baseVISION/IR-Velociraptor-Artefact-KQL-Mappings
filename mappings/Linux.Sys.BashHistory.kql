@@ -1,10 +1,14 @@
 //ARTIFACT: Linux.Sys.BashHistory
-//NOTE: Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time, except for HISTTIMEFORMAT lines ('#1765790000') where it is that time (HistTime); the artifact emits no line numbers, so command order is lost after ingestion
+//NOTE: the default glob /{root,home/*}/.*_history also catches .zsh_history/.python_history/.mysql_history/...: see HistoryFile
 .create table LinuxSysBashHistory (
     Timestamp: datetime,
     Hostname: string,
-    OSPath: string,
+    User: string,
     Line: string,
+    HistTime: datetime,
+    HistoryFile: string,
+    OSPath: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -18,11 +22,19 @@
     | extend 
         OSPath = tostring(RawData.OSPath),
         Line = tostring(RawData.Line)
+    | extend
+        User = iff(OSPath startswith "/root/", "root", extract(@"^/home/([^/]+)/", 1, OSPath)),
+        HistoryFile = extract(@"([^/]+)$", 1, OSPath),
+        HistTime = iff(Line matches regex @"^#\d{9,10}\s*$", unixtime_seconds_todatetime(tolong(trim(@"\s", substring(Line, 1)))), datetime(null))
+    | extend Timestamp = coalesce(HistTime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        OSPath,
+        User,
         Line,
+        HistTime,
+        HistoryFile,
+        OSPath,
         Artifact,
         Organization,
         ClientId,
@@ -30,5 +42,4 @@
         IngestionTime
 }
 
-.alter table LinuxSysBashHistory policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysBashHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxSysBashHistory policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxSysBashHistory()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

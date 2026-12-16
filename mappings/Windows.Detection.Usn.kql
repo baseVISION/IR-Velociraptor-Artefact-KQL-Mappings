@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Filename: string,
+    FileName: string,
     Reason: dynamic,
     FileAttributes: dynamic,
     EventTimestamp: datetime,
@@ -27,7 +27,7 @@
     | where Artifact == "Windows.Detection.Usn"
     | extend
         OSPath = tostring(RawData.OSPath),
-        Filename = tostring(RawData.Filename),
+        FileName = tostring(RawData.Filename),
         Reason = RawData.Reason,
         FileAttributes = RawData.FileAttributes,
         EventTimestamp = todatetime(RawData.Timestamp),
@@ -43,7 +43,7 @@
         Timestamp,
         Hostname,
         OSPath,
-        Filename,
+        FileName,
         Reason,
         FileAttributes,
         EventTimestamp,

@@ -1,16 +1,16 @@
 //ARTIFACT: Windows.Carving.Qakbot
-//NOTE: process scan (ProcessInfo dict), file scan (OSPath/Size/Timestamps dict) or bytes scan (DataBytes = hash dict); Timestamp = file Mtime, else process CreateTime; CampaignTimestamp = campaign time from the decoded config
+//NOTE: process scan (ProcessInfo dict), file scan (OSPath/Size/Timestamps dict) or bytes scan (DataBytes = hash dict); Timestamp = file Mtime, else process CreateTime; CampaignTimestamp = campaign time from the decoded config; Rule = yara rule name (artifact field Detection)
 .create table WindowsCarvingQakbot (
     Timestamp: datetime,
     Hostname: string,
-    Detection: string,
+    Rule: string,
     C2: dynamic,
     CampaignName: string,
     CampaignTimestamp: datetime,
     Pid: long,
     ProcessName: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     ProcessCreateTime: datetime,
     OSPath: string,
     Size: long,
@@ -32,14 +32,14 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Carving.Qakbot"
     | extend
-        Detection = tostring(RawData.Detection),
+        Rule = tostring(RawData.Detection),
         C2 = RawData.C2,
         CampaignName = tostring(RawData.Campaign.Name),
         CampaignTimestamp = todatetime(RawData.Campaign.Timestamp),
         Pid = tolong(RawData.ProcessInfo.Pid),
         ProcessName = tostring(RawData.ProcessInfo.ProcessName),
         CommandLine = tostring(RawData.ProcessInfo.CommandLine),
-        Username = tostring(RawData.ProcessInfo.Username),
+        User = tostring(RawData.ProcessInfo.Username),
         ProcessCreateTime = todatetime(RawData.ProcessInfo.ProcessCreateTime),
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
@@ -54,14 +54,14 @@
     | project
         Timestamp,
         Hostname,
-        Detection,
+        Rule,
         C2,
         CampaignName,
         CampaignTimestamp,
         Pid,
         ProcessName,
         CommandLine,
-        Username,
+        User,
         ProcessCreateTime,
         OSPath,
         Size,

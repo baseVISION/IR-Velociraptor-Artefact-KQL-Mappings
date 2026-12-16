@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.System.VAD
-//NOTE: Timestamp = ProcessCreateTime (sections have no own time); YaraRule/YaraHit/HitContext only with SuspiciousContent, SectionDump only with UploadSection
+//NOTE: Timestamp = ProcessCreateTime (sections have no own time); Rule (yara rule)/YaraHit/HitContext only with SuspiciousContent, SectionDump only with UploadSection
 .create table WindowsSystemVAD (
     Timestamp: datetime,
     Hostname: string,
@@ -12,7 +12,7 @@
     Type: string,
     AddressRange: string,
     SectionSize: long,
-    YaraRule: string,
+    Rule: string,
     YaraHit: dynamic,
     HitContext: dynamic,
     SectionDump: dynamic,
@@ -38,7 +38,7 @@
         Type = tostring(RawData["Type"]),
         AddressRange = tostring(RawData.AddressRange),
         SectionSize = tolong(RawData.SectionSize),
-        YaraRule = tostring(RawData.YaraHit.Rule),
+        Rule = tostring(RawData.YaraHit.Rule),
         YaraHit = RawData.YaraHit,
         HitContext = RawData.HitContext,
         SectionDump = RawData.SectionDump,
@@ -57,7 +57,7 @@
         Type,
         AddressRange,
         SectionSize,
-        YaraRule,
+        Rule,
         YaraHit,
         HitContext,
         SectionDump,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemVAD policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemVAD policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemVAD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

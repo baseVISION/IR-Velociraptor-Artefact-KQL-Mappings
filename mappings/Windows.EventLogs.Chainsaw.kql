@@ -1,15 +1,17 @@
 //ARTIFACT: Windows.EventLogs.Chainsaw
-//NOTE: Chainsaw hunt detections (Sigma + chainsaw rules); Timestamp = EventTime of the matched event
+//NOTE: Chainsaw hunt detections (Sigma + chainsaw rules); Rule = detection name, Level = rule level, User = EventData.User of the matched event (empty for most events); Timestamp = EventTime of the matched event
 .create table WindowsEventLogsChainsaw (
     Timestamp: datetime,
     Hostname: string,
-    Detection: string,
-    Severity: string,
+    Rule: string,
+    Level: string,
+    User: string,
     RuleGroup: string,
     Status: string,
-    EventID: long,
+    EventID: int,
     Channel: string,
     Computer: string,
+    EventRecordID: long,
     EventTime: datetime,
     EventData: dynamic,
     SystemData: dynamic,
@@ -25,13 +27,15 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.Chainsaw"
     | extend
-        Detection = tostring(RawData.Detection),
-        Severity = tostring(RawData.Severity),
+        Rule = tostring(RawData.Detection),
+        Level = tostring(RawData.Severity),
+        User = tostring(RawData._User),
         RuleGroup = tostring(RawData["Rule Group"]),
         Status = tostring(RawData.Status),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.SystemData.EventRecordID),
         EventTime = todatetime(RawData.EventTime),
         EventData = RawData.EventData,
         SystemData = RawData.SystemData,
@@ -40,13 +44,15 @@
     | project
         Timestamp,
         Hostname,
-        Detection,
-        Severity,
+        Rule,
+        Level,
+        User,
         RuleGroup,
         Status,
         EventID,
         Channel,
         Computer,
+        EventRecordID,
         EventTime,
         EventData,
         SystemData,
@@ -58,5 +64,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsChainsaw policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsChainsaw()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsChainsaw policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsChainsaw()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

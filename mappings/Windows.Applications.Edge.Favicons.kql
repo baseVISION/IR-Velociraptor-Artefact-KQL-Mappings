@@ -8,7 +8,7 @@
     LastUpdated: datetime,
     ID: long,
     IconID: long,
-    Image: dynamic,
+    ImageData: dynamic,
     OSPath: string,
     Artifact: string,
     Organization: string,
@@ -26,7 +26,7 @@
         LastUpdated = todatetime(RawData.LastUpdated),
         ID = tolong(RawData.ID),
         IconID = tolong(RawData.IconID),
-        Image = RawData.Image,
+        ImageData = RawData.Image,
         OSPath = tostring(RawData._OSPath)
     | extend Timestamp = coalesce(LastUpdated, Timestamp)
     | project
@@ -37,7 +37,7 @@
         LastUpdated,
         ID,
         IconID,
-        Image,
+        ImageData,
         OSPath,
         Artifact,
         Organization,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsEdgeFavicons policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsEdgeFavicons()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsEdgeFavicons policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsEdgeFavicons()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

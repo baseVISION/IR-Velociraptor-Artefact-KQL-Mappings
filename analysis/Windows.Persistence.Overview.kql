@@ -1,57 +1,87 @@
 //ARTIFACT: Windows.Persistence.Overview
-// Windows Persistence Overview  -  unions all persistence-related snapshot tables
-// into a single normalized view for rapid identification of persistence mechanisms.
+// Windows Persistence Overview  -  unions all persistence-related tables into a single
+// normalized view for rapid identification of persistence mechanisms.
 //
-// Sources (8 tables):
-//   Autoruns          -  Sysinternals Autoruns (Category used as PersistenceType)
-//   ScheduledTask     -  Registry-parsed scheduled tasks (Mtime timestamp)
-//   StartupItem       -  Startup folder/registry items (deduplicated from 2 artifacts)
-//   WMISubscription   -  WMI event filter/consumer bindings
-//   WMIProvider       -  Registered WMI providers
-//   LocalAccount      -  SAM-parsed local user accounts (CreatedTime, LastLoginDate)
-//   LocalAdmin        -  Local Administrators group members
+// Sources (PersistenceType: tables)  -  WindowsPersistenceOverviewSchema() lists them:
+//   (Autoruns Category)  -  WindowsSysinternalsAutoruns + WindowsSysinternalsAutorunsFiltered
+//                           (autorunsc "Tasks" / "Hijacks" / "Office Addins" are renamed to "Scheduled Tasks" / "Image Hijacks" / "Office")
+//   ScheduledTask        -  WindowsSystemTaskSchedulerAnalysis (task XML) + WindowsRegistryScheduledTasks (TaskCache)
+//   Service              -  WindowsSystemServices
+//   StartupItem          -  WindowsSysStartupItems (incl. Windows.Packs.Persistence/Startup Items)
+//   WMISubscription      -  WindowsPersistencePermanentWMIEvents (incl. Windows.Packs.Persistence/WMI Event Filters)
+//   WMIProvider          -  WindowsSystemWMIProviders
+//   IFEODebugger         -  WindowsPersistenceDebug
+//   AppCompatShim        -  WindowsSysAppcompatShims
+//   BITSJob              -  WindowsForensicsBITSJobs (jobs with a NotifyCommand)
+//   NetshHelper          -  WindowsRegistryNetshHelperDLLs
+//   COMAutoApproval      -  WindowsRegistryCOMAutoApprovalList
+//   NetworkProvider      -  DetectRaptorWindowsRegistryNetworkProvider
+//   BrowserExtension     -  DetectRaptorWindowsDetectionChromiumExtensionPersistence* + DetectRaptorGenericDetectionBrowserExtensions
+//   PowerShellProfile    -  WindowsPersistencePowershellProfile + WindowsPersistencePowershellRegistry
+//   VSCodeTask           -  WindowsPersistenceVscodeTasks
+//   Wow64Cpu             -  WindowsPersistenceWow64cpu
+//   SSHAuthorizedKey     -  WindowsSshAuthorizedKeysUserKeys + WindowsSshAuthorizedKeysAdminKeys
+//   Driver               -  WindowsSysDriversRunningDrivers + DetectRaptorWindowsDetectionLolDrivers
+//   Bootloader           -  DetectRaptorWindowsDetectionBootloaders
+//   LocalAccount         -  WindowsSysAllUsers + WindowsForensicsSAMParsed (+ CreateTimes)
+//   UserProfile          -  WindowsSysUsers
+//   HiddenUser           -  WindowsRegistryHiddenUsers
+//   PrivilegedADUser     -  WindowsActiveDirectoryPrivilegedUsers
+//   LocalAdmin           -  WindowsSystemLocalAdmins
+//
+// latestCollectionOnly (default true): per host and source artifact only the rows of the newest collection
+// (FlowId) are returned, so re-collections do not duplicate entries. FirstSeen = first ingestion of the
+// same entry (Hostname, SourceArtifact, PersistenceType, Name, Target, EntryLocation) in any collection:
+// FirstSeen > the previous hunt = new since that hunt.
 //
 // Usage:
 //   WindowsPersistenceOverview("DESKTOP-ABC")
 //   WindowsPersistenceOverview("DESKTOP-ABC", filterType="ScheduledTask")
 //   WindowsPersistenceOverview("DESKTOP-ABC", filterType="LocalAccount,LocalAdmin")
+//   WindowsPersistenceOverview("DESKTOP-ABC", latestCollectionOnly=false)
 
-.create-or-alter function with (folder="Analysis", docstring="Windows persistence overview  -  unions all persistence snapshot tables into a single view for rapid triage.", skipvalidation="true")
+.create-or-alter function with (folder="Analysis", docstring="Windows persistence overview  -  unions all persistence tables into a single view for rapid triage.", skipvalidation="true")
 WindowsPersistenceOverview(
     targetHostname:string,
-    filterType:string = ""
+    filterType:string = "",
+    latestCollectionOnly:bool = true
 ) {
     let _host = targetHostname;
     let _fTypeList = iff(filterType == "", dynamic([]), split(filterType, ","));
+    let _latestOnly = latestCollectionOnly;
     // ========================================================================
-    // Autoruns (Sysinternals)  -  PersistenceType = Category (Logon, Services, etc.)
+    // Autoruns (Sysinternals)  -  PersistenceType = Category (Logon, Services, ...)
+    // EntryTime (autorunsc -t) is mostly the PE link time, not a write time: kept in Details only
     // ========================================================================
     let _autoruns =
-        WindowsSysinternalsAutoruns
-        | where isempty(_host) or Hostname has _host
+        union WindowsSysinternalsAutoruns, WindowsSysinternalsAutorunsFiltered
+        | where isempty(_host) or Hostname =~ _host
+        // autorunsc versions name some categories differently: use one name (the Autoruns GUI tab names)
+        | extend Category = case(Category == "Tasks", "Scheduled Tasks", Category == "Hijacks", "Image Hijacks", Category == "Office Addins", "Office", Category)
         | where array_length(_fTypeList) == 0 or Category in (_fTypeList)
         | project
             PersistenceType = Category,
             Name            = Entry,
-            Target          = coalesce(ImagePath, LaunchString, ""),
+            Target          = coalesce(Exe, CommandLine, ""),
             EntryLocation,
             User            = "",
-            Enabled         = iff(Enabled == "enabled", "enabled", "disabled"),
+            Enabled         = iff(Enabled == true, "enabled", "disabled"),
             Signer          = coalesce(Signer, ""),
             Hash            = coalesce(SHA256, SHA1, MD5, ""),
-            LastModified    = Timestamp,
+            LastModified    = datetime(null),
             Details         = bag_pack(
                                 "Description", Description,
                                 "Company", Company,
                                 "Version", Version,
                                 "Profile", Profile,
-                                "LaunchString", LaunchString,
+                                "CommandLine", CommandLine,
                                 "MD5", MD5,
                                 "SHA1", SHA1,
                                 "SHA256", SHA256,
                                 "PESHA1", PESHA1,
                                 "PESHA256", PESHA256,
-                                "IMP", IMP
+                                "ImpHash", ImpHash,
+                                "EntryTime", EntryTime
                             ),
             SourceArtifact  = Artifact,
             Hostname,
@@ -60,31 +90,71 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
-    // Scheduled Tasks (Registry)  -  PersistenceType = "ScheduledTask"
+    // Scheduled Tasks  -  task XML files (Windows.System.TaskScheduler)
     // ========================================================================
-    let _scheduledTasks =
-        WindowsRegistryScheduledTasks
-        | where isempty(_host) or Hostname has _host
+    let _taskScheduler =
+        WindowsSystemTaskSchedulerAnalysis
+        | where isempty(_host) or Hostname =~ _host
         | where array_length(_fTypeList) == 0 or "ScheduledTask" in (_fTypeList)
         | project
             PersistenceType = "ScheduledTask",
-            Name            = URI,
-            Target          = strcat(coalesce(Command, ""), iff(Arguments == "", "", strcat(" ", Arguments))),
-            EntryLocation   = Path,
-            User            = coalesce(UserId, ""),
+            Name            = TaskName,
+            Target          = coalesce(CommandLine, strcat(Exe, " ", Arguments), ComHandler, ""),
+            EntryLocation   = coalesce(OSPath, ""),
+            User            = coalesce(User, UserSID, ""),
+            Enabled         = iff(Enabled == false, "disabled", "enabled"),
+            Signer          = coalesce(AuthenticodeSubjectName, ""),
+            Hash            = coalesce(SHA256, MD5, ""),
+            LastModified    = Mtime,
+            Details         = bag_pack(
+                                "UserSID", UserSID,
+                                "RunLevel", RunLevel,
+                                "LogonType", LogonType,
+                                "Author", Author,
+                                "Hidden", Hidden,
+                                "ComHandler", ComHandler,
+                                "ExecActionCount", ExecActionCount,
+                                "Actions", Actions,
+                                "Triggers", Triggers,
+                                "RegistrationTime", RegistrationTime,
+                                "StartBoundary", StartBoundary,
+                                "AuthenticodeTrusted", AuthenticodeTrusted
+                            ),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // Scheduled Tasks  -  TaskCache registry view (Windows.Registry.ScheduledTasks); MissingSD = hidden task
+    // ========================================================================
+    let _scheduledTasks =
+        WindowsRegistryScheduledTasks
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "ScheduledTask" in (_fTypeList)
+        | project
+            PersistenceType = "ScheduledTask",
+            Name            = coalesce(URI, TaskName),
+            Target          = coalesce(CommandLine, ComHandler, ""),
+            EntryLocation   = coalesce(OSPath, ""),
+            User            = coalesce(User, ""),
             Enabled         = "",
             Signer          = "",
-            Hash            = coalesce(Hash, ""),
+            Hash            = "",
             LastModified    = Mtime,
             Details         = bag_pack(
                                 "TaskID", TaskID,
                                 "Description", Description,
                                 "Author", Author,
                                 "ComHandler", ComHandler,
+                                "ActionsText", ActionsText,
                                 "Triggers", Triggers,
                                 "Actions", Actions,
-                                "Date", Date,
+                                "RegistrationDate", RegistrationDate,
                                 "SecurityDescriptor", SecurityDescriptor,
+                                "MissingSD", MissingSD,
+                                "XmlMissing", isnull(XmlEntry),
                                 "DynamicInfo", DynamicInfo
                             ),
             SourceArtifact  = Artifact,
@@ -94,31 +164,34 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
-    // Startup Items  -  PersistenceType = "StartupItem"
-    // Deduplicated from Windows.Packs.Persistence and Windows.Sys.StartupItems
+    // Services  -  all services incl. demand-start / disabled ones (Autoruns lists only autostart services)
     // ========================================================================
-    let _startupItems =
-        union
-            (WindowsPacksPersistenceStartupItems
-            | where isempty(_host) or Hostname has _host
-            | project Hostname, Name, OSPath, ItemDetails = Details, Enabled, Source, Artifact, Organization, ClientId, FlowId, IngestionTime),
-            (WindowsSysStartupItems
-            | where isempty(_host) or Hostname has _host
-            | project Hostname, Name, OSPath, ItemDetails = Details, Enabled, Source = "", Artifact, Organization, ClientId, FlowId, IngestionTime)
-        | summarize arg_max(IngestionTime, *) by Hostname, Name, ItemDetails
-        | where array_length(_fTypeList) == 0 or "StartupItem" in (_fTypeList)
+    let _services =
+        WindowsSystemServices
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "Service" in (_fTypeList)
         | project
-            PersistenceType = "StartupItem",
-            Name,
-            Target          = coalesce(ItemDetails, ""),
-            EntryLocation   = coalesce(OSPath, ""),
-            User            = "",
-            Enabled         = iff(Enabled == "enabled", "enabled", "disabled"),
-            Signer          = "",
-            Hash            = "",
-            LastModified    = datetime(null),
+            PersistenceType = "Service",
+            Name            = ServiceName,
+            Target          = coalesce(PathName, Exe, ""),
+            EntryLocation   = strcat(@"HKLM\SYSTEM\CurrentControlSet\Services\", ServiceName),
+            User            = coalesce(User, ""),
+            Enabled         = iff(StartMode =~ "Disabled", "disabled", "enabled"),
+            Signer          = coalesce(SubjectName, ""),
+            Hash            = coalesce(SHA256, SHA1, MD5, ""),
+            LastModified    = Created,
             Details         = bag_pack(
-                                "Source", Source
+                                "DisplayName", DisplayName,
+                                "StartMode", StartMode,
+                                "State", State,
+                                "ServiceType", ServiceType,
+                                "Trusted", Trusted,
+                                "ServiceDll", ServiceDll,
+                                "DllSHA256", DllSHA256,
+                                "DllTrusted", DllTrusted,
+                                "DllSubjectName", DllSubjectName,
+                                "FailureCommand", FailureCommand,
+                                "FailureActions", FailureActions
                             ),
             SourceArtifact  = Artifact,
             Hostname,
@@ -127,16 +200,44 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
-    // WMI Event Subscriptions  -  PersistenceType = "WMISubscription"
+    // Startup Items  -  Run keys + startup folder (Windows.Sys.StartupItems and Windows.Packs.Persistence/Startup Items)
+    // ========================================================================
+    let _startupItems =
+        WindowsSysStartupItems
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "StartupItem" in (_fTypeList)
+        | project
+            PersistenceType = "StartupItem",
+            Name,
+            Target          = coalesce(CommandLine, ""),
+            EntryLocation   = coalesce(OSPath, ""),
+            User            = coalesce(User, UserSID, ""),
+            Enabled         = iff(Enabled == true, "enabled", "disabled"),
+            Signer          = "",
+            Hash            = coalesce(SHA256, MD5, ""),
+            LastModified    = Mtime,
+            Details         = bag_pack(
+                                "UserSID", UserSID,
+                                "Btime", Btime,
+                                "ItemDetails", Details
+                            ),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // WMI Event Subscriptions  -  one row per __FilterToConsumerBinding
     // ========================================================================
     let _wmiSubscriptions =
-        WindowsPacksPersistenceWMIEventFilters
-        | where isempty(_host) or Hostname has _host
+        WindowsPersistencePermanentWMIEvents
+        | where isempty(_host) or Hostname =~ _host
         | where array_length(_fTypeList) == 0 or "WMISubscription" in (_fTypeList)
         | project
             PersistenceType = "WMISubscription",
             Name            = coalesce(ConsumerName, FilterName, ""),
-            Target          = coalesce(FilterQuery, ""),
+            Target          = coalesce(CommandLine, ScriptFileName, ScriptText, FilterQuery, ""),
             EntryLocation   = coalesce(Namespace, ""),
             User            = "",
             Enabled         = "",
@@ -144,12 +245,17 @@ WindowsPersistenceOverview(
             Hash            = "",
             LastModified    = datetime(null),
             Details         = bag_pack(
+                                "ConsumerType", ConsumerType,
                                 "ConsumerName", ConsumerName,
-                                "ConsumerSourceName", ConsumerSourceName,
-                                "ConsumerCategory", ConsumerCategory,
+                                "Exe", Exe,
+                                "WorkingDirectory", WorkingDirectory,
+                                "ScriptingEngine", ScriptingEngine,
                                 "FilterName", FilterName,
+                                "FilterQuery", FilterQuery,
                                 "FilterEventNamespace", FilterEventNamespace,
                                 "FilterQueryLanguage", FilterQueryLanguage,
+                                "ConsumerSourceName", ConsumerSourceName,
+                                "ConsumerCategory", ConsumerCategory,
                                 "ConsumerDetails", ConsumerDetails,
                                 "FilterDetails", FilterDetails
                             ),
@@ -160,16 +266,16 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
-    // WMI Providers  -  PersistenceType = "WMIProvider"
+    // WMI Providers
     // ========================================================================
     let _wmiProviders =
         WindowsSystemWMIProviders
-        | where isempty(_host) or Hostname has _host
+        | where isempty(_host) or Hostname =~ _host
         | where array_length(_fTypeList) == 0 or "WMIProvider" in (_fTypeList)
         | project
             PersistenceType = "WMIProvider",
             Name,
-            Target          = coalesce(BinaryPath, ""),
+            Target          = coalesce(OSPath, ""),
             EntryLocation   = coalesce(CLSID, ""),
             User            = "",
             Enabled         = "",
@@ -187,37 +293,24 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
-    // Local Accounts (SAM Parsed)  -  PersistenceType = "LocalAccount"
+    // IFEO debugger hijacks
     // ========================================================================
-    let _localAccounts =
-        WindowsForensicsSAMParsed
-        | where isempty(_host) or Hostname has _host
-        | where array_length(_fTypeList) == 0 or "LocalAccount" in (_fTypeList)
-        | lookup (WindowsForensicsSAMCreateTimes | project Hostname, Username, CreatedTime) on Hostname, Username
+    let _ifeoDebugger =
+        WindowsPersistenceDebug
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "IFEODebugger" in (_fTypeList)
         | project
-            PersistenceType = "LocalAccount",
-            Name            = Username,
-            Target          = coalesce(ProfilePath, LogonScript, ""),
+            PersistenceType = "IFEODebugger",
+            Name            = Program,
+            Target          = coalesce(Debugger, ""),
             EntryLocation   = coalesce(Key, ""),
-            User            = Username,
-            Enabled         = iff(tostring(Flags) has "AccountDisabled", "disabled", "enabled"),
+            User            = "",
+            Enabled         = "",
             Signer          = "",
-            Hash            = coalesce(NtpwdHash, ""),
-            LastModified    = coalesce(CreatedTime, LastLoginDate, PasswordResetDate),
+            Hash            = "",
+            LastModified    = KeyLastWriteTimestamp,
             Details         = bag_pack(
-                                "RID", RID,
-                                "Fullname", Fullname,
-                                "Comment", Comment,
-                                "AccountType", AccountType,
-                                "CreatedTime", CreatedTime,
-                                "LoginCount", LoginCount,
-                                "FailedLoginCount", FailedLoginCount,
-                                "LastLoginDate", LastLoginDate,
-                                "PasswordResetDate", PasswordResetDate,
-                                "PasswordFailDate", PasswordFailDate,
-                                "Flags", Flags,
-                                "LmpwdHash", LmpwdHash,
-                                "NtpwdHash", NtpwdHash
+                                "Debugger", Debugger
                             ),
             SourceArtifact  = Artifact,
             Hostname,
@@ -226,26 +319,282 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
-    // Local Administrators  -  PersistenceType = "LocalAdmin"
+    // Custom AppCompat shim databases
     // ========================================================================
-    let _localAdmins =
-        WindowsSystemLocalAdmins
-        | where isempty(_host) or Hostname has _host
-        | where array_length(_fTypeList) == 0 or "LocalAdmin" in (_fTypeList)
+    let _appCompatShims =
+        WindowsSysAppcompatShims
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "AppCompatShim" in (_fTypeList)
         | project
-            PersistenceType = "LocalAdmin",
-            Name,
-            Target          = "",
-            EntryLocation   = coalesce(SID, ""),
-            User            = Name,
+            PersistenceType = "AppCompatShim",
+            Name            = coalesce(Executable, DatabaseDescription, ""),
+            Target          = coalesce(DatabasePath, ""),
+            EntryLocation   = coalesce(SdbGUID, ""),
+            User            = "",
             Enabled         = "",
             Signer          = "",
             Hash            = "",
-            LastModified    = datetime(null),
+            LastModified    = DatabaseInstallTime,
             Details         = bag_pack(
-                                "SID", SID,
-                                "PrincipalSource", PrincipalSource
+                                "DatabaseDescription", DatabaseDescription,
+                                "DatabaseType", DatabaseType
                             ),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // BITS jobs with a notify command (T1197)
+    // ========================================================================
+    let _bitsJobs =
+        WindowsForensicsBITSJobs
+        | where isnotempty(NotifyCommand)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "BITSJob" in (_fTypeList)
+        | project
+            PersistenceType = "BITSJob",
+            Name            = coalesce(JobName, JobId, ""),
+            Target          = strcat(NotifyCommand, iff(isnotempty(NotifyArguments), strcat(" ", NotifyArguments), "")),
+            EntryLocation   = coalesce(OSPath, ""),
+            User            = coalesce(Owner, OwnerSID, ""),
+            Enabled         = coalesce(State, ""),
+            Signer          = "",
+            Hash            = "",
+            LastModified    = coalesce(ModificationTime, CreationTime),
+            Details         = bag_pack(
+                                "JobId", JobId,
+                                "Type", Type,
+                                "InJobsTable", InJobsTable,
+                                "CreationTime", CreationTime,
+                                "ExpirationTime", ExpirationTime,
+                                "Description", Description
+                            ),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // Registry-based DLL / COM persistence: netsh helper, COM auto-approval, WoW64 CPU, network providers
+    // ========================================================================
+    let _registryDlls =
+        union
+            (WindowsRegistryNetshHelperDLLs
+            | project PersistenceType = "NetshHelper", Name, Target = HelperDLL, EntryLocation = OSPath, Enabled = "", Signer = "", Hash = "", LastModified = Modified,
+                      Details = bag_pack("HelperDLL", HelperDLL), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsRegistryCOMAutoApprovalList
+            | project PersistenceType = "COMAutoApproval", Name = coalesce(Name, GUID), Target = GUID, EntryLocation = ApprovalKey, Enabled = tostring(Enabled), Signer = "", Hash = "", LastModified = Mtime,
+                      Details = bag_pack("GUID", GUID), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsPersistenceWow64cpu
+            | project PersistenceType = "Wow64Cpu", Name = KeyName, Target = Value, EntryLocation = KeyPath, Enabled = "", Signer = "", Hash = "", LastModified,
+                      Details = dynamic({}), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (DetectRaptorWindowsRegistryNetworkProvider
+            | project PersistenceType = "NetworkProvider", Name = Provider, Target = DLLPath, EntryLocation = OSPath, Enabled = "", Signer = coalesce(AuthenticodeSubjectName, ""), Hash = coalesce(SHA256, SHA1, MD5, ""), LastModified = Mtime,
+                      Details = bag_pack("AuthenticodeTrusted", AuthenticodeTrusted, "AuthenticodeIssuerName", AuthenticodeIssuerName), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project
+            PersistenceType,
+            Name            = coalesce(Name, ""),
+            Target          = coalesce(Target, ""),
+            EntryLocation   = coalesce(EntryLocation, ""),
+            User            = "",
+            Enabled,
+            Signer,
+            Hash,
+            LastModified,
+            Details,
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // Browser extensions / native messaging hosts (DetectRaptor)
+    // ========================================================================
+    let _browserExtensions =
+        union
+            (DetectRaptorWindowsDetectionChromiumExtensionPersistenceExtensions
+            | project PersistenceType = "BrowserExtension", Name = strcat(ExtensionName, " (", ExtensionID, ")"), Target = ExtensionPath, EntryLocation = Profile, User, Hash = ManifestSHA256, LastModified = FirstInstallTime,
+                      Details = bag_pack("Browser", Browser, "Level", Level, "RiskScore", RiskScore, "Signals", Signals, "Version", Version, "FromWebStore", FromWebStore, "DeveloperMode", DeveloperMode, "ActiveAPIs", ActiveAPIs),
+                      _risk = isnotempty(Signals), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (DetectRaptorWindowsDetectionChromiumExtensionPersistenceNativeMessagingHosts
+            | project PersistenceType = "BrowserExtension", Name = strcat("NativeMessagingHost ", NativeHostName), Target = NativeExecutable, EntryLocation = NativeHostManifestPath, User, Hash = NativeExecutableSHA256, LastModified = RegistryMtime,
+                      Details = bag_pack("Browser", Browser, "Level", Level, "RiskScore", RiskScore, "Signals", Signals, "AllowedOrigins", AllowedOrigins, "RegistrySubPath", RegistrySubPath),
+                      _risk = isnotempty(Signals), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (DetectRaptorGenericDetectionBrowserExtensions
+            | project PersistenceType = "BrowserExtension", Name = strcat(ExtensionName, " (", ExtensionID, ")"), Target = OSPath, EntryLocation = OSPath, User, Hash = CrxSHA256, LastModified = InstallTime,
+                      Details = bag_pack("Browser", Browser, "Category", Category, "ThreatType", ThreatType, "Version", Version, "Permissions", Permissions, "ReferenceURL", ReferenceURL),
+                      _risk = true, Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "BrowserExtension" in (_fTypeList)
+        | project
+            PersistenceType,
+            Name            = coalesce(Name, ""),
+            Target          = coalesce(Target, ""),
+            EntryLocation   = coalesce(EntryLocation, ""),
+            User            = coalesce(User, ""),
+            Enabled         = "",
+            Signer          = "",
+            Hash            = coalesce(Hash, ""),
+            LastModified,
+            Details         = bag_merge(Details, bag_pack("DetectRaptorHit", _risk)),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // Script / config persistence: PowerShell profiles, PowerShell registry, VS Code tasks, SSH authorized keys
+    // ========================================================================
+    let _scriptPersistence =
+        union
+            (WindowsPersistencePowershellProfile
+            | project PersistenceType = "PowerShellProfile", Name = OSPath, Target = substring(Content, 0, 300), EntryLocation = OSPath, User = "", Hash = SHA256, LastModified = Mtime,
+                      Details = bag_pack("Size", Size, "Content", Content), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsPersistencePowershellRegistry
+            | project PersistenceType = "PowerShellProfile", Name = OSPath, Target = substring(Hex, 0, 300), EntryLocation = OSPath, User = "", Hash = "", LastModified = datetime(null),
+                      Details = bag_pack("Off", Off), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsPersistenceVscodeTasks
+            | project PersistenceType = "VSCodeTask", Name = FileName, Target = substring(tostring(Tasks), 0, 300), EntryLocation = OSPath, User = ProfileUser, Hash = "", LastModified,
+                      Details = bag_pack("Tasks", Tasks, "FileSize", FileSize), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (union WindowsSshAuthorizedKeysUserKeys, WindowsSshAuthorizedKeysAdminKeys
+            | project PersistenceType = "SSHAuthorizedKey", Name = Comment, Target = Key, EntryLocation = OSPath, User = Uid, Hash = "", LastModified = Mtime,
+                      Details = dynamic({}), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project
+            PersistenceType,
+            Name            = coalesce(Name, ""),
+            Target          = coalesce(Target, ""),
+            EntryLocation   = coalesce(EntryLocation, ""),
+            User            = coalesce(User, ""),
+            Enabled         = "",
+            Signer          = "",
+            Hash            = coalesce(Hash, ""),
+            LastModified,
+            Details,
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // Drivers (kernel driver services, loldrivers.io hits) and boot loaders
+    // ========================================================================
+    let _drivers =
+        union
+            (WindowsSysDriversRunningDrivers
+            | project PersistenceType = "Driver", Name, Target = PathName, EntryLocation = strcat(@"HKLM\SYSTEM\CurrentControlSet\Services\", Name), Enabled = iff(StartMode =~ "Disabled", "disabled", "enabled"),
+                      Signer = coalesce(AuthenticodeSubjectName, ""), Hash = coalesce(SHA256, SHA1, MD5, ""), LastModified = datetime(null),
+                      Details = bag_pack("DisplayName", DisplayName, "State", State, "StartMode", StartMode, "AuthenticodeTrusted", AuthenticodeTrusted, "AuthenticodeIssuerName", AuthenticodeIssuerName), _bad = false,
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (DetectRaptorWindowsDetectionLolDrivers
+            | project PersistenceType = "Driver", Name = DriverName, Target = EntryKey, EntryLocation = HivePath, Enabled = "",
+                      Signer = "", Hash = SHA1, LastModified = KeyMtime,
+                      Details = bag_pack("DriverList", DriverList, "Category", Category, "Usecase", Usecase, "Product", Product, "LolDriversURL", LolDriversURL), _bad = true,
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (DetectRaptorWindowsDetectionBootloaders
+            | project PersistenceType = "Bootloader", Name = DetectionName, Target = OSPath, EntryLocation = OSPath, Enabled = "",
+                      Signer = coalesce(AuthenticodeSubjectName, ""), Hash = coalesce(SHA256, SHA1, MD5, ""), LastModified = Mtime,
+                      Details = bag_pack("DetectionCategory", DetectionCategory, "AuthenticodeTrusted", AuthenticodeTrusted, "BootloadersURL", BootloadersURL), _bad = true,
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project
+            PersistenceType,
+            Name            = coalesce(Name, ""),
+            Target          = coalesce(Target, ""),
+            EntryLocation   = coalesce(EntryLocation, ""),
+            User            = "",
+            Enabled,
+            Signer,
+            Hash            = coalesce(Hash, ""),
+            LastModified,
+            Details         = bag_merge(Details, bag_pack("DetectRaptorHit", _bad)),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // Local accounts  -  Windows.Sys.AllUsers (collected by QuickHunt; AccountSource "sam" = only in the SAM hive)
+    // and Windows.Forensics.SAM (newest CreateTimes row per user, so re-collections do not multiply rows)
+    // ========================================================================
+    let _localAccounts =
+        union
+            (WindowsSysAllUsers
+            | project Name = User, UserSID, AccountSource, Disabled = tostring(Flags) contains "Disabled", LoginCount, LastLoginDate, PasswordResetDate, CreatedTime = datetime(null),
+                      Hash = coalesce(NtpwdHash, ""), Target = coalesce(Directory, ""), EntryLocation = coalesce(UserSID, ""),
+                      Details = bag_pack("AccountSource", AccountSource, "Description", Description, "Uid", Uid, "Flags", Flags, "AccountType", AccountType, "FailedLoginCount", FailedLoginCount,
+                                         "PasswordFailDate", PasswordFailDate, "ProfileLoadTime", ProfileLoadTime, "ProfileKeyMtime", ProfileKeyMtime, "LmpwdHash", LmpwdHash, "NtpwdHash", NtpwdHash),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsForensicsSAMParsed
+            | lookup (WindowsForensicsSAMCreateTimes | summarize arg_max(IngestionTime, CreatedTime) by Hostname, User | project Hostname, User, CreatedTime) on Hostname, User
+            | project Name = User, UserSID = "", AccountSource = "sam", Disabled = AccountDisabled, LoginCount, LastLoginDate, PasswordResetDate, CreatedTime,
+                      Hash = coalesce(NTHashEnc, ""), Target = coalesce(ProfilePath, LogonScript, ""), EntryLocation = coalesce(RegistryKey, ""),
+                      Details = bag_pack("RID", RID, "FullName", FullName, "Comment", Comment, "AccountType", AccountType, "AccountFlags", AccountFlags, "PasswordNotRequired", PasswordNotRequired,
+                                         "FailedLoginCount", FailedLoginCount, "PasswordFailDate", PasswordFailDate, "LogonScript", LogonScript, "NTHashEnc", NTHashEnc, "LMHashEnc", LMHashEnc),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or "LocalAccount" in (_fTypeList)
+        | project
+            PersistenceType = "LocalAccount",
+            Name            = coalesce(Name, ""),
+            Target,
+            EntryLocation,
+            User            = coalesce(Name, ""),
+            Enabled         = iff(Disabled == true, "disabled", "enabled"),
+            Signer          = "",
+            Hash,
+            LastModified    = coalesce(CreatedTime, PasswordResetDate, LastLoginDate),
+            Details         = bag_merge(Details, bag_pack("UserSID", UserSID, "CreatedTime", CreatedTime, "LoginCount", LoginCount, "LastLoginDate", LastLoginDate, "PasswordResetDate", PasswordResetDate)),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
+    // User profiles, hidden users, privileged AD users, local administrators
+    // ========================================================================
+    let _accounts =
+        union
+            (WindowsSysUsers
+            | project PersistenceType = "UserProfile", Name = User, Target = Directory, EntryLocation = ProfileKey, User, Enabled = "", LastModified = ProfileKeyMtime,
+                      Details = bag_pack("UserSID", UserSID, "Uid", Uid, "ProfileLoadTime", ProfileLoadTime, "ProfileUnloadTime", ProfileUnloadTime, "HomedirMtime", HomedirMtime),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsRegistryHiddenUsers
+            | project PersistenceType = "HiddenUser", Name = User, Target = "", EntryLocation = OSPath, User, Enabled = iff(Value == 0, "hidden", "visible"), LastModified = Modified,
+                      Details = bag_pack("Value", Value, "ValueType", ValueType), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsActiveDirectoryPrivilegedUsers
+            | project PersistenceType = "PrivilegedADUser", Name = SamAccountName, Target = strcat_array(Groups, ", "), EntryLocation = DistinguishedName, User = SamAccountName,
+                      Enabled = iff(Enabled == false, "disabled", "enabled"), LastModified = Modified,
+                      Details = bag_pack("DisplayName", DisplayName, "UserSID", UserSID, "AdminCount", AdminCount, "Groups", Groups, "Created", Created, "LastLogon", LastLogon, "PasswordLastSet", PasswordLastSet),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (WindowsSystemLocalAdmins
+            | project PersistenceType = "LocalAdmin", Name = User, Target = "", EntryLocation = UserSID, User, Enabled = "", LastModified = datetime(null),
+                      Details = bag_pack("UserSID", UserSID, "PrincipalSource", PrincipalSource), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project
+            PersistenceType,
+            Name            = coalesce(Name, ""),
+            Target          = coalesce(Target, ""),
+            EntryLocation   = coalesce(EntryLocation, ""),
+            User            = coalesce(User, ""),
+            Enabled,
+            Signer          = "",
+            Hash            = "",
+            LastModified,
+            Details,
             SourceArtifact  = Artifact,
             Hostname,
             Organization,
@@ -255,14 +604,35 @@ WindowsPersistenceOverview(
     // ========================================================================
     // Union all persistence sources
     // ========================================================================
-    union
-        _autoruns,
-        _scheduledTasks,
-        _startupItems,
-        _wmiSubscriptions,
-        _wmiProviders,
-        _localAccounts,
-        _localAdmins
+    let _all = materialize(
+        union
+            _autoruns,
+            _taskScheduler,
+            _scheduledTasks,
+            _services,
+            _startupItems,
+            _wmiSubscriptions,
+            _wmiProviders,
+            _ifeoDebugger,
+            _appCompatShims,
+            _bitsJobs,
+            _registryDlls,
+            _browserExtensions,
+            _scriptPersistence,
+            _drivers,
+            _localAccounts,
+            _accounts
+        | extend _entryKey = strcat(Hostname, "|", SourceArtifact, "|", PersistenceType, "|", Name, "|", Target, "|", EntryLocation)
+    );
+    // newest collection (FlowId) per host and source artifact
+    let _latestFlows = _all
+        | summarize arg_max(IngestionTime, FlowId) by Hostname, SourceArtifact
+        | project _flowKey = strcat(Hostname, "|", SourceArtifact, "|", FlowId);
+    let _firstSeen = _all
+        | summarize FirstSeen = min(IngestionTime) by _entryKey;
+    _all
+    | where not(_latestOnly) or strcat(Hostname, "|", SourceArtifact, "|", FlowId) in (_latestFlows)
+    | lookup _firstSeen on _entryKey
     // ====================================================================
     // Suspicion flags  -  each flag is an independent dynamic array append.
     // To add a new flag: copy any block below, change the condition and label.
@@ -275,6 +645,12 @@ WindowsPersistenceOverview(
         and SourceArtifact has "Autoruns"
         and (Signer == "" or Signer has "Not verified"),
         array_concat(_flags, dynamic(["Unsigned"])), _flags)
+    // -- UntrustedBinary: service / task / driver / network provider binary whose signature is not trusted
+    | extend _flags = iff(_isRealEntry
+        and (tostring(Details.Trusted) in~ ("untrusted", "unsigned")
+             or tostring(Details.DllTrusted) in~ ("untrusted", "unsigned")
+             or tostring(Details.AuthenticodeTrusted) in~ ("untrusted", "unsigned")),
+        array_concat(_flags, dynamic(["UntrustedBinary"])), _flags)
     // -- NoMetadata: Autoruns entry with no Description and no Company (skip empty placeholders)
     | extend _flags = iff(_isRealEntry
         and SourceArtifact has "Autoruns"
@@ -285,11 +661,12 @@ WindowsPersistenceOverview(
     | extend _flags = iff(Target contains @"\Temp\"
         or Target contains @"\AppData\"
         or Target contains @"\Public\"
-        or Target contains @"\Downloads\",
+        or Target contains @"\Downloads\"
+        or Target contains @"\ProgramData\",
         array_concat(_flags, dynamic(["SuspiciousPath"])), _flags)
     // -- EncodedCommand: PowerShell with encoded command argument
     | extend _flags = iff(Target has "powershell"
-        and Target matches regex @".*\s\-e(nc|ncode|ncodedcommand)?\s.*",
+        and Target matches regex @"(?i)\s-e(nc|ncode|ncodedcommand)?\s",
         array_concat(_flags, dynamic(["EncodedCommand"])), _flags)
     // -- LOLBin: Target references a Living-off-the-Land binary
     | extend _flags = iff(Target has_any (
@@ -301,29 +678,46 @@ WindowsPersistenceOverview(
     | extend _flags = iff(PersistenceType == "WMISubscription"
         and not(Name in ("SCM Event Log Consumer", "BVTConsumer")),
         array_concat(_flags, dynamic(["WMISubscription"])), _flags)
-    // -- NonStandardTask: scheduled task outside \Microsoft\Windows\ tree
+    // -- NonStandardTask: scheduled task outside the \Microsoft\Windows\ tree
     | extend _flags = iff(PersistenceType == "ScheduledTask"
         and not(Name startswith @"\Microsoft\Windows\"),
         array_concat(_flags, dynamic(["NonStandardTask"])), _flags)
-    // -- ElevatedUserPath: task runs as SYSTEM but target is in user-writable path
+    // -- HiddenTask: TaskCache entry without security descriptor or without task XML
     | extend _flags = iff(PersistenceType == "ScheduledTask"
-        and (User == "SYSTEM" or User == "LocalSystem" or User == "S-1-5-18")
+        and (tostring(Details.MissingSD) == "true" or tostring(Details.XmlMissing) == "true"),
+        array_concat(_flags, dynamic(["HiddenTask"])), _flags)
+    // -- ElevatedUserPath: task / service runs as SYSTEM but target is in a user-writable path
+    | extend _flags = iff(PersistenceType in ("ScheduledTask", "Service")
+        and (User in~ ("SYSTEM", @"NT AUTHORITY\SYSTEM", "LocalSystem", "S-1-5-18") or tostring(Details.UserSID) == "S-1-5-18")
         and (Target contains @"\Users\" or Target contains @"\Temp\" or Target contains @"\AppData\"),
         array_concat(_flags, dynamic(["ElevatedUserPath"])), _flags)
+    // -- ServiceFailureCommand: service runs a command when it fails (T1543.003 variant)
+    | extend _flags = iff(PersistenceType == "Service"
+        and isnotempty(tostring(Details.FailureCommand)),
+        array_concat(_flags, dynamic(["ServiceFailureCommand"])), _flags)
+    // -- Always suspicious mechanisms: IFEO debugger, custom shim, BITS notify command, non-default netsh helper / WoW64 CPU DLL
+    | extend _flags = iff(PersistenceType in ("IFEODebugger", "AppCompatShim", "BITSJob", "NetshHelper", "Wow64Cpu"),
+        array_concat(_flags, pack_array(PersistenceType)), _flags)
+    // -- DetectRaptorHit: entry matched a DetectRaptor IOC list (loldrivers, bootloaders, browser extensions)
+    | extend _flags = iff(tostring(Details.DetectRaptorHit) == "true",
+        array_concat(_flags, dynamic(["DetectRaptorHit"])), _flags)
+    // -- HiddenAccount: account hidden from the logon screen, or only present in the SAM hive
+    | extend _flags = iff((PersistenceType == "HiddenUser" and Enabled == "hidden")
+        or (PersistenceType == "LocalAccount" and tostring(Details.AccountSource) == "sam" and SourceArtifact has "AllUsers"),
+        array_concat(_flags, dynamic(["HiddenAccount"])), _flags)
     // -- NeverLoggedIn: enabled local account with zero logins
     | extend _flags = iff(PersistenceType == "LocalAccount"
         and Enabled == "enabled"
+        and isnotnull(Details.LoginCount)
         and toint(tostring(Details.LoginCount)) == 0,
         array_concat(_flags, dynamic(["NeverLoggedIn"])), _flags)
-    // -- DisabledWithHash: disabled account with a non-default password hash
+    // -- DisabledWithHash: disabled account that still has a password hash (re-enable = instant access)
     | extend _flags = iff(PersistenceType == "LocalAccount"
         and Enabled == "disabled"
-        and Hash != ""
-        and Hash != "31d6cfe0d16ae931b73c59d7e0c089c0",
+        and Hash != "",
         array_concat(_flags, dynamic(["DisabledWithHash"])), _flags)
     // -- Assemble final column and clean up
     | extend Suspicious = iff(array_length(_flags) > 0, strcat_array(_flags, ", "), "")
-    | project-away _flags, _isRealEntry
     | project
         PersistenceType,
         Name,
@@ -336,6 +730,7 @@ WindowsPersistenceOverview(
         Suspicious,
         Details,
         LastModified,
+        FirstSeen,
         SourceArtifact,
         Hostname,
         Organization,
@@ -352,12 +747,30 @@ WindowsPersistenceOverview(
 .create-or-alter function with (folder="Analysis", docstring="Returns all PersistenceType/SourceTable mappings available in WindowsPersistenceOverview().", skipvalidation="true")
 WindowsPersistenceOverviewSchema() {
     datatable(PersistenceType:string, SourceTable:string, Description:string) [
-        "(Autoruns Category)",  "WindowsSysinternalsAutoruns",               "Sysinternals Autoruns  -  Category values: Boot Execute, Codecs, Drivers, Explorer, Image Hijacks, KnownDLLs, Logon, LSA Providers, Network Providers, Office, Print Monitors, Scheduled Tasks, Services, Sidebar Gadgets, Winlogon, Winsock Providers",
-        "ScheduledTask",        "WindowsRegistryScheduledTasks",             "Scheduled tasks parsed from registry (Mtime timestamp)",
-        "StartupItem",          "WindowsPacksPersistenceStartupItems + WindowsSysStartupItems", "Startup folder/registry items (deduplicated)",
-        "WMISubscription",      "WindowsPacksPersistenceWMIEventFilters",    "WMI event filter/consumer bindings",
+        "(Autoruns Category)",  "WindowsSysinternalsAutoruns + WindowsSysinternalsAutorunsFiltered", "Sysinternals Autoruns  -  Category values: Boot Execute, Codecs, Drivers, Explorer, Image Hijacks, KnownDLLs, Logon, LSA Providers, Network Providers, Office, Print Monitors, Scheduled Tasks, Services, Sidebar Gadgets, Winlogon, Winsock Providers, WMI",
+        "ScheduledTask",        "WindowsSystemTaskSchedulerAnalysis",        "Scheduled task XML files (LastModified = file Mtime)",
+        "ScheduledTask",        "WindowsRegistryScheduledTasks",             "Scheduled tasks from the TaskCache registry (LastModified = key LastWrite; MissingSD/XmlMissing = hidden task)",
+        "Service",              "WindowsSystemServices",                     "All services incl. demand-start and disabled ones (LastModified = service key LastWrite)",
+        "StartupItem",          "WindowsSysStartupItems",                    "Run keys and startup folder items (incl. Windows.Packs.Persistence/Startup Items)",
+        "WMISubscription",      "WindowsPersistencePermanentWMIEvents",      "WMI filter/consumer bindings (incl. Windows.Packs.Persistence/WMI Event Filters)",
         "WMIProvider",          "WindowsSystemWMIProviders",                 "Registered WMI providers and their DLL paths",
-        "LocalAccount",         "WindowsForensicsSAMParsed + WindowsForensicsSAMCreateTimes", "Local user accounts from SAM (CreatedTime, LastLoginDate)",
+        "IFEODebugger",         "WindowsPersistenceDebug",                   "Image File Execution Options debugger values",
+        "AppCompatShim",        "WindowsSysAppcompatShims",                  "Installed custom shim databases",
+        "BITSJob",              "WindowsForensicsBITSJobs",                  "BITS jobs with a notify command",
+        "NetshHelper",          "WindowsRegistryNetshHelperDLLs",            "Netsh helper DLLs",
+        "COMAutoApproval",      "WindowsRegistryCOMAutoApprovalList",        "COM elevation auto-approval list",
+        "Wow64Cpu",             "WindowsPersistenceWow64cpu",                "Non-default WoW64 CPU DLLs",
+        "NetworkProvider",      "DetectRaptorWindowsRegistryNetworkProvider", "Untrusted network provider DLLs (credential theft)",
+        "BrowserExtension",     "DetectRaptorWindowsDetectionChromiumExtensionPersistenceExtensions + NativeMessagingHosts + DetectRaptorGenericDetectionBrowserExtensions", "Risky / known-bad browser extensions and native messaging hosts",
+        "PowerShellProfile",    "WindowsPersistencePowershellProfile + WindowsPersistencePowershellRegistry", "PowerShell profile scripts and registry hits",
+        "VSCodeTask",           "WindowsPersistenceVscodeTasks",             "VS Code automatic tasks",
+        "SSHAuthorizedKey",     "WindowsSshAuthorizedKeysUserKeys + WindowsSshAuthorizedKeysAdminKeys", "OpenSSH authorized_keys entries",
+        "Driver",               "WindowsSysDriversRunningDrivers + DetectRaptorWindowsDetectionLolDrivers", "Kernel driver services and loldrivers.io hits",
+        "Bootloader",           "DetectRaptorWindowsDetectionBootloaders",   "Known-bad EFI boot loaders",
+        "LocalAccount",         "WindowsSysAllUsers + WindowsForensicsSAMParsed + WindowsForensicsSAMCreateTimes", "Local accounts (AccountSource sam = only in the SAM hive)",
+        "UserProfile",          "WindowsSysUsers",                           "User profiles (ProfileList)",
+        "HiddenUser",           "WindowsRegistryHiddenUsers",                "Accounts hidden from the logon screen (SpecialAccounts\\UserList)",
+        "PrivilegedADUser",     "WindowsActiveDirectoryPrivilegedUsers",     "Members of privileged AD groups (domain controllers)",
         "LocalAdmin",           "WindowsSystemLocalAdmins",                  "Local Administrators group members"
     ]
 }

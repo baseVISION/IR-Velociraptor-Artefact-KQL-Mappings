@@ -8,7 +8,7 @@
     Tactic: string,
     Technique: string,
     Scope: string,
-    Author: dynamic,
+    Author: string,
     Matches: dynamic,
     Meta: dynamic,
     Artifact: string,
@@ -27,7 +27,7 @@
         Tactic = tostring(RawData.Tactic),
         Technique = tostring(RawData.Technique),
         Scope = tostring(RawData["_Scope"]),
-        Author = RawData["_Author"],
+        Author = iff(gettype(RawData["_Author"]) == "array", strcat_array(RawData["_Author"], ", "), tostring(RawData["_Author"])),
         Matches = RawData.Matches,
         Meta = RawData["_Meta"]
     | project
@@ -48,5 +48,4 @@
         IngestionTime
 }
 
-.alter table WindowsAnalysisCapa policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAnalysisCapa()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsAnalysisCapa policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsAnalysisCapa()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,0 +1,1 @@
+{"_artifact": "Server.Import.Extras", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"Name": "Exchange.Windows.Detection.Example", "Description": "Example detection artifact from the extras bundle.", "Author": "Example Author", "_Source": "Server.Import.ArtifactBundle"}}

@@ -1,0 +1,1 @@
+{"_artifact": "Windows.System.WMIProviders", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "_collection_time": true, "row": {"CLSID": "{00000000-1111-2222-3333-555555555555}", "Name": "vrtestProvider", "ServerType": "InprocServer32", "BinaryPath": "C:\\Windows\\Temp\\vrtest.dll"}}

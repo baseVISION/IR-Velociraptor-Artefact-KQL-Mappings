@@ -175,5 +175,4 @@
         IngestionTime
 }
 
-.alter table WindowsVeeamRestorePointsBackupFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVeeamRestorePointsBackupFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsVeeamRestorePointsBackupFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsVeeamRestorePointsBackupFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

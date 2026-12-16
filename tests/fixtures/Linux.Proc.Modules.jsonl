@@ -1,1 +1,1 @@
-{"_artifact": "Linux.Proc.Modules", "row": {"Name": "ses", "Size": 20480, "UseCount": 0, "UsedBy": null, "Status": "Live", "Address": "0x0000000000000000"}, "_allow_empty": ["UsedBy"], "_collection_time": true}
+{"_artifact": "Linux.Proc.Modules", "_source": "synthetic from artifact definition 2026-12-15", "row": {"Name": "scsi_transport_sas", "Size": 53248, "UseCount": 2, "UsedBy": "enclosure,mpt3sas", "Status": "Live", "Address": "0x0000000000000000"}, "_allow_empty": [], "_collection_time": true}

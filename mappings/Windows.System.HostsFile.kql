@@ -33,5 +33,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemHostsFile policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemHostsFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemHostsFile policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemHostsFile()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

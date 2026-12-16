@@ -4,7 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Description: string,
-    UserName: string,
+    User: string,
     DomainName: string,
     SourceIP: string,
     LogonType: string,
@@ -27,7 +27,7 @@
     | where Artifact == "Windows.EventLogs.RDPAuth"
     | extend
         Description = tostring(RawData.Description),
-        UserName = tostring(RawData.UserName),
+        User = tostring(RawData.UserName),
         DomainName = tostring(RawData.DomainName),
         SourceIP = tostring(RawData.SourceIP),
         LogonType = tostring(RawData.LogonType),
@@ -43,7 +43,7 @@
         Timestamp,
         Hostname,
         Description,
-        UserName,
+        User,
         DomainName,
         SourceIP,
         LogonType,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsRDPAuth policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRDPAuth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsRDPAuth policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsRDPAuth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

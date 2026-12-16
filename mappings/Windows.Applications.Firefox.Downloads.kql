@@ -1,22 +1,22 @@
 //ARTIFACT: Windows.Applications.Firefox.Downloads
-//NOTE: Two rows per download (moz_annos destinationFileURI -> localDirectory, metaData -> endTime/fileSize/state); Timestamp = endTime, else startTime (dateAdded)
+//NOTE: Two rows per download (moz_annos destinationFileURI -> LocalDirectory, metaData -> EndTime/FileSize/DownloadState); Timestamp = EndTime, else StartTime (dateAdded). Name = annotation name; AnnoId/AnnoFlags/AnnoExpiration/AnnoType = moz_annos id/flags/expiration/type
 .create table WindowsApplicationsFirefoxDownloads (
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    url: string,
-    localDirectory: string,
-    name: string,
-    fileSize: long,
-    state: long,
-    startTime: datetime,
-    endTime: datetime,
-    last_modified: datetime,
-    id: long,
-    place_id: long,
-    Flags: long,
-    expiration: long,
-    Type: long,
+    URL: string,
+    LocalDirectory: string,
+    Name: string,
+    FileSize: long,
+    DownloadState: long,
+    StartTime: datetime,
+    EndTime: datetime,
+    LastModified: datetime,
+    AnnoId: long,
+    PlaceId: long,
+    AnnoFlags: long,
+    AnnoExpiration: long,
+    AnnoType: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -28,38 +28,42 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.Firefox.Downloads"
     | extend
+        StartTime_ = todatetime(RawData.startTime),
+        EndTime_ = todatetime(RawData.endTime),
+        LastModified_ = todatetime(RawData.last_modified)
+    | extend
         User = tostring(RawData.User),
-        url = tostring(RawData.url),
-        localDirectory = tostring(RawData.localDirectory),
-        name = tostring(RawData.name),
-        fileSize = tolong(RawData.fileSize),
-        state = tolong(RawData.state),
-        startTime = todatetime(RawData.startTime),
-        endTime = todatetime(RawData.endTime),
-        last_modified = todatetime(RawData.last_modified),
-        id = tolong(RawData.id),
-        place_id = tolong(RawData.place_id),
-        Flags = tolong(RawData["flags"]),
-        expiration = tolong(RawData.expiration),
-        Type = tolong(RawData["type"])
-    | extend Timestamp = coalesce(endTime, startTime, Timestamp)
+        URL = tostring(RawData.url),
+        LocalDirectory = tostring(RawData.localDirectory),
+        Name = tostring(RawData.name),
+        FileSize = tolong(RawData.fileSize),
+        DownloadState = tolong(RawData.state),
+        StartTime = iff(StartTime_ < datetime(1971-01-01), datetime(null), StartTime_),
+        EndTime = iff(EndTime_ < datetime(1971-01-01), datetime(null), EndTime_),
+        LastModified = iff(LastModified_ < datetime(1971-01-01), datetime(null), LastModified_),
+        AnnoId = tolong(RawData.id),
+        PlaceId = tolong(RawData.place_id),
+        AnnoFlags = tolong(RawData["flags"]),
+        AnnoExpiration = tolong(RawData.expiration),
+        AnnoType = tolong(RawData["type"])
+    | extend Timestamp = coalesce(EndTime, StartTime, Timestamp)
     | project
         Timestamp,
         Hostname,
         User,
-        url,
-        localDirectory,
-        name,
-        fileSize,
-        state,
-        startTime,
-        endTime,
-        last_modified,
-        id,
-        place_id,
-        Flags,
-        expiration,
-        Type,
+        URL,
+        LocalDirectory,
+        Name,
+        FileSize,
+        DownloadState,
+        StartTime,
+        EndTime,
+        LastModified,
+        AnnoId,
+        PlaceId,
+        AnnoFlags,
+        AnnoExpiration,
+        AnnoType,
         Artifact,
         Organization,
         ClientId,
@@ -67,5 +71,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsFirefoxDownloads policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFirefoxDownloads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsFirefoxDownloads policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFirefoxDownloads()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

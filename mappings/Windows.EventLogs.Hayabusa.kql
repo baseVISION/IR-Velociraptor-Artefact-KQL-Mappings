@@ -1,18 +1,25 @@
 //ARTIFACT: Windows.EventLogs.Hayabusa/Results
+//NOTE: Hayabusa hits (SELECT * over the CSV/JSONL, columns depend on OutputProfile); Rule = RuleTitle, Level normalised (crit/med/info -> critical/medium/informational), EventRecordID = RecordID (join back to WindowsEventLogsEvtx on Computer+EventRecordID), Channel is Hayabusa's abbreviation (Sec, Sysmon, PwSh ...)
+//NOTE: Details = Details / AllFieldInfo (all-field-info profiles) / message (timesketch profiles): JSON object for JSONL output, the ¦-separated string for CSV; profile-specific extra columns in ExtraFields
+//NOTE: EventTime/Timestamp = Hayabusa Timestamp (datetime for timesketch) parsed in KQL; the artifact's VQL EventTime is not used (misparses the default local-offset layout). european-time output is NOT supported (dd-MM vs MM-dd ambiguous): run with iso-8601 (default), rfc-3339 or utc
 .create table WindowsEventLogsHayabusaResults (
     Timestamp: datetime,
     Hostname: string,
-    EventTimestamp: datetime,
-    Details: string,
-    EventID: int,
-    RuleTitle: string,
+    Rule: string,
     Level: string,
-    Computer: string,
+    EventID: int,
     Channel: string,
-    RecordID: long,
-    ExtraFieldInfo: string,
+    Computer: string,
+    EventRecordID: long,
+    Details: dynamic,
+    ExtraFieldInfo: dynamic,
     RuleID: string,
+    MitreTactics: string,
+    MitreTags: string,
+    RuleFile: string,
+    EvtxFile: string,
     EventTime: datetime,
+    ExtraFields: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -23,33 +30,45 @@
 .create-or-alter function RouteWindowsEventLogsHayabusaResults() {
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.Hayabusa/Results"
-    | extend 
-        EventTimestamp = todatetime(RawData.Timestamp),
-        Details = tostring(RawData.Details),
+    | extend
+        Level_ = tostring(RawData.Level),
+        Details_ = coalesce(RawData.Details, RawData.AllFieldInfo, RawData.message),
+        EventTime = todatetime(tostring(coalesce(RawData.Timestamp, RawData["datetime"])))
+    | extend EventTime = iff(EventTime < datetime(1971-01-01), datetime(null), EventTime)
+    | extend Timestamp = coalesce(EventTime, Timestamp)
+    | extend
+        Rule = tostring(RawData.RuleTitle),
+        Level = case(Level_ == 'crit', 'critical', Level_ == 'med', 'medium', Level_ == 'info', 'informational', Level_),
         EventID = toint(RawData.EventID),
-        RuleTitle = tostring(RawData.RuleTitle),
-        Level = tostring(RawData.Level),
-        Computer = tostring(RawData.Computer),
         Channel = tostring(RawData.Channel),
-        RecordID = tolong(RawData.RecordID),
-        ExtraFieldInfo = tostring(RawData.ExtraFieldInfo),
+        Computer = tostring(RawData.Computer),
+        EventRecordID = tolong(RawData.RecordID),
+        Details = iff(gettype(Details_) == 'dictionary', Details_, todynamic(tostring(Details_))),
+        ExtraFieldInfo = iff(gettype(RawData.ExtraFieldInfo) == 'dictionary', RawData.ExtraFieldInfo, todynamic(tostring(RawData.ExtraFieldInfo))),
         RuleID = tostring(RawData.RuleID),
-        EventTime = todatetime(RawData.EventTime)
-    | extend Timestamp = EventTimestamp
-    | project 
-        Timestamp, 
-        Hostname, 
-        EventTimestamp,
-        Details,
-        EventID,
-        RuleTitle,
+        MitreTactics = tostring(RawData.MitreTactics),
+        MitreTags = tostring(RawData.MitreTags),
+        RuleFile = tostring(RawData.RuleFile),
+        EvtxFile = tostring(RawData.EvtxFile),
+        ExtraFields = bag_remove_keys(RawData, dynamic(['Timestamp', 'datetime', 'RuleTitle', 'Level', 'EventID', 'Channel', 'Computer', 'RecordID', 'Details', 'AllFieldInfo', 'message', 'ExtraFieldInfo', 'RuleID', 'MitreTactics', 'MitreTags', 'RuleFile', 'EvtxFile', 'EventTime']))
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
         Level,
-        Computer,
+        EventID,
         Channel,
-        RecordID,
+        Computer,
+        EventRecordID,
+        Details,
         ExtraFieldInfo,
         RuleID,
+        MitreTactics,
+        MitreTags,
+        RuleFile,
+        EvtxFile,
         EventTime,
+        ExtraFields,
         Artifact,
         Organization,
         ClientId,
@@ -57,21 +76,18 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsHayabusaResults policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsHayabusaResults()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsEventLogsHayabusaResults policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsHayabusaResults()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.EventLogs.Hayabusa/Upload
+//NOTE: upload of the Hayabusa result file (UploadPath = client path); Timestamp = collection time (no event time in output)
 .create table WindowsEventLogsHayabusaUpload (
     Timestamp: datetime,
     Hostname: string,
+    UploadPath: string,
     Size: long,
-    Accessor: string,
-    Path: string,
-    UploadId: long,
-    StoredName: string,
-    Components: dynamic,
-    StoredSize: long,
-    Sha256: string,
-    Md5: string,
+    SHA256: string,
+    MD5: string,
+    Upload: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -82,28 +98,20 @@
 .create-or-alter function RouteWindowsEventLogsHayabusaUpload() {
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.Hayabusa/Upload"
-    | extend 
+    | extend
+        UploadPath = tostring(RawData.Uploads.Path),
         Size = tolong(RawData.Uploads.Size),
-        Accessor = tostring(RawData.Uploads.Accessor),
-        Path = tostring(RawData.Uploads.Path),
-        UploadId = tolong(RawData.Uploads.UploadId),
-        StoredName = tostring(RawData.Uploads.StoredName),
-        Components = RawData.Uploads.Components,
-        StoredSize = tolong(RawData.Uploads.StoredSize),
-        Sha256 = tostring(RawData.Uploads.sha256),
-        Md5 = tostring(RawData.Uploads.md5)
-    | project 
-        Timestamp, 
-        Hostname, 
+        SHA256 = tostring(RawData.Uploads.sha256),
+        MD5 = tostring(RawData.Uploads.md5),
+        Upload = RawData.Uploads
+    | project
+        Timestamp,
+        Hostname,
+        UploadPath,
         Size,
-        Accessor,
-        Path,
-        UploadId,
-        StoredName,
-        Components,
-        StoredSize,
-        Sha256,
-        Md5,
+        SHA256,
+        MD5,
+        Upload,
         Artifact,
         Organization,
         ClientId,
@@ -111,4 +119,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsHayabusaUpload policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsHayabusaUpload()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsEventLogsHayabusaUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsHayabusaUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

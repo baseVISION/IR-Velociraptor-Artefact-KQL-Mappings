@@ -1,11 +1,54 @@
-//ARTIFACT: Server.Hunts.CancelAndDelete/HuntFiles
+//ARTIFACT: Server.Hunts.CancelAndDelete/CancelFlows, Server.Hunts.CancelAndDelete/HuntFiles
+//NOTE: server artifact (audit trail of a hunt cancel/delete); Timestamp = collection time (no event time in output)
+//NOTE: TargetClientId/TargetFlowId = the client/flow that was cancelled or whose files were deleted (ClientId/FlowId = the server collection itself)
+.create table ServerHuntsCancelAndDeleteCancelFlows (
+    Timestamp: datetime,
+    Hostname: string,
+    HuntId: string,
+    TargetClientId: string,
+    TargetFlowId: string,
+    Cancellation: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteServerHuntsCancelAndDeleteCancelFlows() {
+    RawVelociraptorEvents
+    | where Artifact == "Server.Hunts.CancelAndDelete/CancelFlows"
+    | extend
+        HuntId = tostring(RawData.HuntId),
+        TargetClientId = tostring(RawData.client_id),
+        TargetFlowId = tostring(RawData.flow_id),
+        Cancellation = RawData.Cancellation
+    | project
+        Timestamp,
+        Hostname,
+        HuntId,
+        TargetClientId,
+        TargetFlowId,
+        Cancellation,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table ServerHuntsCancelAndDeleteCancelFlows policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerHuntsCancelAndDeleteCancelFlows()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: HuntFiles: one row per deleted file store item (SELECT * FROM hunt_delete(): Id, Type, Data, Error); the hunt id is not in the output
 .create table ServerHuntsCancelAndDeleteHuntFiles (
     Timestamp: datetime,
     Hostname: string,
-    Id: int,
     Type: string,
-    Data: dynamic,
+    VFSPath: string,
+    TargetClientId: string,
+    TargetFlowId: string,
     Error: string,
+    Data: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -16,23 +59,28 @@
 .create-or-alter function RouteServerHuntsCancelAndDeleteHuntFiles() {
     RawVelociraptorEvents
     | where Artifact == "Server.Hunts.CancelAndDelete/HuntFiles"
-    | extend 
-        Id = toint(RawData.Id),
+    | extend
         Type = tostring(RawData.Type),
-        Data = RawData.Data,
-        Error = tostring(RawData.Error)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Id,
+        VFSPath = tostring(RawData.Data.VFSPath),
+        Error = tostring(RawData.Error),
+        Data = RawData.Data
+    | extend
+        TargetClientId = extract(@"/clients/(C\.[0-9a-f]+|server)", 1, VFSPath),
+        TargetFlowId = extract(@"/collections/(F\.[A-Z0-9.]+?)(?:/|\.json|$)", 1, VFSPath)
+    | project
+        Timestamp,
+        Hostname,
         Type,
-        Data,
+        VFSPath,
+        TargetClientId,
+        TargetFlowId,
         Error,
+        Data,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table ServerHuntsCancelAndDeleteHuntFiles policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteServerHuntsCancelAndDeleteHuntFiles()","IsTransactional":false}]'
+.alter table ServerHuntsCancelAndDeleteHuntFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerHuntsCancelAndDeleteHuntFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

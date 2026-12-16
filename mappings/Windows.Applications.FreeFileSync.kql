@@ -27,8 +27,7 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsFreeFileSyncGlobalInfo policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFreeFileSyncGlobalInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsFreeFileSyncGlobalInfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFreeFileSyncGlobalInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.FreeFileSync/Latest Data Transfer, Windows.Applications.FreeFileSync/Latest_Data_Transfer
 //NOTE: 'Creating' lines of the last HTML log; Last_Session_Date is the [date time] part of the log file name (yyyy-MM-dd HHmmss, client local time), no line time: Timestamp = LastSessionTime (session start parsed from it, local time taken as UTC); upstream reads InputLogPath.FullPath which its glob does not select, so this source may return no rows
@@ -75,19 +74,18 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsFreeFileSyncLatestDataTransfer policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFreeFileSyncLatestDataTransfer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsFreeFileSyncLatestDataTransfer policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFreeFileSyncLatestDataTransfer()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.FreeFileSync/FileUpload
-//NOTE: FreeFileSync log files collected; Timestamp = MTime
+//NOTE: FreeFileSync log files collected; Timestamp = Mtime
 .create table WindowsApplicationsFreeFileSyncFileUpload (
     Timestamp: datetime,
     Hostname: string,
-    MTime: datetime,
+    Mtime: datetime,
     OSPath: string,
     Size: long,
-    BTime: datetime,
-    ATime: datetime,
+    Btime: datetime,
+    Atime: datetime,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -100,21 +98,21 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.FreeFileSync/FileUpload"
     | extend
-        MTime = todatetime(RawData.MTime),
+        Mtime = todatetime(RawData.MTime),
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
-        BTime = todatetime(RawData.BTime),
-        ATime = todatetime(RawData.ATime),
+        Btime = todatetime(RawData.BTime),
+        Atime = todatetime(RawData.ATime),
         Upload = RawData.Upload
-    | extend Timestamp = coalesce(MTime, Timestamp)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
-        MTime,
+        Mtime,
         OSPath,
         Size,
-        BTime,
-        ATime,
+        Btime,
+        Atime,
         Upload,
         Artifact,
         Organization,
@@ -123,5 +121,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsFreeFileSyncFileUpload policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFreeFileSyncFileUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsFreeFileSyncFileUpload policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsFreeFileSyncFileUpload()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

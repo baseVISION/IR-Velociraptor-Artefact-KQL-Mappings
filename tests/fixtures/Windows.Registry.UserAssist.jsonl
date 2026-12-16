@@ -1,0 +1,2 @@
+{"_artifact": "Windows.Registry.UserAssist", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": [], "row": {"Name": "c:\\users\\vrtest\\downloads\\vrtest.exe", "User": "vrtest", "LastExecution": "2026-12-14T09:12:44.123Z", "NumberOfExecutions": 3}}
+{"_artifact": "Windows.Registry.UserAssist", "_source": "synthetic from artifact definition 2026-12-15", "_allow_empty": ["LastExecution"], "_collection_time": true, "row": {"Name": "{1ac14e77-02e7-4e5d-b744-2eb1ae5198b7}\\cmd.exe", "User": "vrtest", "LastExecution": "", "NumberOfExecutions": 0}}

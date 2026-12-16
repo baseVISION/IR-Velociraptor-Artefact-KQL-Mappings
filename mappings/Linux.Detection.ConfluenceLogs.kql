@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Detection.ConfluenceLogs
-//NOTE: log lines matching OGNL/${ injection strings or known attacker IPs (CVE-2022-26134); LogTime parsed from the line (ISO/IIS prefix = UTC, classic syslog = host local time with the IngestionTime year, Apache/nginx [dd/Mon/yyyy:HH:MM:SS +zone] -> UTC); Timestamp = LogTime, collection time if the line has no recognised time
+//NOTE: log lines matching OGNL/${ injection strings or known attacker IPs (CVE-2022-26134); LogTime parsed from the line (ISO/IIS/log4j prefix incl. ',123' fraction: UTC if no offset - Confluence's own log4j lines are server local time, classic syslog = host local time with the IngestionTime year, Apache/nginx [dd/Mon/yyyy:HH:MM:SS +zone] -> UTC); Timestamp = LogTime, collection time if the line has no recognised time
 .create table LinuxDetectionConfluenceLogs (
     Timestamp: datetime,
     Hostname: string,
@@ -16,10 +16,20 @@
 .create-or-alter function RouteLinuxDetectionConfluenceLogs() {
     RawVelociraptorEvents
     | where Artifact == "Linux.Detection.ConfluenceLogs"
-    | extend LogTimeParsed = coalesce(coalesce(todatetime(extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d\S*)', 1, tostring(RawData.Line))), iff(isnotempty(extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line))), todatetime(strcat(getyear(IngestionTime), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^(\w{3})\s', 1, tostring(RawData.Line))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^\w{3}\s+(\d{1,2})\s', 1, tostring(RawData.Line)))), 'dd'), ' ', extract(@'^\w{3}\s+\d{1,2}\s+(\d\d:\d\d:\d\d)', 1, tostring(RawData.Line)))), datetime(null))), todatetime(strcat(extract(@'^\d{1,2}/\w{3}/(\d{4}):', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))), '-', format_datetime(make_datetime(2000, indexof('JanFebMarAprMayJunJulAugSepOctNovDec', extract(@'^\d{1,2}/(\w{3})/', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))) / 3 + 1, 1), 'MM'), '-', format_datetime(make_datetime(2000, 1, toint(extract(@'^(\d{1,2})/', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))))), 'dd'), ' ', extract(@':(\d\d:\d\d:\d\d)', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line))))) - (coalesce(toint(extract(@'([+-]\d\d)\d\d$', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))), 0) * 1h + iff(extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)) matches regex @'-\d{4}$', -1, 1) * coalesce(toint(extract(@'[+-]\d\d(\d\d)$', 1, extract(@'\[(\d{1,2}/\w{3}/\d{4}:\d\d:\d\d:\d\d [+-]\d{4})\]', 1, tostring(RawData.Line)))), 0) * 1m))
+    | extend Line = tostring(RawData.Line)
+    | extend
+        Iso_ = extract(@'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d)(?:[.,]\d+)?(Z|[+-]\d\d:?\d\d)?', 0, Line),
+        Sys_ = extract_all(@'^(\w{3})\s+(\d{1,2})\s+(\d\d:\d\d:\d\d)', Line)[0],
+        Clf_ = extract_all(@'\[(\d{1,2})/(\w{3})/(\d{4}):(\d\d:\d\d:\d\d) ([+-])(\d\d)(\d\d)\]', Line)[0]
+    | extend
+        SysMon_ = indexof('JanFebMarAprMayJunJulAugSepOctNovDec', tostring(Sys_[0])),
+        ClfMon_ = indexof('JanFebMarAprMayJunJulAugSepOctNovDec', tostring(Clf_[1]))
+    | extend LogTimeParsed = coalesce(
+        todatetime(replace_string(Iso_, ',', '.')),
+        iff(SysMon_ >= 0 and SysMon_ % 3 == 0, make_datetime(getyear(IngestionTime), SysMon_ / 3 + 1, toint(Sys_[1])) + totimespan(tostring(Sys_[2])), datetime(null)),
+        iff(ClfMon_ >= 0 and ClfMon_ % 3 == 0, make_datetime(toint(Clf_[2]), ClfMon_ / 3 + 1, toint(Clf_[0])) + totimespan(tostring(Clf_[3])) - iff(tostring(Clf_[4]) == '-', -1, 1) * (toint(Clf_[5]) * 1h + toint(Clf_[6]) * 1m), datetime(null)))
     | extend
         LogTime = iff(LogTimeParsed > IngestionTime + 1d, datetime_add('year', -1, LogTimeParsed), LogTimeParsed),
-        Line = tostring(RawData.Line),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(LogTime, Timestamp)
     | project
@@ -35,5 +45,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionConfluenceLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionConfluenceLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionConfluenceLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionConfluenceLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

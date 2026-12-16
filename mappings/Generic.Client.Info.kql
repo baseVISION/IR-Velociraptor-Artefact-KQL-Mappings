@@ -1,4 +1,5 @@
 //ARTIFACT: Generic.Client.Info/WindowsInfo
+//NOTE: 'Network Info' is a VQL subquery column (one adapter -> dict, several -> array); NetworkInterfaces is always an array, IPAddresses the flat list of all adapter IPs (Windows emits them joined with ", "). Timestamp = collection time (no event time in output)
 .create table GenericClientInfoWindowsInfo (
     Timestamp: datetime,
     Hostname: string,
@@ -7,6 +8,7 @@
     Domain: string,
     DomainRole: string,
     TotalPhysicalMemory: long,
+    IPAddresses: dynamic,
     NetworkInterfaces: dynamic,
     Artifact: string,
     Organization: string,
@@ -18,48 +20,55 @@
 .create-or-alter function RouteGenericClientInfoWindowsInfo() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.Info/WindowsInfo"
-    | extend 
-        ComputerName = tostring(RawData.["Computer Info"].Name),
-        DNSHostName = tostring(RawData.["Computer Info"].DNSHostName),
-        Domain = tostring(RawData.["Computer Info"].Domain),
-        DomainRole = tostring(RawData.["Computer Info"].DomainRole),
-        TotalPhysicalMemory = tolong(RawData.["Computer Info"].TotalPhysicalMemory),
-        NetworkInterfaces = RawData.["Network Info"]
-    | project 
-        Timestamp, 
-        Hostname, 
-        ComputerName, 
-        DNSHostName, 
-        Domain, 
-        DomainRole, 
-        TotalPhysicalMemory, 
+    | extend
+        ComputerName = tostring(RawData["Computer Info"].Name),
+        DNSHostName = tostring(RawData["Computer Info"].DNSHostName),
+        Domain = tostring(RawData["Computer Info"].Domain),
+        DomainRole = tostring(RawData["Computer Info"].DomainRole),
+        TotalPhysicalMemory = tolong(RawData["Computer Info"].TotalPhysicalMemory),
+        NetworkInterfaces = iff(gettype(RawData["Network Info"]) == "array", RawData["Network Info"], iff(isnull(RawData["Network Info"]), dynamic(null), pack_array(RawData["Network Info"])))
+    | mv-apply Nic_ = NetworkInterfaces on (
+        mv-expand Ip_ = split(tostring(Nic_.IPAddresses), ", ") to typeof(string)
+        | where isnotempty(Ip_)
+        | summarize IPAddresses = make_list(Ip_)
+    )
+    | project
+        Timestamp,
+        Hostname,
+        ComputerName,
+        DNSHostName,
+        Domain,
+        DomainRole,
+        TotalPhysicalMemory,
+        IPAddresses,
         NetworkInterfaces,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericClientInfoWindowsInfo policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientInfoWindowsInfo()","IsTransactional":false}]'
+.alter table GenericClientInfoWindowsInfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientInfoWindowsInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
-//ARTIFACT: Generic.Client.Info/BasicInformation 
+//ARTIFACT: Generic.Client.Info/BasicInformation
+//NOTE: ClientName/ClientVersion/BuildTime/BuildURL/InstallTime describe the Velociraptor client binary (config.Version); InstallTime is epoch seconds (0 = unknown -> null). Timestamp = collection time (no event time in output)
 .create table GenericClientInfoBasicInformation (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    BuildTime: datetime,
-    Version: string,
+    Fqdn: string,
     OS: string,
-    Architecture: string,
     Platform: string,
     PlatformVersion: string,
     KernelVersion: string,
-    Fqdn: string,
-    MACAddresses: dynamic,
+    Architecture: string,
+    MacAddresses: dynamic,
     Labels: dynamic,
-    build_url: string,
-    install_time: datetime,
+    ClientName: string,
+    ClientVersion: string,
+    BuildTime: datetime,
+    InstallTime: datetime,
+    BuildURL: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -70,51 +79,53 @@
 .create-or-alter function RouteGenericClientInfoBasicInformation() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.Info/BasicInformation"
-    | extend 
-        Name = tostring(RawData.Name),
-        BuildTime = todatetime(RawData.BuildTime),
-        Version = tostring(RawData.Version),
+    | extend
+        Fqdn = tostring(RawData.Fqdn),
         OS = tostring(RawData.OS),
-        Architecture = tostring(RawData.Architecture),
         Platform = tostring(RawData.Platform),
         PlatformVersion = tostring(RawData.PlatformVersion),
         KernelVersion = tostring(RawData.KernelVersion),
-        Fqdn = tostring(RawData.Fqdn),
-        MACAddresses = RawData.MACAddresses,
+        Architecture = tostring(RawData.Architecture),
+        MacAddresses = RawData.MACAddresses,
         Labels = RawData.Labels,
-        build_url = tostring(RawData.build_url),
-        install_time = todatetime(RawData.install_time)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        BuildTime,
-        Version,
+        ClientName = tostring(RawData.Name),
+        ClientVersion = tostring(RawData.Version),
+        BuildTime = todatetime(RawData.BuildTime),
+        InstallTime = iff(tolong(RawData.install_time) > 0, unixtime_seconds_todatetime(tolong(RawData.install_time)), datetime(null)),
+        BuildURL = tostring(RawData.build_url)
+    | project
+        Timestamp,
+        Hostname,
+        Fqdn,
         OS,
-        Architecture,
         Platform,
         PlatformVersion,
         KernelVersion,
-        Fqdn,
-        MACAddresses,
+        Architecture,
+        MacAddresses,
         Labels,
-        build_url,
-        install_time,
+        ClientName,
+        ClientVersion,
+        BuildTime,
+        InstallTime,
+        BuildURL,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericClientInfoBasicInformation policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientInfoBasicInformation()","IsTransactional":false}]'
+.alter table GenericClientInfoBasicInformation policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientInfoBasicInformation()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Client.Info/DetailedInfo
+//NOTE: key/value rows of info(); ValueTime = BootTime (epoch seconds) / ClientStart (ISO) as datetime. Timestamp = collection time (no event time in output)
 .create table GenericClientInfoDetailedInfo (
     Timestamp: datetime,
     Hostname: string,
     Param: string,
     Value: string,
+    ValueTime: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -125,24 +136,28 @@
 .create-or-alter function RouteGenericClientInfoDetailedInfo() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.Info/DetailedInfo"
-    | extend 
+    | extend
         Param = tostring(RawData.Param),
         Value = tostring(RawData.Value)
-    | project 
-        Timestamp, 
-        Hostname, 
+    | extend
+        ValueTime = case(Param == "BootTime" and tolong(RawData.Value) > 0, unixtime_seconds_todatetime(tolong(RawData.Value)), Param == "ClientStart", todatetime(Value), datetime(null))
+    | project
+        Timestamp,
+        Hostname,
         Param,
         Value,
+        ValueTime,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericClientInfoDetailedInfo policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientInfoDetailedInfo()","IsTransactional":false}]'
+.alter table GenericClientInfoDetailedInfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientInfoDetailedInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Client.Info/LinuxInfo
+//NOTE: 'Network Info' is a VQL subquery column (one interface -> dict, several -> array); NetworkInterfaces is always an array, IPAddresses the flat list of all interface addresses (CIDR form). Timestamp = collection time (no event time in output)
 .create table GenericClientInfoLinuxInfo (
     Timestamp: datetime,
     Hostname: string,
@@ -151,7 +166,8 @@
     TotalSharedMemory: long,
     TotalSwap: long,
     FreeSwap: long,
-    NetworkInfo: dynamic,
+    IPAddresses: dynamic,
+    NetworkInterfaces: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -162,38 +178,46 @@
 .create-or-alter function RouteGenericClientInfoLinuxInfo() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.Info/LinuxInfo"
-    | extend 
-        TotalPhysicalMemory = tolong(RawData.["Computer Info"].TotalPhysicalMemory),
-        TotalFreeMemory = tolong(RawData.["Computer Info"].TotalFreeMemory),
-        TotalSharedMemory = tolong(RawData.["Computer Info"].TotalSharedMemory),
-        TotalSwap = tolong(RawData.["Computer Info"].TotalSwap),
-        FreeSwap = tolong(RawData.["Computer Info"].FreeSwap),
-        NetworkInfo = RawData.["Network Info"]
-    | project 
-        Timestamp, 
-        Hostname, 
+    | extend
+        TotalPhysicalMemory = tolong(RawData["Computer Info"].TotalPhysicalMemory),
+        TotalFreeMemory = tolong(RawData["Computer Info"].TotalFreeMemory),
+        TotalSharedMemory = tolong(RawData["Computer Info"].TotalSharedMemory),
+        TotalSwap = tolong(RawData["Computer Info"].TotalSwap),
+        FreeSwap = tolong(RawData["Computer Info"].FreeSwap),
+        NetworkInterfaces = iff(gettype(RawData["Network Info"]) == "array", RawData["Network Info"], iff(isnull(RawData["Network Info"]), dynamic(null), pack_array(RawData["Network Info"])))
+    | mv-apply Nic_ = NetworkInterfaces on (
+        mv-expand Ip_ = iff(gettype(Nic_.IPAddresses) == "array", Nic_.IPAddresses, pack_array(Nic_.IPAddresses)) to typeof(string)
+        | where isnotempty(Ip_)
+        | summarize IPAddresses = make_list(Ip_)
+    )
+    | project
+        Timestamp,
+        Hostname,
         TotalPhysicalMemory,
         TotalFreeMemory,
         TotalSharedMemory,
         TotalSwap,
         FreeSwap,
-        NetworkInfo,
+        IPAddresses,
+        NetworkInterfaces,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericClientInfoLinuxInfo policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientInfoLinuxInfo()","IsTransactional":false}]'
+.alter table GenericClientInfoLinuxInfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientInfoLinuxInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Generic.Client.Info/Users
+//NOTE: rows of Windows.Sys.Users (ProfileList): User = LookupSIDCache name (empty if the SID cannot be resolved), UserSID = basename of the ProfileList key; Timestamp = LastLogin = ProfileList key last write (approx. last profile load)
 .create table GenericClientInfoUsers (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Description: string,
+    User: string,
+    UserSID: string,
     LastLogin: datetime,
+    RegistryKey: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -204,21 +228,26 @@
 .create-or-alter function RouteGenericClientInfoUsers() {
     RawVelociraptorEvents
     | where Artifact == "Generic.Client.Info/Users"
-    | extend 
-        Name = tostring(RawData.Name),
-        Description = tostring(RawData.Description),
+    | extend
+        User = tostring(RawData.Name),
+        RegistryKey = tostring(RawData.Description),
         LastLogin = todatetime(RawData.LastLogin)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Description,
+    | extend
+        UserSID = tostring(split(RegistryKey, "\\")[-1]),
+        LastLogin = iff(LastLogin < datetime(1971-01-01), datetime(null), LastLogin)
+    | extend Timestamp = coalesce(LastLogin, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        User,
+        UserSID,
         LastLogin,
+        RegistryKey,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericClientInfoUsers policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientInfoUsers()","IsTransactional":false}]'
+.alter table GenericClientInfoUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientInfoUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

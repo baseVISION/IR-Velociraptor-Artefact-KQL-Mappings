@@ -9,7 +9,7 @@
     Modifed: datetime,
     ZipPath: string,
     SHA256: string,
-    Md5: string,
+    MD5: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -27,7 +27,7 @@
         Modifed = todatetime(RawData.Modifed),
         ZipPath = tostring(RawData.ZipPath),
         SHA256 = tostring(RawData.SHA256),
-        Md5 = tostring(RawData.Md5)
+        MD5 = tostring(RawData.Md5)
     | extend Timestamp = coalesce(Modifed, Timestamp)
     | project
         Timestamp,
@@ -38,7 +38,7 @@
         Modifed,
         ZipPath,
         SHA256,
-        Md5,
+        MD5,
         Artifact,
         Organization,
         ClientId,

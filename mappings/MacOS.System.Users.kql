@@ -7,13 +7,13 @@
     RealName: string,
     Uid: string,
     Gid: string,
-    UUid: string,
+    UUID: string,
     UserShell: string,
-    HomeDir: string,
+    Homedir: string,
     AppleId: string,
     CreationTime: datetime,
     PasswordLastSetTime: datetime,
-    FailedLoginCount: long,
+    FailedLoginCount: int,
     FailedLoginTimestamp: datetime,
     Artifact: string,
     Organization: string,
@@ -30,13 +30,13 @@
         RealName = tostring(RawData.RealName),
         Uid = tostring(RawData.Uid),
         Gid = tostring(RawData.Gid),
-        UUid = tostring(RawData.UUid),
+        UUID = tostring(RawData.UUid),
         UserShell = tostring(RawData.UserShell),
-        HomeDir = tostring(RawData.HomeDir),
+        Homedir = tostring(RawData.HomeDir),
         AppleId = tostring(RawData.AppleId),
         CreationTime = todatetime(RawData.CreationTime),
         PasswordLastSetTime = todatetime(RawData.PasswordLastSetTime),
-        FailedLoginCount = tolong(RawData.FailedLoginCount),
+        FailedLoginCount = toint(RawData.FailedLoginCount),
         FailedLoginTimestamp = todatetime(RawData.FailedLoginTimestamp)
     | extend Timestamp = coalesce(CreationTime, Timestamp)
     | project
@@ -46,9 +46,9 @@
         RealName,
         Uid,
         Gid,
-        UUid,
+        UUID,
         UserShell,
-        HomeDir,
+        Homedir,
         AppleId,
         CreationTime,
         PasswordLastSetTime,
@@ -61,5 +61,4 @@
         IngestionTime
 }
 
-.alter table MacOSSystemUsers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table MacOSSystemUsers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteMacOSSystemUsers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

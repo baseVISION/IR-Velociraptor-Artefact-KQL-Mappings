@@ -1,10 +1,15 @@
 //ARTIFACT: IRIS.Sync.Asset
+//NOTE: SERVER artifact (ClientId "server", Hostname empty): the synced host is AssetName/AssetIP. Timestamp = run time (no event time in output). IrisAssetId falls back to the asset_id in the IRIS response when the client metadata read-back is empty.
 .create table IRISSyncAsset (
     Timestamp: datetime,
     Hostname: string,
+    AssetName: string,
+    AssetIP: string,
     Action: string,
     Result: string,
-    IRIS_AssetId: string,
+    IrisAssetId: string,
+    CompromiseStatusId: int,
+    HttpStatus: int,
     AssetProperties: dynamic,
     RawEvent: dynamic,
     Artifact: string,
@@ -17,25 +22,33 @@
 .create-or-alter function RouteIRISSyncAsset() {
     RawVelociraptorEvents
     | where Artifact == "IRIS.Sync.Asset"
-    | extend 
+    | extend
+        AssetName = tostring(RawData.AssetProperties.asset_name),
+        AssetIP = tostring(RawData.AssetProperties.asset_ip),
         Action = tostring(RawData.Action),
         Result = tostring(RawData.Result),
-        IRIS_AssetId = tostring(RawData.IRIS_AssetId),
+        IrisAssetId = coalesce(tostring(RawData.IRIS_AssetId), tostring(RawData.AssetProperties.asset_id)),
+        CompromiseStatusId = toint(RawData.AssetProperties.asset_compromise_status_id),
+        HttpStatus = toint(RawData._rawEvent.Response),
         AssetProperties = RawData.AssetProperties,
         RawEvent = RawData._rawEvent
-    | project 
-        Timestamp, 
-        Hostname, 
+    | project
+        Timestamp,
+        Hostname,
+        AssetName,
+        AssetIP,
         Action,
         Result,
-        IRIS_AssetId,
+        IrisAssetId,
+        CompromiseStatusId,
+        HttpStatus,
         AssetProperties,
         RawEvent,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table IRISSyncAsset policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteIRISSyncAsset()","IsTransactional":false}]'
+.alter table IRISSyncAsset policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteIRISSyncAsset()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,10 +1,14 @@
 //ARTIFACT: Server.Orgs.NewOrg
+//NOTE: SERVER artifact; the only result is the collect_client() response of the initial server collection in the new org. The new org id/name is only in the flow log. Timestamp = collection time (no event time in output).
 .create table ServerOrgsNewOrg (
     Timestamp: datetime,
     Hostname: string,
-    Organization: string,
+    InitialFlowId: string,
+    InitialArtifacts: dynamic,
+    Creator: string,
     CollectClientResult: dynamic,
     Artifact: string,
+    Organization: string,
     ClientId: string,
     FlowId: string,
     IngestionTime: datetime
@@ -13,17 +17,24 @@
 .create-or-alter function RouteServerOrgsNewOrg() {
     RawVelociraptorEvents
     | where Artifact == "Server.Orgs.NewOrg"
-    | extend 
-        CollectClientResult = RawData.["collect_client(artifacts=InitialArtifacts.Artifact, client_id=\"server\")"]
-    | project 
-        Timestamp, 
-        Hostname, 
-        Organization,
+    | extend
+        CollectClientResult = RawData["collect_client(artifacts=InitialArtifacts.Artifact, client_id=\"server\")"]
+    | extend
+        InitialFlowId = tostring(CollectClientResult.flow_id),
+        InitialArtifacts = CollectClientResult.request.artifacts,
+        Creator = tostring(CollectClientResult.request.creator)
+    | project
+        Timestamp,
+        Hostname,
+        InitialFlowId,
+        InitialArtifacts,
+        Creator,
         CollectClientResult,
         Artifact,
-        ClientId, 
-        FlowId, 
+        Organization,
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table ServerOrgsNewOrg policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteServerOrgsNewOrg()","IsTransactional":false}]'
+.alter table ServerOrgsNewOrg policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerOrgsNewOrg()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

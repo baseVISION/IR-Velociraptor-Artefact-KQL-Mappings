@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemCmdShell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCmdShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemCmdShell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemCmdShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

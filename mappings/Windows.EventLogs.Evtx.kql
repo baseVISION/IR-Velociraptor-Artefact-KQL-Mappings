@@ -1,23 +1,28 @@
 //ARTIFACT: Windows.EventLogs.Evtx
+//NOTE: Timestamp = System.TimeCreated.SystemTime with microsecond precision (the artifact's TimeCreated is truncated to whole seconds, used only as fallback)
+//NOTE: UserData holds the payload of events without EventData (1102 log cleared, TerminalServices LSM 21-25, SMBServer, WMI-Activity, AppLocker ...); UserSID = System.Security.UserID (account the event is logged under, empty for most Security events)
+//NOTE: EventLevel = System.Level (0/4 information, 3 warning, 2 error, 1 critical); Pid/ThreadID = logging process/thread; System keeps only the untyped System fields (Provider, Version, Correlation, Security)
 .create table WindowsEventLogsEvtx (
     Timestamp: datetime,
     Hostname: string,
     EventID: int,
     Channel: string,
     Provider: string,
+    Computer: string,
+    UserSID: string,
+    EventRecordID: long,
     Message: string,
     EventData: dynamic,
-    Computer: string,
-    Level: int,
-    Keywords: string,
-    ProcessID: int,
-    ThreadID: int,
+    UserData: dynamic,
+    EventLevel: int,
     Task: int,
     Opcode: int,
+    Keywords: string,
+    Pid: long,
+    ThreadID: long,
+    ActivityID: string,
     OSPath: string,
-    EventRecordID: long,
     System: dynamic,
-    TimeCreated: datetime,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,43 +34,49 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.EventLogs.Evtx"
     | extend
-        TimeCreated = todatetime(RawData.TimeCreated)
+        EventTime_ = coalesce(unixtime_microseconds_todatetime(tolong(todouble(RawData.System.TimeCreated.SystemTime) * 1000000)), todatetime(RawData.TimeCreated))
+    | extend EventTime_ = iff(EventTime_ < datetime(1971-01-01), datetime(null), EventTime_)
+    | extend Timestamp = coalesce(EventTime_, Timestamp)
     | extend
-        Timestamp = TimeCreated,
         EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
         Provider = tostring(RawData.System.Provider.Name),
-        Level = toint(RawData.System.Level),
-        Keywords = tostring(RawData.System.Keywords),
-        Message = tostring(RawData.Message),
         Computer = tostring(RawData.System.Computer),
-        ProcessID = toint(RawData.System.Execution.ProcessID),
-        ThreadID = toint(RawData.System.Execution.ThreadID),
+        UserSID = tostring(RawData.System.Security.UserID),
+        EventRecordID = tolong(RawData.EventRecordID),
+        Message = tostring(RawData.Message),
+        EventData = RawData.EventData,
+        UserData = RawData.UserData,
+        EventLevel = toint(RawData.System.Level),
         Task = toint(RawData.System.Task),
         Opcode = toint(RawData.System.Opcode),
+        Keywords = tostring(RawData.System.Keywords),
+        Pid = tolong(RawData.System.Execution.ProcessID),
+        ThreadID = tolong(RawData.System.Execution.ThreadID),
+        ActivityID = tostring(RawData.System.Correlation.ActivityID),
         OSPath = tostring(RawData.OSPath),
-        EventRecordID = tolong(RawData.EventRecordID),
-        EventData = RawData.EventData,
-        System = RawData.System
-    | project 
+        System = bag_remove_keys(RawData.System, dynamic(['EventID', 'Channel', 'Computer', 'Level', 'Keywords', 'Execution', 'Task', 'Opcode', 'EventRecordID', 'TimeCreated']))
+    | project
         Timestamp,
         Hostname,
         EventID,
         Channel,
         Provider,
+        Computer,
+        UserSID,
+        EventRecordID,
         Message,
         EventData,
-        Computer,
-        Level,
-        Keywords,
-        ProcessID,
-        ThreadID,
+        UserData,
+        EventLevel,
         Task,
         Opcode,
+        Keywords,
+        Pid,
+        ThreadID,
+        ActivityID,
         OSPath,
-        EventRecordID,
         System,
-        TimeCreated,
         Artifact,
         Organization,
         ClientId,
@@ -73,4 +84,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsEvtx policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteWindowsEventLogsEvtx()","IsTransactional":false}]'
+.alter table WindowsEventLogsEvtx policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsEvtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

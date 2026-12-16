@@ -8,7 +8,7 @@
     Ppid: long,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     TokenIsElevated: bool,
     MscoreeImport: string,
     EnvDisabled: bool,
@@ -31,7 +31,7 @@
         Ppid = tolong(RawData.Ppid),
         Exe = tostring(RawData.Exe),
         CommandLine = tostring(RawData.CommandLine),
-        Username = tostring(RawData.Username),
+        User = tostring(RawData.Username),
         TokenIsElevated = tobool(RawData.TokenIsElevated),
         MscoreeImport = tostring(RawData.MscoreeImport),
         EnvDisabled = tobool(RawData.EnvDisabled),
@@ -46,7 +46,7 @@
         Ppid,
         Exe,
         CommandLine,
-        Username,
+        User,
         TokenIsElevated,
         MscoreeImport,
         EnvDisabled,
@@ -60,5 +60,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemIsClrProcess policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemIsClrProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemIsClrProcess policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemIsClrProcess()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

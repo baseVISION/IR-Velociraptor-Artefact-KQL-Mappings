@@ -11,7 +11,7 @@
     Btime: datetime,
     Ctime: datetime,
     Atime: datetime,
-    Data: string,
+    FileContent: string,
     FullPath: string,
     ModTime: datetime,
     Artifact: string,
@@ -33,7 +33,7 @@
         Btime = todatetime(RawData.Btime),
         Ctime = todatetime(RawData.Ctime),
         Atime = todatetime(RawData.Atime),
-        Data = tostring(RawData.Data),
+        FileContent = tostring(RawData.Data),
         FullPath = tostring(RawData.FullPath),
         ModTime = todatetime(RawData.ModTime)
     | extend Timestamp = coalesce(Mtime, Timestamp)
@@ -48,7 +48,7 @@
         Btime,
         Ctime,
         Atime,
-        Data,
+        FileContent,
         FullPath,
         ModTime,
         Artifact,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionRemoteIconForcedAuth policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionRemoteIconForcedAuth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionRemoteIconForcedAuth policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionRemoteIconForcedAuth()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -1,13 +1,13 @@
 //ARTIFACT: Windows.Detection.Mutants/Handles
+//NOTE: Timestamp = collection time (no event time in output); one row per open Mutant handle; MutantName = object path of the mutant (the IOC); Type is always 'Mutant' and not mapped
 .create table WindowsDetectionMutantsHandles (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Type: string,
+    MutantName: string,
+    ProcessName: string,
+    Pid: long,
     Exe: string,
-    ProcPid: int,
-    ProcName: string,
-    Handle: int,
+    Handle: long,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -18,21 +18,19 @@
 .create-or-alter function RouteWindowsDetectionMutantsHandles() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.Mutants/Handles"
-    | extend 
-        Name = tostring(RawData.Name),
-        Type = tostring(RawData.Type),
+    | extend
+        MutantName = tostring(RawData.Name),
+        ProcessName = tostring(RawData.ProcName),
+        Pid = tolong(RawData.ProcPid),
         Exe = tostring(RawData.Exe),
-        ProcPid = toint(RawData.ProcPid),
-        ProcName = tostring(RawData.ProcName),
-        Handle = toint(RawData.Handle)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Type,
+        Handle = tolong(RawData.Handle)
+    | project
+        Timestamp,
+        Hostname,
+        MutantName,
+        ProcessName,
+        Pid,
         Exe,
-        ProcPid,
-        ProcName,
         Handle,
         Artifact,
         Organization,
@@ -41,14 +39,14 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMutantsHandles policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMutantsHandles()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsDetectionMutantsHandles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMutantsHandles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Detection.Mutants/ObjectTree
+//NOTE: Timestamp = collection time (no event time in output); winobj() objects of Type 'Mutant' (Type always 'Mutant', not mapped); MutantName = object-manager path
 .create table WindowsDetectionMutantsObjectTree (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
-    Type: string,
+    MutantName: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -59,14 +57,12 @@
 .create-or-alter function RouteWindowsDetectionMutantsObjectTree() {
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.Mutants/ObjectTree"
-    | extend 
-        Name = tostring(RawData.Name),
-        Type = tostring(RawData.Type)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
-        Type,
+    | extend
+        MutantName = tostring(RawData.Name)
+    | project
+        Timestamp,
+        Hostname,
+        MutantName,
         Artifact,
         Organization,
         ClientId,
@@ -74,4 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionMutantsObjectTree policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMutantsObjectTree()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsDetectionMutantsObjectTree policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionMutantsObjectTree()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

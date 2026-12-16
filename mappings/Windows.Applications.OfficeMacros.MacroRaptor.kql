@@ -76,5 +76,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsOfficeMacrosMacroRaptor policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeMacrosMacroRaptor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsOfficeMacrosMacroRaptor policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsOfficeMacrosMacroRaptor()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

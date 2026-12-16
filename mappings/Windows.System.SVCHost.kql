@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemSVCHost policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemSVCHost()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemSVCHost policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemSVCHost()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

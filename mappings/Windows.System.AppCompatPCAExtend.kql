@@ -3,7 +3,7 @@
 .create table WindowsSystemAppCompatPCAExtendAppLaunchDic (
     Timestamp: datetime,
     Hostname: string,
-    ExePath: string,
+    Exe: string,
     LastExecuted: datetime,
     SourceFile: string,
     Artifact: string,
@@ -17,14 +17,14 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.AppCompatPCAExtend/AppLaunchDic"
     | extend
-        ExePath = tostring(RawData.ExePath),
+        Exe = tostring(RawData.ExePath),
         LastExecuted = todatetime(RawData.LastExecuted),
         SourceFile = tostring(RawData.SourceFile)
     | extend Timestamp = coalesce(LastExecuted, Timestamp)
     | project
         Timestamp,
         Hostname,
-        ExePath,
+        Exe,
         LastExecuted,
         SourceFile,
         Artifact,
@@ -34,15 +34,14 @@
         IngestionTime
 }
 
-.alter table WindowsSystemAppCompatPCAExtendAppLaunchDic policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAppCompatPCAExtendAppLaunchDic()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemAppCompatPCAExtendAppLaunchDic policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAppCompatPCAExtendAppLaunchDic()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.System.AppCompatPCAExtend/GeneralDB
 //NOTE: PcaGeneralDb0.txt runtime events; RunStatusLabel 1 Launched / 2 Abnormal Exit / 3 PCA Resolved; Timestamp = RuntimeTimestamp (UTC)
 .create table WindowsSystemAppCompatPCAExtendGeneralDB (
     Timestamp: datetime,
     Hostname: string,
-    ExePath: string,
+    Exe: string,
     RuntimeTimestamp: datetime,
     RunStatus: string,
     RunStatusLabel: string,
@@ -63,7 +62,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.System.AppCompatPCAExtend/GeneralDB"
     | extend
-        ExePath = tostring(RawData.ExePath),
+        Exe = tostring(RawData.ExePath),
         RuntimeTimestamp = todatetime(RawData.RuntimeTimestamp),
         RunStatus = tostring(RawData.RunStatus),
         RunStatusLabel = tostring(RawData.RunStatusLabel),
@@ -77,7 +76,7 @@
     | project
         Timestamp,
         Hostname,
-        ExePath,
+        Exe,
         RuntimeTimestamp,
         RunStatus,
         RunStatusLabel,
@@ -94,5 +93,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemAppCompatPCAExtendGeneralDB policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAppCompatPCAExtendGeneralDB()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsSystemAppCompatPCAExtendGeneralDB policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemAppCompatPCAExtendGeneralDB()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

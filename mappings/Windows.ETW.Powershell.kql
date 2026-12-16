@@ -13,7 +13,7 @@
     PSUser: string,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     Pid: long,
     EventTime: datetime,
     Detection: dynamic,
@@ -41,7 +41,7 @@
         PSUser = tostring(RawData.EventData.ContextInfo.User),
         Exe = tostring(RawData.ProcessInfo.Exe),
         CommandLine = tostring(RawData.ProcessInfo.CommandLine),
-        Username = tostring(RawData.ProcessInfo.Username),
+        User = tostring(RawData.ProcessInfo.Username),
         Pid = tolong(RawData.ProcessInfo.Pid),
         EventTime = todatetime(RawData.EventTime),
         Detection = RawData.Detection,
@@ -62,7 +62,7 @@
         PSUser,
         Exe,
         CommandLine,
-        Username,
+        User,
         Pid,
         EventTime,
         Detection,
@@ -76,5 +76,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWPowershell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWPowershell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWPowershell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWPowershell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -6,7 +6,7 @@
     Pid: long,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     EventCount: long,
     EventTime: datetime,
     ProcInfo: dynamic,
@@ -24,7 +24,7 @@
         Pid = tolong(RawData.Pid),
         Exe = tostring(RawData.ProcInfo.Exe),
         CommandLine = tostring(RawData.ProcInfo.CommandLine),
-        Username = tostring(RawData.ProcInfo.Username),
+        User = tostring(RawData.ProcInfo.Username),
         EventCount = tolong(RawData["Count"]),
         EventTime = todatetime(RawData.Timestamp),
         ProcInfo = RawData.ProcInfo
@@ -35,7 +35,7 @@
         Pid,
         Exe,
         CommandLine,
-        Username,
+        User,
         EventCount,
         EventTime,
         ProcInfo,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWScreenshotTaken policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWScreenshotTaken()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWScreenshotTaken policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWScreenshotTaken()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

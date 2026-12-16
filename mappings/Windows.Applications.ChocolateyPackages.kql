@@ -42,5 +42,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsChocolateyPackages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChocolateyPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsChocolateyPackages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChocolateyPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

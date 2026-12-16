@@ -1,9 +1,11 @@
 //ARTIFACT: Windows.Applications.Tailscale/Configuration
-//NOTE: server-state.conf keys only: the values (Decoded_Value/OriginalValue) contain machine/node private keys and stay only in RawData; Timestamp = collection time (no event time in output)
+//NOTE: server-state.conf entries; DecodedValue/OriginalValue (base64) contain machine/node private keys (mapped on purpose); Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsTailscaleConfiguration (
     Timestamp: datetime,
     Hostname: string,
     Key: string,
+    DecodedValue: string,
+    OriginalValue: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -15,11 +17,15 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.Tailscale/Configuration"
     | extend
-        Key = tostring(RawData.Key)
+        Key = tostring(RawData.Key),
+        DecodedValue = tostring(RawData.Decoded_Value),
+        OriginalValue = tostring(RawData.OriginalValue)
     | project
         Timestamp,
         Hostname,
         Key,
+        DecodedValue,
+        OriginalValue,
         Artifact,
         Organization,
         ClientId,
@@ -27,11 +33,10 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsTailscaleConfiguration policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTailscaleConfiguration()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsTailscaleConfiguration policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTailscaleConfiguration()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.Tailscale/Logs
-//NOTE: tailscale-service log lines; Timestamp = line time (EventTime, with UTC offset), collection time for lines without one
+//NOTE: tailscale-service log lines; Timestamp = line time (EventTime, with UTC offset), collection time for lines without one. The artifact only parses times with a negative UTC offset, so EventTime/ParsedLog are re-parsed from Line for +hh:mm and Z lines
 .create table WindowsApplicationsTailscaleLogs (
     Timestamp: datetime,
     Hostname: string,
@@ -50,9 +55,10 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.Tailscale/Logs"
     | extend
-        EventTime = todatetime(RawData.Timestamp),
-        ParsedLog = tostring(RawData.ParsedLog),
-        Line = tostring(RawData.Line),
+        Line = tostring(RawData.Line)
+    | extend
+        EventTime = coalesce(todatetime(RawData.Timestamp), todatetime(extract(@"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:\d{2}|Z))", 1, tostring(RawData.Line)))),
+        ParsedLog = coalesce(tostring(RawData.ParsedLog), extract(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:\d{2}|Z)(.*)$", 1, tostring(RawData.Line))),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
@@ -69,17 +75,16 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsTailscaleLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTailscaleLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsTailscaleLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTailscaleLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.Applications.Tailscale/Partial File Transfers, Windows.Applications.Tailscale/Partial_File_Transfers
 //NOTE: uploaded *.partial Taildrop files (incomplete incoming transfers); Timestamp = collection time (no event time in output)
 .create table WindowsApplicationsTailscalePartialFileTransfers (
     Timestamp: datetime,
     Hostname: string,
-    UploadPath: string,
-    UploadSize: long,
-    UploadSha256: string,
+    OSPath: string,
+    Size: long,
+    SHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -92,16 +97,16 @@
     RawVelociraptorEvents
     | where Artifact in ("Windows.Applications.Tailscale/Partial File Transfers", "Windows.Applications.Tailscale/Partial_File_Transfers")
     | extend
-        UploadPath = tostring(RawData.Upload.Path),
-        UploadSize = tolong(RawData.Upload.Size),
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        OSPath = tostring(RawData.Upload.Path),
+        Size = tolong(RawData.Upload.Size),
+        SHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | project
         Timestamp,
         Hostname,
-        UploadPath,
-        UploadSize,
-        UploadSha256,
+        OSPath,
+        Size,
+        SHA256,
         Upload,
         Artifact,
         Organization,
@@ -110,5 +115,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsTailscalePartialFileTransfers policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTailscalePartialFileTransfers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsTailscalePartialFileTransfers policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsTailscalePartialFileTransfers()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

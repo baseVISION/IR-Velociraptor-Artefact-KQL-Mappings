@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     User: string,
+    Uid: long,
     Name: string,
     Identifier: string,
     Version: string,
@@ -17,7 +18,6 @@
     Persistent: bool,
     Path: string,
     Key: string,
-    Uid: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -30,6 +30,7 @@
     | where Artifact == "Windows.Applications.Chrome.Extensions"
     | extend
         User = tostring(RawData.User),
+        Uid = tolong(RawData.Uid),
         Name = tostring(RawData.Name),
         Identifier = tostring(RawData.Identifier),
         Version = tostring(RawData.Version),
@@ -42,12 +43,12 @@
         ManifestVersion = toint(RawData.ManifestVersion),
         Persistent = tobool(RawData.Persistent),
         Path = tostring(RawData.Path),
-        Key = tostring(RawData.Key),
-        Uid = tostring(RawData.Uid)
+        Key = tostring(RawData.Key)
     | project
         Timestamp,
         Hostname,
         User,
+        Uid,
         Name,
         Identifier,
         Version,
@@ -61,7 +62,6 @@
         Persistent,
         Path,
         Key,
-        Uid,
         Artifact,
         Organization,
         ClientId,
@@ -69,5 +69,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsChromeExtensions policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsChromeExtensions policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeExtensions()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

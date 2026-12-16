@@ -1,0 +1,225 @@
+//ARTIFACT: Linux.Persistence.Overview
+// Linux Persistence Overview  -  unions all Linux persistence-related tables into the WindowsPersistenceOverview()
+// output schema (PersistenceType, Name, Target, EntryLocation, User, Enabled, Signer, Hash, Suspicious, Details,
+// LastModified, FirstSeen, SourceArtifact, Hostname, Organization, ClientId, FlowId, IngestionTime).
+//
+// Sources (PersistenceType: tables)  -  LinuxPersistenceOverviewSchema() lists them:
+//   (Autoruns Category)  -  LinuxSysinternalsAutoruns
+//   CronTab / CronScript -  LinuxSysCrontabCronTabs / LinuxSysCrontabCronScripts
+//   Service              -  LinuxSysServices
+//   SystemdTimer         -  LinuxSysSystemdTimer
+//   PAM                  -  LinuxSystemPAM (one row per rule)
+//   LdPreload            -  LinuxPersistenceLdPreload + LinuxPersistenceLdPreloadEnvironmentVariable
+//   SSHAuthorizedKey     -  LinuxSshAuthorizedKeys
+//   BashLogout           -  LinuxSystemBashLogout
+//   LocalAccount         -  LinuxSysUsers + LinuxUsersRootUsers
+//   PrivilegedGroup      -  LinuxSysGroups (root, sudo, wheel, adm, docker, lxd, disk, shadow)
+//   KernelModule         -  LinuxProcModules
+//   SUIDFile             -  LinuxSysSUID
+//   ImmutableFile        -  LinuxForensicsImmutableFiles
+//
+// latestCollectionOnly (default true): per host and source artifact only the rows of the newest collection
+// (FlowId). FirstSeen = first ingestion of the same entry in any collection.
+// No macOS overview: no hunt collects macOS artifacts.
+//
+// Usage:
+//   LinuxPersistenceOverview("web01")
+//   LinuxPersistenceOverview("web01", filterType="CronTab,SystemdTimer")
+//   LinuxPersistenceOverview("", latestCollectionOnly=false)
+
+.create-or-alter function with (folder="Analysis", docstring="Linux persistence overview  -  unions all Linux persistence tables into the WindowsPersistenceOverview() schema.", skipvalidation="true")
+LinuxPersistenceOverview(
+    targetHostname:string,
+    filterType:string = "",
+    latestCollectionOnly:bool = true
+) {
+    let _host = targetHostname;
+    let _fTypeList = iff(filterType == "", dynamic([]), split(filterType, ","));
+    let _latestOnly = latestCollectionOnly;
+    let _privGroups = dynamic(["root", "sudo", "wheel", "adm", "docker", "lxd", "disk", "shadow"]);
+    // ========================================================================
+    // Autoruns for Linux  -  PersistenceType = Category; EntryTime kept in Details
+    // ========================================================================
+    let _autoruns =
+        LinuxSysinternalsAutoruns
+        | where Status != "unsupported"
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or Category in (_fTypeList)
+        | project
+            PersistenceType = Category,
+            Name            = coalesce(Name, ""),
+            Target          = coalesce(Command, ImagePath, ""),
+            EntryLocation   = coalesce(Location, Source, ""),
+            User            = coalesce(Principal, ""),
+            Enabled         = coalesce(Status, ""),
+            Signer          = coalesce(Publisher, ""),
+            Hash            = coalesce(SHA256, ""),
+            LastModified    = datetime(null),
+            Details         = bag_pack("ImagePath", ImagePath, "Description", Description, "Profile", Profile, "Source", Source, "Mechanism", Mechanism,
+                                       "Event", Event, "Activator", Activator, "Target", Target, "TargetState", TargetState, "TargetExists", TargetExists,
+                                       "TargetExecutable", TargetExecutable, "Note", Note, "EntryTime", EntryTime),
+            SourceArtifact  = Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime;
+    // ========================================================================
+    // Cron, systemd services and timers
+    // ========================================================================
+    let _scheduling =
+        union
+            (LinuxSysCrontabCronTabs
+            | project PersistenceType = "CronTab", Name = coalesce(Schedule, ScheduleKeyword), Target = Command, EntryLocation = OSPath, User, Enabled = "", LastModified = datetime(null),
+                      Details = bag_pack("Minute", Minute, "Hour", Hour, "DayOfMonth", DayOfMonth, "Month", Month, "DayOfWeek", DayOfWeek, "ScheduleKeyword", ScheduleKeyword),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSysCrontabCronScripts
+            | project PersistenceType = "CronScript", Name = FileName, Target = substring(Content, 0, 300), EntryLocation = OSPath, User = "", Enabled = "", LastModified = Mtime,
+                      Details = bag_pack("Content", Content), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSysServices
+            | project PersistenceType = "Service", Name = ServiceName, Target = Description, EntryLocation = ServiceName, User = "", Enabled = strcat(Active, "/", Sub), LastModified = datetime(null),
+                      Details = bag_pack("Load", Load, "Active", Active, "Sub", Sub), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSysSystemdTimer
+            | project PersistenceType = "SystemdTimer", Name = coalesce(TimerUnit, FileName), Target = strcat_array(pack_array(OnCalendar, OnBootSec, OnUnitActiveSec), " "), EntryLocation = OSPath, User, Enabled = "", LastModified = Mtime,
+                      Details = bag_pack("TimerUnit", TimerUnit, "OnCalendar", OnCalendar, "OnBootSec", OnBootSec, "OnUnitActiveSec", OnUnitActiveSec, "IsLink", IsLink, "FileContent", FileContent),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project PersistenceType, Name = coalesce(Name, ""), Target = trim(" ", coalesce(Target, "")), EntryLocation = coalesce(EntryLocation, ""), User = coalesce(User, ""),
+                  Enabled, Signer = "", Hash = "", LastModified, Details,
+                  SourceArtifact = Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime;
+    // ========================================================================
+    // Login hooks: PAM rules, LD_PRELOAD, SSH authorized keys, .bash_logout
+    // ========================================================================
+    let _loginHooks =
+        union
+            (LinuxSystemPAM
+            | project PersistenceType = "PAM", Name = strcat(PamService, " ", PamType), Target = strcat(Module, " ", ModuleArgs), EntryLocation = OSPath, User = "", Enabled = Control, Hash = "", LastModified = Mtime,
+                      Details = bag_pack("PamType", PamType, "Control", Control, "Module", Module, "ModuleArgs", ModuleArgs, "Include", Include, "Record", Record),
+                      Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxPersistenceLdPreload
+            | project PersistenceType = "LdPreload", Name = OSPath, Target = substring(Content, 0, 300), EntryLocation = OSPath, User = "", Enabled = "", Hash = "", LastModified = Mtime,
+                      Details = bag_pack("Content", Content, "Size", Size), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxPersistenceLdPreloadEnvironmentVariable
+            | project PersistenceType = "LdPreload", Name = strcat(Name, " (PID ", tostring(Pid), ")"), Target = LD_PRELOAD, EntryLocation = strcat("/proc/", tostring(Pid), "/environ"), User = "", Enabled = "", Hash = "", LastModified = datetime(null),
+                      Details = bag_pack("Pid", Pid, "Ppid", Ppid, "Exe", Exe, "CommandLine", CommandLine, "WorkingDir", WorkingDir), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSshAuthorizedKeys
+            | project PersistenceType = "SSHAuthorizedKey", Name = Comment, Target = strcat(KeyType, " ", substring(Base64Key, 0, 40), "..."), EntryLocation = OSPath,
+                      User = extract(@"^/home/([^/]+)/", 1, OSPath), Enabled = "", Hash = UploadSHA256, LastModified = datetime(null),
+                      Details = bag_pack("KeyType", KeyType, "Options", Options, "Base64Key", Base64Key), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSystemBashLogout
+            | project PersistenceType = "BashLogout", Name = OSPath, Target = substring(Content, 0, 300), EntryLocation = OSPath, User, Enabled = "", Hash = coalesce(SHA256, MD5), LastModified = Mtime,
+                      Details = bag_pack("Content", Content), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project PersistenceType, Name = coalesce(Name, ""), Target = coalesce(Target, ""), EntryLocation = coalesce(EntryLocation, ""), User = coalesce(User, ""),
+                  Enabled = coalesce(Enabled, ""), Signer = "", Hash = coalesce(Hash, ""), LastModified, Details,
+                  SourceArtifact = Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime;
+    // ========================================================================
+    // Accounts: users (UID 0), privileged group members
+    // ========================================================================
+    let _accounts =
+        union
+            (union LinuxSysUsers, LinuxUsersRootUsers
+            | project PersistenceType = "LocalAccount", Name = User, Target = Shell, EntryLocation = Homedir, User, Enabled = iff(Shell has_any ("nologin", "/bin/false"), "nologin", "login"),
+                      Details = bag_pack("Uid", Uid, "Gid", Gid, "Description", Description, "Homedir", Homedir, "Shell", Shell), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSysGroups
+            | where Group in (_privGroups) and array_length(Members) > 0
+            | mv-expand Member = Members to typeof(string)
+            | project PersistenceType = "PrivilegedGroup", Name = Group, Target = Member, EntryLocation = "/etc/group", User = Member, Enabled = "",
+                      Details = bag_pack("Gid", Gid, "Members", Members), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project PersistenceType, Name = coalesce(Name, ""), Target = coalesce(Target, ""), EntryLocation = coalesce(EntryLocation, ""), User = coalesce(User, ""),
+                  Enabled, Signer = "", Hash = "", LastModified = datetime(null), Details,
+                  SourceArtifact = Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime;
+    // ========================================================================
+    // Kernel modules, SUID binaries, immutable files
+    // ========================================================================
+    let _system =
+        union
+            (LinuxProcModules
+            | project PersistenceType = "KernelModule", Name = ModuleName, Target = strcat_array(UsedBy, ","), EntryLocation = "/proc/modules", Enabled = Status, LastModified = datetime(null),
+                      Details = bag_pack("Size", Size, "UseCount", UseCount, "UsedBy", UsedBy, "Address", Address), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxSysSUID
+            | project PersistenceType = "SUIDFile", Name = FileName, Target = OSPath, EntryLocation = OSPath, Enabled = Mode, LastModified = Mtime,
+                      Details = bag_pack("Mode", Mode, "Size", Size), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime),
+            (LinuxForensicsImmutableFiles
+            | project PersistenceType = "ImmutableFile", Name = OSPath, Target = OSPath, EntryLocation = OSPath, Enabled = Flags, LastModified = Mtime,
+                      Details = bag_pack("Flags", Flags, "Mode", Mode, "Size", Size, "IsDir", IsDir, "Ctime", Ctime), Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime)
+        | where isempty(_host) or Hostname =~ _host
+        | where array_length(_fTypeList) == 0 or PersistenceType in (_fTypeList)
+        | project PersistenceType, Name = coalesce(Name, ""), Target = coalesce(Target, ""), EntryLocation = coalesce(EntryLocation, ""), User = "",
+                  Enabled = coalesce(Enabled, ""), Signer = "", Hash = "", LastModified, Details,
+                  SourceArtifact = Artifact, Hostname, Organization, ClientId, FlowId, IngestionTime;
+    // ========================================================================
+    // Union, newest collection per host/source artifact, FirstSeen
+    // ========================================================================
+    let _all = materialize(
+        union _autoruns, _scheduling, _loginHooks, _accounts, _system
+        | extend _entryKey = strcat(Hostname, "|", SourceArtifact, "|", PersistenceType, "|", Name, "|", Target, "|", EntryLocation)
+    );
+    let _latestFlows = _all
+        | summarize arg_max(IngestionTime, FlowId) by Hostname, SourceArtifact
+        | project _flowKey = strcat(Hostname, "|", SourceArtifact, "|", FlowId);
+    let _firstSeen = _all
+        | summarize FirstSeen = min(IngestionTime) by _entryKey;
+    _all
+    | where not(_latestOnly) or strcat(Hostname, "|", SourceArtifact, "|", FlowId) in (_latestFlows)
+    | lookup _firstSeen on _entryKey
+    // ====================================================================
+    // Suspicion flags  -  each flag is an independent dynamic array append
+    // ====================================================================
+    | extend _flags = dynamic([])
+    // -- SuspiciousPath: target in a world-writable / volatile location
+    | extend _flags = iff(PersistenceType !in ("KernelModule", "ImmutableFile")
+        and Target matches regex @"(^|[\s'""=:])/(tmp|dev/shm|var/tmp|run/user)/",
+        array_concat(_flags, dynamic(["SuspiciousPath"])), _flags)
+    // -- DownloadCradle: download-and-execute, reverse shell or encoded payload in a command
+    | extend _flags = iff(Target matches regex @"(?i)((curl|wget)\s[^|;]*\|\s*(ba|z|da)?sh|base64\s+(-d|--decode)|/dev/tcp/|\bnc(at)?\s.*\s-e\s|python[23]?\s+-c|perl\s+-e|socat\s)"
+        or tostring(Details.Content) matches regex @"(?i)((curl|wget)\s[^|;]*\|\s*(ba|z|da)?sh|base64\s+(-d|--decode)|/dev/tcp/)",
+        array_concat(_flags, dynamic(["DownloadCradle"])), _flags)
+    // -- PAMBackdoor: pam_exec, or pam_permit as sufficient auth module
+    | extend _flags = iff(PersistenceType == "PAM"
+        and (tostring(Details.Module) has "pam_exec" or (tostring(Details.Module) has "pam_permit" and tostring(Details.PamType) == "auth" and Enabled has "sufficient")),
+        array_concat(_flags, dynamic(["PAMBackdoor"])), _flags)
+    // -- LdPreload: any ld.so.preload content or LD_PRELOAD in a running process
+    | extend _flags = iff(PersistenceType == "LdPreload" and Target != "",
+        array_concat(_flags, dynamic(["LdPreload"])), _flags)
+    // -- SSHForcedCommand: authorized_keys entry with command= option
+    | extend _flags = iff(PersistenceType == "SSHAuthorizedKey" and tostring(Details.Options) has "command=",
+        array_concat(_flags, dynamic(["SSHForcedCommand"])), _flags)
+    // -- UID0: account with UID 0 other than root
+    | extend _flags = iff(PersistenceType == "LocalAccount" and tostring(Details.Uid) == "0" and Name != "root",
+        array_concat(_flags, dynamic(["UID0"])), _flags)
+    // -- PrivilegedGroupMember: member of root/sudo/wheel/docker/... (review list)
+    | extend _flags = iff(PersistenceType == "PrivilegedGroup",
+        array_concat(_flags, dynamic(["PrivilegedGroupMember"])), _flags)
+    // -- BashLogout: non-empty .bash_logout with more than the distro default (clear_console)
+    | extend _flags = iff(PersistenceType == "BashLogout" and Target != "" and not(Target has "clear_console" and strlen(Target) < 200),
+        array_concat(_flags, dynamic(["BashLogout"])), _flags)
+    // -- UnusualSUID: SUID binary outside the standard binary directories
+    | extend _flags = iff(PersistenceType == "SUIDFile" and not(Target matches regex @"^/(usr/)?(s?bin|lib|lib64|libexec)/"),
+        array_concat(_flags, dynamic(["UnusualSUID"])), _flags)
+    | extend Suspicious = iff(array_length(_flags) > 0, strcat_array(_flags, ", "), "")
+    | project
+        PersistenceType, Name, Target, EntryLocation, User, Enabled, Signer, Hash, Suspicious, Details,
+        LastModified, FirstSeen, SourceArtifact, Hostname, Organization, ClientId, FlowId, IngestionTime
+    | sort by Suspicious desc, PersistenceType asc, Name asc
+}
+
+// Companion function: returns all PersistenceType values of LinuxPersistenceOverview() and their source tables
+.create-or-alter function with (folder="Analysis", docstring="Returns all PersistenceType/SourceTable mappings available in LinuxPersistenceOverview().", skipvalidation="true")
+LinuxPersistenceOverviewSchema() {
+    datatable(PersistenceType:string, SourceTable:string, Description:string) [
+        "(Autoruns Category)", "LinuxSysinternalsAutoruns",            "Autoruns for Linux (unsupported rows dropped)",
+        "CronTab",           "LinuxSysCrontabCronTabs",                 "Crontab lines (system and user crontabs)",
+        "CronScript",        "LinuxSysCrontabCronScripts",              "Scripts in /etc/cron.* (LastModified = Mtime)",
+        "Service",           "LinuxSysServices",                        "systemd services",
+        "SystemdTimer",      "LinuxSysSystemdTimer",                    "systemd timer units",
+        "PAM",               "LinuxSystemPAM",                          "PAM rules (pam_exec / sufficient pam_permit flagged)",
+        "LdPreload",         "LinuxPersistenceLdPreload + LinuxPersistenceLdPreloadEnvironmentVariable", "/etc/ld.so.preload and LD_PRELOAD in process environments",
+        "SSHAuthorizedKey",  "LinuxSshAuthorizedKeys",                  "authorized_keys entries (command= flagged)",
+        "BashLogout",        "LinuxSystemBashLogout",                   ".bash_logout scripts",
+        "LocalAccount",      "LinuxSysUsers + LinuxUsersRootUsers",     "Local accounts (non-root UID 0 flagged)",
+        "PrivilegedGroup",   "LinuxSysGroups",                          "Members of root/sudo/wheel/adm/docker/lxd/disk/shadow",
+        "KernelModule",      "LinuxProcModules",                        "Loaded kernel modules",
+        "SUIDFile",          "LinuxSysSUID",                            "SUID binaries (outside standard directories flagged)",
+        "ImmutableFile",     "LinuxForensicsImmutableFiles",            "Files with immutable/append-only attribute"
+    ]
+}

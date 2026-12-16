@@ -45,5 +45,4 @@
         IngestionTime
 }
 
-.alter table WindowsMemoryProcessInfo policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryProcessInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsMemoryProcessInfo policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsMemoryProcessInfo()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

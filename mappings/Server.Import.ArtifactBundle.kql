@@ -1,0 +1,36 @@
+//ARTIFACT: Server.Import.ArtifactBundle, Server.Import.ArtifactExchange
+//NOTE: Server.Import.ArtifactExchange is an alias of Server.Import.ArtifactBundle (0.77): rows arrive under the name used in the request, both are routed. One row per imported artifact definition. Timestamp = collection time (no event time in output)
+.create table ServerImportArtifactBundle (
+    Timestamp: datetime,
+    Hostname: string,
+    ArtifactName: string,
+    Author: string,
+    Description: string,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteServerImportArtifactBundle() {
+    RawVelociraptorEvents
+    | where Artifact in ("Server.Import.ArtifactBundle", "Server.Import.ArtifactExchange")
+    | extend
+        ArtifactName = tostring(RawData.Name),
+        Author = tostring(RawData.Author),
+        Description = tostring(RawData.Description)
+    | project
+        Timestamp,
+        Hostname,
+        ArtifactName,
+        Author,
+        Description,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table ServerImportArtifactBundle policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerImportArtifactBundle()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

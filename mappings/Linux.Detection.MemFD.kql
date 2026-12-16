@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Detection.MemFD/findMemFD
-//NOTE: process whose /proc/<pid>/exe points to a deleted memfd (fileless execution); Pid from OSPath; /proc times are not the process start: Timestamp = collection time (no event time in output)
+//NOTE: process whose /proc/<pid>/exe points to a deleted memfd (fileless execution); Pid from OSPath; /proc times are not the process start: Timestamp = collection time (no event time in output); Mode = raw Go FileMode number as string
 .create table LinuxDetectionMemFD (
     Timestamp: datetime,
     Hostname: string,
@@ -7,7 +7,7 @@
     Link: string,
     OSPath: string,
     Size: long,
-    Mode: long,
+    Mode: string,
     Mtime: datetime,
     Ctime: datetime,
     Data: dynamic,
@@ -26,7 +26,7 @@
         Link = tostring(RawData.Data.Link),
         OSPath = tostring(RawData.OSPath),
         Size = tolong(RawData.Size),
-        Mode = tolong(RawData.Mode),
+        Mode = tostring(RawData.Mode),
         Mtime = todatetime(RawData.Mtime),
         Ctime = todatetime(RawData.Ctime),
         Data = RawData.Data
@@ -48,5 +48,4 @@
         IngestionTime
 }
 
-.alter table LinuxDetectionMemFD policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionMemFD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDetectionMemFD policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDetectionMemFD()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

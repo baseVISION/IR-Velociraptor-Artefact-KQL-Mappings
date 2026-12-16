@@ -1,10 +1,21 @@
 //ARTIFACT: Windows.Applications.IISLogs
-//NOTE: Timestamp = LogTime parsed from the leading 'date time' of the W3C line (IIS logs UTC by default); Method/UriPath extracted by regex, field order depends on IIS logging config
+//NOTE: Timestamp = LogTime parsed from the leading 'date time' of the W3C line (IIS logs UTC by default); Method/UriPath extracted by regex (any layout); ServerIP..TimeTaken only filled for the default 15-field W3C layout (date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status time-taken), empty for other layouts; SourceIP = c-ip
 .create table WindowsApplicationsIISLogs (
     Timestamp: datetime,
     Hostname: string,
     Method: string,
     UriPath: string,
+    QueryString: string,
+    Status: int,
+    SourceIP: string,
+    User: string,
+    UserAgent: string,
+    Referrer: string,
+    ServerIP: string,
+    ServerPort: int,
+    SubStatus: int,
+    Win32Status: long,
+    TimeTaken: long,
     Line: string,
     LogTime: datetime,
     OSPath: string,
@@ -19,10 +30,26 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.IISLogs"
     | extend
-        Method = extract(@"\s(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|TRACE|CONNECT|DEBUG)\s", 1, tostring(RawData.Line)),
-        UriPath = extract(@"\s(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|TRACE|CONNECT|DEBUG)\s(\S+)", 1, tostring(RawData.Line)),
-        Line = tostring(RawData.Line),
-        LogTime = todatetime(extract(@"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", 1, tostring(RawData.Line))),
+        Line = tostring(RawData.Line)
+    | extend
+        Tok_ = split(Line, " ")
+    | extend
+        W3C_ = array_length(Tok_) == 15 and tostring(Tok_[0]) matches regex @"^\d{4}-\d{2}-\d{2}$"
+    | extend
+        Method = extract(@"\s(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|TRACE|CONNECT|DEBUG)\s", 1, Line),
+        UriPath = extract(@"\s(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|TRACE|CONNECT|DEBUG)\s(\S+)", 1, Line),
+        QueryString = iff(W3C_, tostring(Tok_[5]), ""),
+        Status = iff(W3C_, toint(Tok_[11]), int(null)),
+        SourceIP = iff(W3C_, tostring(Tok_[8]), ""),
+        User = iff(W3C_, tostring(Tok_[7]), ""),
+        UserAgent = iff(W3C_, tostring(Tok_[9]), ""),
+        Referrer = iff(W3C_, tostring(Tok_[10]), ""),
+        ServerIP = iff(W3C_, tostring(Tok_[2]), ""),
+        ServerPort = iff(W3C_, toint(Tok_[6]), int(null)),
+        SubStatus = iff(W3C_, toint(Tok_[12]), int(null)),
+        Win32Status = iff(W3C_, tolong(Tok_[13]), long(null)),
+        TimeTaken = iff(W3C_, tolong(Tok_[14]), long(null)),
+        LogTime = todatetime(extract(@"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", 1, Line)),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(LogTime, Timestamp)
     | project
@@ -30,6 +57,17 @@
         Hostname,
         Method,
         UriPath,
+        QueryString,
+        Status,
+        SourceIP,
+        User,
+        UserAgent,
+        Referrer,
+        ServerIP,
+        ServerPort,
+        SubStatus,
+        Win32Status,
+        TimeTaken,
         Line,
         LogTime,
         OSPath,
@@ -40,5 +78,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsIISLogs policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsIISLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsIISLogs policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsIISLogs()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

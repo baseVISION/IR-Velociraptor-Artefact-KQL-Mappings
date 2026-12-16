@@ -1,5 +1,5 @@
 //ARTIFACT: Windows.EventLogs.ExplicitLogon
-//NOTE: Security 4648 (logon with explicit credentials); IpAddress/IpPort taken from EventData; Timestamp = EventTime
+//NOTE: Security 4648 (logon with explicit credentials); SourceIP/SourcePort = EventData.IpAddress/IpPort ("-" for local -> null); Timestamp = EventTime
 .create table WindowsEventLogsExplicitLogon (
     Timestamp: datetime,
     Hostname: string,
@@ -9,8 +9,8 @@
     TargetDomainName: string,
     TargetServerName: string,
     ProcessName: string,
-    IpAddress: string,
-    IpPort: string,
+    SourceIP: string,
+    SourcePort: int,
     EventID: int,
     Computer: string,
     EventRecordID: long,
@@ -35,8 +35,8 @@
         TargetDomainName = tostring(RawData.TargetDomainName),
         TargetServerName = tostring(RawData.TargetServerName),
         ProcessName = tostring(RawData.ProcessName),
-        IpAddress = tostring(RawData.EventData.IpAddress),
-        IpPort = tostring(RawData.EventData.IpPort),
+        SourceIP = tostring(RawData.EventData.IpAddress),
+        SourcePort = toint(RawData.EventData.IpPort),
         EventID = toint(RawData.EventID),
         Computer = tostring(RawData.Computer),
         EventRecordID = tolong(RawData.EventRecordID),
@@ -54,8 +54,8 @@
         TargetDomainName,
         TargetServerName,
         ProcessName,
-        IpAddress,
-        IpPort,
+        SourceIP,
+        SourcePort,
         EventID,
         Computer,
         EventRecordID,
@@ -70,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsExplicitLogon policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsExplicitLogon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsExplicitLogon policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsExplicitLogon()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

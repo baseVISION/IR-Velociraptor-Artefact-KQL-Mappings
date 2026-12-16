@@ -54,5 +54,4 @@
         IngestionTime
 }
 
-.alter table WindowsNetworkPacketCapture policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsNetworkPacketCapture policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsNetworkPacketCapture()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

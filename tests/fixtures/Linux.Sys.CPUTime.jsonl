@@ -1,0 +1,1 @@
+{"_artifact": "Linux.Sys.CPUTime", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "_allow_empty": [], "row": {"Core": "cpu0", "User": 107248, "Nice": 9210, "System": 47433, "Idle": 9804515, "IOWait": 19255, "IRQ": 92532, "SoftIRQ": 20270, "Steal": 1, "Guest": 2, "GuestNice": 3}}

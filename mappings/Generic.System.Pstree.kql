@@ -1,16 +1,17 @@
-// ARTIFACT: Generic.System.Pstree
+//ARTIFACT: Generic.System.Pstree
+//NOTE: Timestamp = process start; EndTime 0001 (still running) -> null; CallChain = process names joined with CallChainSep (default " -> ")
 .create table GenericSystemPstree (
     Timestamp: datetime,
     Hostname: string,
     Pid: long,
     Ppid: long,
-    Name: string,
-    Username: string,
+    ProcessName: string,
     Exe: string,
     CommandLine: string,
+    User: string,
+    CallChain: string,
     StartTime: datetime,
     EndTime: datetime,
-    CallChain: string,
     PSTree: dynamic,
     Artifact: string,
     Organization: string,
@@ -22,35 +23,39 @@
 .create-or-alter function RouteGenericSystemPstree() {
     RawVelociraptorEvents
     | where Artifact == "Generic.System.Pstree"
-    | extend 
+    | extend
         Pid = tolong(RawData.Pid),
         Ppid = tolong(RawData.Ppid),
-        Name = tostring(RawData.Name),
-        Username = tostring(RawData.Username),
+        ProcessName = tostring(RawData.Name),
         Exe = tostring(RawData.Exe),
         CommandLine = tostring(RawData.CommandLine),
+        User = tostring(RawData.Username),
+        CallChain = tostring(RawData.CallChain),
         StartTime = todatetime(RawData.StartTime),
         EndTime = todatetime(RawData.EndTime),
-        CallChain = tostring(RawData.CallChain),
         PSTree = RawData.PSTree
-    | project 
-        Timestamp, 
-        Hostname, 
+    | extend
+        StartTime = iff(StartTime < datetime(1971-01-01), datetime(null), StartTime),
+        EndTime = iff(EndTime < datetime(1971-01-01), datetime(null), EndTime)
+    | extend Timestamp = coalesce(StartTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
         Pid,
         Ppid,
-        Name,
-        Username,
+        ProcessName,
         Exe,
         CommandLine,
+        User,
+        CallChain,
         StartTime,
         EndTime,
-        CallChain,
         PSTree,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table GenericSystemPstree policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericSystemPstree()","IsTransactional":false}]'
+.alter table GenericSystemPstree policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericSystemPstree()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

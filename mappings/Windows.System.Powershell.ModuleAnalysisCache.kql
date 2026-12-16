@@ -1,10 +1,15 @@
 //ARTIFACT: Windows.System.Powershell.ModuleAnalysisCache
+//NOTE: PowerShell module analysis cache: modules PowerShell has seen (also malicious ones that were later deleted) and their exported functions
+//NOTE: Timestamp = ModuleMtime = module file LastWriteTime as cached (not an execution time); upstream converts .NET ticks with epoch offset 62136892800 instead of 62135596800 (15 days too early), corrected here with +15d
 .create table WindowsSystemPowershellModuleAnalysisCache (
-    Hostname: string,
     Timestamp: datetime,
-    OSPath: string,
+    Hostname: string,
+    User: string,
     ModuleName: string,
+    ModulePath: string,
     Functions: dynamic,
+    ModuleMtime: datetime,
+    CacheFile: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -15,17 +20,25 @@
 .create-or-alter function RouteWindowsSystemPowershellModuleAnalysisCache() {
     RawVelociraptorEvents
     | where Artifact == "Windows.System.Powershell.ModuleAnalysisCache"
-    | extend 
-        Timestamp = todatetime(RawData.Timestamp),
-        OSPath = tostring(RawData.OSPath),
-        ModuleName = tostring(RawData.ModuleName),
-        Functions = RawData.Functions
-    | project 
-        Hostname, 
+    | extend
+        ModulePath = tostring(RawData.ModuleName),
+        Functions = RawData.Functions,
+        CacheFile = tostring(RawData.OSPath),
+        ModuleMtime = todatetime(RawData.Timestamp) + 15d
+    | extend
+        ModuleName = tostring(split(ModulePath, "\\")[-1]),
+        User = extract(@'(?i)\\Users\\([^\\]+)\\', 1, CacheFile),
+        ModuleMtime = iff(ModuleMtime < datetime(1971-01-01), datetime(null), ModuleMtime)
+    | extend Timestamp = coalesce(ModuleMtime, Timestamp)
+    | project
         Timestamp,
-        OSPath,
+        Hostname,
+        User,
         ModuleName,
+        ModulePath,
         Functions,
+        ModuleMtime,
+        CacheFile,
         Artifact,
         Organization,
         ClientId,
@@ -33,4 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsSystemPowershellModuleAnalysisCache policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellModuleAnalysisCache()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsSystemPowershellModuleAnalysisCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsSystemPowershellModuleAnalysisCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

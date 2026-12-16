@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table GenericForensicLocalHashesQuery policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicLocalHashesQuery()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table GenericForensicLocalHashesQuery policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericForensicLocalHashesQuery()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

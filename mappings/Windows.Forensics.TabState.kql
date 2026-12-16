@@ -1,11 +1,11 @@
 //ARTIFACT: Windows.Forensics.TabState
-//NOTE: Windows 11 Notepad tab state: SavedFilename empty = unsaved tab, StateData = (unsaved) text content; Timestamp = .bin mtime
+//NOTE: Windows 11 Notepad tab state: SavedFileName empty = unsaved tab, StateData = (unsaved) text content; Timestamp = .bin mtime
 .create table WindowsForensicsTabState (
     Timestamp: datetime,
     Hostname: string,
     Mtime: datetime,
     ProfileUser: string,
-    SavedFilename: string,
+    SavedFileName: string,
     StateData: string,
     Name: string,
     OSPath: string,
@@ -26,7 +26,7 @@
     | extend
         Mtime = todatetime(RawData.Mtime),
         ProfileUser = extract(@"(?i)\\Users\\([^\\]+)\\", 1, tostring(RawData.OSPath)),
-        SavedFilename = tostring(RawData.SavedFilename),
+        SavedFileName = tostring(RawData.SavedFilename),
         StateData = tostring(RawData.StateData),
         Name = tostring(RawData.Name),
         OSPath = tostring(RawData.OSPath),
@@ -40,7 +40,7 @@
         Hostname,
         Mtime,
         ProfileUser,
-        SavedFilename,
+        SavedFileName,
         StateData,
         Name,
         OSPath,
@@ -55,5 +55,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsTabState policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsTabState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsTabState policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsTabState()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -51,8 +51,7 @@
         IngestionTime
 }
 
-.alter table LinuxDebianPackagesDebPackages policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesDebPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDebianPackagesDebPackages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesDebPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Debian.Packages/Snaps
 //NOTE: field names taken from the artifact source (no snapd on the test system)
@@ -111,5 +110,4 @@
         IngestionTime
 }
 
-.alter table LinuxDebianPackagesSnaps policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesSnaps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDebianPackagesSnaps policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianPackagesSnaps()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

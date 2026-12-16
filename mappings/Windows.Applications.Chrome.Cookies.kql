@@ -1,12 +1,14 @@
 //ARTIFACT: Windows.Applications.Chrome.Cookies
-//NOTE: Timestamp = LastAccess, else Created. Cookie value / EncryptedValue (session secrets) deliberately NOT mapped, only in RawData
+//NOTE: Timestamp = LastAccess, else Created (WebKit times of 0 -> 1601 are nulled). Value / EncryptedValue (base64, DPAPI/AES encrypted) are the session secrets
 .create table WindowsApplicationsChromeCookies (
     Timestamp: datetime,
     Hostname: string,
     User: string,
-    host_key: string,
-    name: string,
-    path: string,
+    HostKey: string,
+    Name: string,
+    Path: string,
+    Value: string,
+    EncryptedValue: string,
     Created: datetime,
     LastAccess: datetime,
     Expires: datetime,
@@ -22,22 +24,30 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Applications.Chrome.Cookies"
     | extend
+        Created_ = todatetime(RawData.Created),
+        LastAccess_ = todatetime(RawData.LastAccess),
+        Expires_ = todatetime(RawData.Expires)
+    | extend
         User = tostring(RawData.User),
-        host_key = tostring(RawData.host_key),
-        name = tostring(RawData.name),
-        path = tostring(RawData.path),
-        Created = todatetime(RawData.Created),
-        LastAccess = todatetime(RawData.LastAccess),
-        Expires = todatetime(RawData.Expires),
+        HostKey = tostring(RawData.host_key),
+        Name = tostring(RawData.name),
+        Path = tostring(RawData.path),
+        Value = tostring(RawData.value),
+        EncryptedValue = tostring(RawData.EncryptedValue),
+        Created = iff(Created_ < datetime(1971-01-01), datetime(null), Created_),
+        LastAccess = iff(LastAccess_ < datetime(1971-01-01), datetime(null), LastAccess_),
+        Expires = iff(Expires_ < datetime(1971-01-01), datetime(null), Expires_),
         OSPath = tostring(RawData.OSPath)
     | extend Timestamp = coalesce(LastAccess, Created, Timestamp)
     | project
         Timestamp,
         Hostname,
         User,
-        host_key,
-        name,
-        path,
+        HostKey,
+        Name,
+        Path,
+        Value,
+        EncryptedValue,
         Created,
         LastAccess,
         Expires,
@@ -49,5 +59,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsChromeCookies policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeCookies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsChromeCookies policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsChromeCookies()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

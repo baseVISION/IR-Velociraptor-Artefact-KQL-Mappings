@@ -1,10 +1,10 @@
 //ARTIFACT: Windows.Forensics.LocalHashes.Usn
-//NOTE: Time = when the modified file was hashed (now(), epoch seconds; ~ modification time within UsnCheckPeriod) -> Timestamp; Hash = MD5
+//NOTE: Time = when the modified file was hashed (now(), epoch seconds; ~ modification time within UsnCheckPeriod) -> Timestamp; MD5 = Velociraptor field Hash
 .create table WindowsForensicsLocalHashesUsn (
     Timestamp: datetime,
     Hostname: string,
     OSPath: string,
-    Hash: string,
+    MD5: string,
     Size: long,
     Time: datetime,
     Artifact: string,
@@ -19,15 +19,15 @@
     | where Artifact == "Windows.Forensics.LocalHashes.Usn"
     | extend
         OSPath = tostring(RawData.OSPath),
-        Hash = tostring(RawData.Hash),
+        MD5 = tostring(RawData.Hash),
         Size = tolong(RawData.Size),
-        Time = iff(gettype(RawData.Time) in ("long", "int", "real"), unixtime_seconds_todatetime(todouble(RawData.Time)), todatetime(RawData.Time))
+        Time = iff(gettype(RawData.Time) in ("long", "int", "real", "double"), unixtime_seconds_todatetime(todouble(RawData.Time)), todatetime(RawData.Time))
     | extend Timestamp = coalesce(Time, Timestamp)
     | project
         Timestamp,
         Hostname,
         OSPath,
-        Hash,
+        MD5,
         Size,
         Time,
         Artifact,
@@ -37,5 +37,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsLocalHashesUsn policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsLocalHashesUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsLocalHashesUsn policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsLocalHashesUsn()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

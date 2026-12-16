@@ -1,11 +1,14 @@
-//NOTE: 0.77 removed the Name column (output: Upload, ClientConfig) - Name falls back to Upload.Path (= file name)
 //ARTIFACT: Server.Utils.CreateLinuxPackages
+//NOTE: one row per built package (deb, rpm); FileName = package file name; ClientConfig = upload of the embedded client config; Timestamp = collection time (build time)
 .create table ServerUtilsCreateLinuxPackages (
     Timestamp: datetime,
     Hostname: string,
-    Name: string,
+    FileName: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
     Upload: dynamic,
-    Sha256: string,
+    ClientConfig: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -16,21 +19,27 @@
 .create-or-alter function RouteServerUtilsCreateLinuxPackages() {
     RawVelociraptorEvents
     | where Artifact == "Server.Utils.CreateLinuxPackages"
-    | extend 
-        Name = coalesce(tostring(RawData.Name), tostring(RawData.Upload.Path)),
+    | extend
+        FileName = tostring(RawData.Upload.Path),
+        SHA256 = tostring(RawData.Upload.sha256),
+        MD5 = tostring(RawData.Upload.md5),
+        Size = tolong(RawData.Upload.Size),
         Upload = RawData.Upload,
-        Sha256 = tostring(RawData.Upload.sha256)
-    | project 
-        Timestamp, 
-        Hostname, 
-        Name,
+        ClientConfig = RawData.ClientConfig
+    | project
+        Timestamp,
+        Hostname,
+        FileName,
+        SHA256,
+        MD5,
+        Size,
         Upload,
-        Sha256,
+        ClientConfig,
         Artifact,
         Organization,
-        ClientId, 
-        FlowId, 
+        ClientId,
+        FlowId,
         IngestionTime
 }
 
-.alter table ServerUtilsCreateLinuxPackages policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteServerUtilsCreateLinuxPackages()","IsTransactional":false}]'
+.alter table ServerUtilsCreateLinuxPackages policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteServerUtilsCreateLinuxPackages()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

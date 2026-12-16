@@ -1,5 +1,5 @@
 //ARTIFACT: Linux.Debian.AptSources/Sources
-//NOTE: Sources + SourcesFlattened share one table (SourceView); Trusted "yes" = apt signature check disabled; Timestamp = collection time (no event time in output)
+//NOTE: Sources + SourcesFlattened share one table (SourceView); Trusted / Allow-Insecure / Allow-Downgrade-To-Insecure "yes" = apt signature check disabled, Enabled "no" = disabled entry; other per-source options in ExtraFields; Timestamp = collection time (no event time in output)
 .create table LinuxDebianAptSources (
     Timestamp: datetime,
     Hostname: string,
@@ -13,6 +13,12 @@
     SignedBy: string,
     Transport: string,
     URIBase: string,
+    Enabled: string,
+    AllowInsecure: string,
+    AllowWeak: string,
+    AllowDowngradeToInsecure: string,
+    Architectures: string,
+    ExtraFields: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -32,7 +38,13 @@
         Trusted = tostring(RawData.Trusted),
         SignedBy = tostring(RawData["Signed-By"]),
         Transport = tostring(RawData._Transport),
-        URIBase = tostring(RawData._URIBase)
+        URIBase = tostring(RawData._URIBase),
+        Enabled = tostring(RawData.Enabled),
+        AllowInsecure = tostring(RawData["Allow-Insecure"]),
+        AllowWeak = tostring(RawData["Allow-Weak"]),
+        AllowDowngradeToInsecure = tostring(RawData["Allow-Downgrade-To-Insecure"]),
+        Architectures = tostring(RawData.Architectures),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["OSPath", "Types", "URIs", "Suites", "Components", "Trusted", "Signed-By", "_Transport", "_URIBase", "Enabled", "Allow-Insecure", "Allow-Weak", "Allow-Downgrade-To-Insecure", "Architectures"]))
     | extend SourceView = "Sources"
     | project
         Timestamp,
@@ -47,6 +59,12 @@
         SignedBy,
         Transport,
         URIBase,
+        Enabled,
+        AllowInsecure,
+        AllowWeak,
+        AllowDowngradeToInsecure,
+        Architectures,
+        ExtraFields,
         Artifact,
         Organization,
         ClientId,
@@ -68,7 +86,13 @@
         Trusted = tostring(RawData.Trusted),
         SignedBy = tostring(RawData["Signed-By"]),
         Transport = tostring(RawData._Transport),
-        URIBase = tostring(RawData._URIBase)
+        URIBase = tostring(RawData._URIBase),
+        Enabled = tostring(RawData.Enabled),
+        AllowInsecure = tostring(RawData["Allow-Insecure"]),
+        AllowWeak = tostring(RawData["Allow-Weak"]),
+        AllowDowngradeToInsecure = tostring(RawData["Allow-Downgrade-To-Insecure"]),
+        Architectures = tostring(RawData.Architectures),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["OSPath", "Types", "URIs", "Suites", "Components", "Trusted", "Signed-By", "_Transport", "_URIBase", "Enabled", "Allow-Insecure", "Allow-Weak", "Allow-Downgrade-To-Insecure", "Architectures"]))
     | extend SourceView = "SourcesFlattened"
     | project
         Timestamp,
@@ -83,6 +107,12 @@
         SignedBy,
         Transport,
         URIBase,
+        Enabled,
+        AllowInsecure,
+        AllowWeak,
+        AllowDowngradeToInsecure,
+        Architectures,
+        ExtraFields,
         Artifact,
         Organization,
         ClientId,
@@ -90,8 +120,7 @@
         IngestionTime
 }
 
-.alter table LinuxDebianAptSources policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSources()", "IsTransactional": false, "PropagateIngestionProperties": false}, { "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDebianAptSources policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSources()", "IsTransactional": false, "PropagateIngestionProperties": false}, {"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesFlattened()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Linux.Debian.AptSources/SourcesCacheFiles
 .create table LinuxDebianAptSourcesSourcesCacheFiles (
@@ -149,5 +178,4 @@
         IngestionTime
 }
 
-.alter table LinuxDebianAptSourcesSourcesCacheFiles policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesSourcesCacheFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table LinuxDebianAptSourcesSourcesCacheFiles policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteLinuxDebianAptSourcesSourcesCacheFiles()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

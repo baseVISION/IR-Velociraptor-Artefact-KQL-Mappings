@@ -36,5 +36,4 @@
         IngestionTime
 }
 
-.alter table WindowsForensicsThumbCache policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsThumbCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsForensicsThumbCache policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsForensicsThumbCache()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

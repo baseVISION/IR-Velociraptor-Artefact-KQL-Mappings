@@ -8,7 +8,7 @@
     Content: string,
     Exe: string,
     CommandLine: string,
-    Username: string,
+    User: string,
     Pid: long,
     AmsiHash: string,
     EventTime: datetime,
@@ -30,7 +30,7 @@
         Content = tostring(RawData.Content),
         Exe = tostring(RawData.ProcessInfo.Exe),
         CommandLine = tostring(RawData.ProcessInfo.CommandLine),
-        Username = tostring(RawData.ProcessInfo.Username),
+        User = tostring(RawData.ProcessInfo.Username),
         Pid = tolong(RawData.ProcessInfo.Pid),
         AmsiHash = tostring(RawData.AmsiHash),
         EventTime = todatetime(RawData.EventTime),
@@ -45,7 +45,7 @@
         Content,
         Exe,
         CommandLine,
-        Username,
+        User,
         Pid,
         AmsiHash,
         EventTime,
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsETWAMSI policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWAMSI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsETWAMSI policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsETWAMSI()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

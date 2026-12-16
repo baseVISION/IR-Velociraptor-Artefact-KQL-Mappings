@@ -3,12 +3,12 @@
 .create table FreeBSDSysUtx (
     Timestamp: datetime,
     Hostname: string,
-    user: string,
+    User: string,
     login_time: datetime,
     logout_time: string,
     session_length: string,
     tty: string,
-    remote: string,
+    RemoteHostname: string,
     utx_log: string,
     Artifact: string,
     Organization: string,
@@ -21,23 +21,23 @@
     RawVelociraptorEvents
     | where Artifact == "FreeBSD.Sys.Utx"
     | extend
-        user = tostring(RawData.user),
+        User = tostring(RawData.user),
         login_time = todatetime(RawData.login_time),
         logout_time = tostring(RawData.logout_time),
         session_length = tostring(RawData.session_length),
         tty = tostring(RawData.tty),
-        remote = tostring(RawData.remote),
+        RemoteHostname = tostring(RawData.remote),
         utx_log = tostring(RawData.utx_log)
     | extend Timestamp = coalesce(login_time, Timestamp)
     | project
         Timestamp,
         Hostname,
-        user,
+        User,
         login_time,
         logout_time,
         session_length,
         tty,
-        remote,
+        RemoteHostname,
         utx_log,
         Artifact,
         Organization,
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table FreeBSDSysUtx policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteFreeBSDSysUtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table FreeBSDSysUtx policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteFreeBSDSysUtx()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

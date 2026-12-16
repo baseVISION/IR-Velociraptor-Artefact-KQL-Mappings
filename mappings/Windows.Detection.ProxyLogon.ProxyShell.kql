@@ -5,7 +5,7 @@
     Hostname: string,
     Cmdlet: string,
     Payload: string,
-    EventID: long,
+    EventID: int,
     Channel: string,
     Message: string,
     CreationTime: datetime,
@@ -23,7 +23,7 @@
     | extend
         Cmdlet = tostring(RawData.Cmdlet),
         Payload = tostring(RawData.Payload),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         Channel = tostring(RawData.Channel),
         Message = tostring(RawData.Message),
         CreationTime = todatetime(RawData.CreationTime),
@@ -46,5 +46,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionProxyLogonProxyShell policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionProxyLogonProxyShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionProxyLogonProxyShell policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionProxyLogonProxyShell()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

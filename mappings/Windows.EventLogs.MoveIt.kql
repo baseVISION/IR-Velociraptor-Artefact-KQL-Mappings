@@ -1,5 +1,6 @@
 //ARTIFACT: Windows.EventLogs.MoveIt
-//NOTE: EventData = 'Key: value' lines of the MOVEit message parsed into a bag (+ User from "User '...'"); FullPath is empty on Velociraptor >= 0.7x (EvtxHunter now emits OSPath, the artifact still selects FullPath)
+//NOTE: EventData = 'Key: value' lines of the MOVEit message parsed into a bag; SourceIP/FileName/FolderPath/AgentBrand typed from it (empty for events without them); RawMessage = the full event text
+//NOTE: OSPath is empty on Velociraptor >= 0.7x (upstream: EvtxHunter now emits OSPath, the artifact still selects FullPath)
 .create table WindowsEventLogsMoveIt (
     Timestamp: datetime,
     Hostname: string,
@@ -7,13 +8,17 @@
     Computer: string,
     EventID: int,
     User: string,
+    SourceIP: string,
+    FileName: string,
+    FolderPath: string,
+    AgentBrand: string,
     Message: string,
     EventData: dynamic,
     Channel: string,
     Provider: string,
     EventRecordID: long,
-    FullPath: string,
-    EventRawData: string,
+    OSPath: string,
+    RawMessage: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -29,13 +34,17 @@
         Computer = tostring(RawData.Computer),
         EventID = toint(RawData.EventID),
         User = tostring(RawData.EventData["User"]),
+        SourceIP = tostring(RawData.EventData.IPAddress),
+        FileName = tostring(RawData.EventData.FileName),
+        FolderPath = tostring(RawData.EventData.FolderPath),
+        AgentBrand = tostring(RawData.EventData.AgentBrand),
         Message = tostring(RawData.Message),
         EventData = RawData.EventData,
         Channel = tostring(RawData.Channel),
         Provider = tostring(RawData.Provider),
         EventRecordID = tolong(RawData.EventRecordID),
-        FullPath = tostring(RawData.FullPath),
-        EventRawData = tostring(RawData._RawData)
+        OSPath = tostring(coalesce(RawData.OSPath, RawData.FullPath)),
+        RawMessage = tostring(RawData._RawData)
     | extend Timestamp = coalesce(EventTime, Timestamp)
     | project
         Timestamp,
@@ -44,13 +53,17 @@
         Computer,
         EventID,
         User,
+        SourceIP,
+        FileName,
+        FolderPath,
+        AgentBrand,
         Message,
         EventData,
         Channel,
         Provider,
         EventRecordID,
-        FullPath,
-        EventRawData,
+        OSPath,
+        RawMessage,
         Artifact,
         Organization,
         ClientId,
@@ -58,5 +71,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsMoveIt policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsMoveIt()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsMoveIt policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsMoveIt()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

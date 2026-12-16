@@ -1,0 +1,1 @@
+{"_artifact": "Linux.ExtractKthread/extractKthread", "_source": "synthetic from artifact definition 2026-12-15", "_collection_time": true, "row": {"OSPath": "/proc/4242/status", "ProcessName": "kworker/0:1-eve", "Kthread": "0"}}

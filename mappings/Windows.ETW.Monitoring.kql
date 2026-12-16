@@ -1,19 +1,19 @@
 //ARTIFACT: Windows.ETW.Monitoring
 //NOTE: sigma() match on live ETW (kernel logger, Kernel-File/Registry/Process, Sysmon, WMI, DNS); Timestamp = ETW event time (kernel sources: time the event was seen)
 //NOTE: event monitor wrapper: SELECT * FROM Artifact.Windows.Sigma.ETWBase() with a bundled rule set; Source = inner artifact name
-//NOTE: EID = System.EventID.Value, falls back to the ETW System.ID (Sysmon/WMI/DNS sources); Image/CommandLine/User = process tracker info of the acting process (EventData.ProcInfo)
+//NOTE: Rule = sigma rule title; EventID = EID (System.EventID.Value), falls back to the ETW System.ID (Sysmon/WMI/DNS sources); Pid/Exe/CommandLine/User = EventData.ProcessId/Image/CommandLine/User when the event carries them (Sysmon), else the process tracker info of the ETW header ProcessID (EventData.ProcInfo = the process that EMITTED the event: right for kernel sources, but the provider process for WMI-Activity, which has only ClientProcessId)
 //NOTE: Event = _Correlations instead of the event for correlation rules; ExtraFields only filled with Debug=Y
 .create table WindowsETWMonitoring (
     Timestamp: datetime,
     Hostname: string,
-    Title: string,
+    Rule: string,
     Level: string,
     EventType: string,
-    EID: int,
+    EventID: int,
     Channel: string,
     Computer: string,
-    ProcessId: long,
-    Image: string,
+    Pid: long,
+    Exe: string,
     CommandLine: string,
     User: string,
     Details: dynamic,
@@ -33,16 +33,16 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.ETW.Monitoring"
     | extend
-        Title = tostring(RawData.Title),
+        Rule = tostring(RawData.Title),
         Level = tostring(RawData.Level),
         EventType = tostring(RawData.EventType),
-        EID = toint(coalesce(RawData.EID, RawData._Event.System.ID)),
+        EventID = toint(coalesce(RawData.EID, RawData._Event.System.ID)),
         Channel = tostring(RawData.Channel),
         Computer = tostring(RawData.Computer),
-        ProcessId = tolong(RawData._Event.System.ProcessID),
-        Image = tostring(RawData._Event.EventData.ProcInfo.Exe),
-        CommandLine = tostring(RawData._Event.EventData.ProcInfo.CommandLine),
-        User = tostring(RawData._Event.EventData.ProcInfo.Username),
+        Pid = tolong(coalesce(RawData._Event.EventData.ProcessId, RawData._Event.System.ProcessID)),
+        Exe = tostring(coalesce(RawData._Event.EventData.Image, RawData._Event.EventData.ProcInfo.Exe)),
+        CommandLine = tostring(coalesce(RawData._Event.EventData.CommandLine, RawData._Event.EventData.ProcInfo.CommandLine)),
+        User = tostring(coalesce(RawData._Event.EventData.User, RawData._Event.EventData.ProcInfo.Username)),
         Details = RawData.Details,
         EventTimestamp = todatetime(RawData.Timestamp),
         Event = RawData._Event,
@@ -53,14 +53,14 @@
     | project
         Timestamp,
         Hostname,
-        Title,
+        Rule,
         Level,
         EventType,
-        EID,
+        EventID,
         Channel,
         Computer,
-        ProcessId,
-        Image,
+        Pid,
+        Exe,
         CommandLine,
         User,
         Details,

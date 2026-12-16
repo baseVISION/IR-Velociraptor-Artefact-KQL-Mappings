@@ -3,7 +3,7 @@
 .create table WindowsDetectionPrintNightmare (
     Timestamp: datetime,
     Hostname: string,
-    FullPath: string,
+    OSPath: string,
     FileName: string,
     FileSize: long,
     InUse: bool,
@@ -12,7 +12,7 @@
     SHA256: string,
     MD5: string,
     PECompanyName: string,
-    PEOriginalFilename: string,
+    PEOriginalFileName: string,
     Created0x10: datetime,
     LastModified0x10: datetime,
     LastRecordChange0x10: datetime,
@@ -33,7 +33,7 @@
     RawVelociraptorEvents
     | where Artifact == "Windows.Detection.PrintNightmare"
     | extend
-        FullPath = tostring(RawData.FullPath),
+        OSPath = tostring(RawData.FullPath),
         FileName = tostring(RawData.FileName),
         FileSize = tolong(RawData.FileSize),
         InUse = tobool(RawData.InUse),
@@ -42,7 +42,7 @@
         SHA256 = tostring(RawData.Hash.SHA256),
         MD5 = tostring(RawData.Hash.MD5),
         PECompanyName = tostring(RawData.PE.VersionInformation.CompanyName),
-        PEOriginalFilename = tostring(RawData.PE.VersionInformation.OriginalFilename),
+        PEOriginalFileName = tostring(RawData.PE.VersionInformation.OriginalFilename),
         Created0x10 = todatetime(RawData.SI.Created0x10),
         LastModified0x10 = todatetime(RawData.SI.LastModified0x10),
         LastRecordChange0x10 = todatetime(RawData.SI.LastRecordChange0x10),
@@ -56,7 +56,7 @@
     | project
         Timestamp,
         Hostname,
-        FullPath,
+        OSPath,
         FileName,
         FileSize,
         InUse,
@@ -65,7 +65,7 @@
         SHA256,
         MD5,
         PECompanyName,
-        PEOriginalFilename,
+        PEOriginalFileName,
         Created0x10,
         LastModified0x10,
         LastRecordChange0x10,
@@ -82,5 +82,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionPrintNightmare policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionPrintNightmare policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionPrintNightmare()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

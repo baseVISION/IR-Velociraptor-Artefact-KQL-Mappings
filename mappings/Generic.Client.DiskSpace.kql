@@ -1,24 +1,23 @@
 //ARTIFACT: Generic.Client.DiskSpace
-//NOTE: MountPoint/UsedSpace were added in Dec 2026 and stay at the end (.create-merge appends columns)
-//NOTE: Windows rows come from WMI (DeviceID, FreeSpace, Free%), Linux/macOS rows from df (Filesystem, Avail, Use%, Mounted) - both land in the same columns
+//NOTE: Windows rows come from WMI (DeviceID, humanized Size/FreeSpace like "150 GB", Free%), Linux/macOS rows from df -h (Filesystem, Size/Used/Avail like "145G"/"460Gi", Use% on Linux, Capacity on macOS, Mounted) - both land in the same columns; sizes are humanized text, so they are *Text columns (not the canonical long Size)
 //NOTE: Timestamp = collection time (no event time in output)
-.create-merge table GenericClientDiskSpace (
+.create table GenericClientDiskSpace (
     Timestamp: datetime,
     Hostname: string,
     DeviceID: string,
+    MountPoint: string,
     VolumeName: string,
     VolumeSerialNumber: string,
-    FreeSpace: string,
-    FreePercent: int,
-    Size: string,
     Description: string,
+    FreePercent: int,
+    SizeText: string,
+    UsedText: string,
+    FreeText: string,
     Artifact: string,
     Organization: string,
     ClientId: string,
     FlowId: string,
-    IngestionTime: datetime,
-    MountPoint: string,
-    UsedSpace: string
+    IngestionTime: datetime
 )
 
 .create-or-alter function RouteGenericClientDiskSpace() {
@@ -29,28 +28,28 @@
         MountPoint = tostring(RawData.Mounted),
         VolumeName = tostring(RawData.VolumeName),
         VolumeSerialNumber = tostring(RawData.VolumeSerialNumber),
-        FreeSpace = coalesce(tostring(RawData.FreeSpace), tostring(RawData.Avail)),
-        FreePercent = toint(coalesce(toint(RawData.["Free%"]), 100 - toint(trim_end("%", tostring(RawData.["Use%"]))))),
-        UsedSpace = tostring(RawData.Used),
-        Size = tostring(RawData.Size),
-        Description = tostring(RawData.Description)
+        Description = tostring(RawData.Description),
+        FreePercent = toint(coalesce(toint(RawData["Free%"]), 100 - toint(trim_end("%", tostring(coalesce(RawData["Use%"], RawData.Capacity)))))),
+        SizeText = tostring(RawData.Size),
+        UsedText = tostring(RawData.Used),
+        FreeText = coalesce(tostring(RawData.FreeSpace), tostring(RawData.Avail))
     | project
         Timestamp,
         Hostname,
         DeviceID,
+        MountPoint,
         VolumeName,
         VolumeSerialNumber,
-        FreeSpace,
-        FreePercent,
-        Size,
         Description,
+        FreePercent,
+        SizeText,
+        UsedText,
+        FreeText,
         Artifact,
         Organization,
         ClientId,
         FlowId,
-        IngestionTime,
-        MountPoint,
-        UsedSpace
+        IngestionTime
 }
 
-.alter table GenericClientDiskSpace policy update @'[{"IsEnabled":true,"Source":"RawVelociraptorEvents","Query":"RouteGenericClientDiskSpace()","IsTransactional":false}]'
+.alter table GenericClientDiskSpace policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteGenericClientDiskSpace()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

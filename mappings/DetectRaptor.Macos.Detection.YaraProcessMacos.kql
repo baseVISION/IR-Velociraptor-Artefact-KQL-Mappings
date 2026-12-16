@@ -1,25 +1,26 @@
 //ARTIFACT: DetectRaptor.Macos.Detection.YaraProcessMacos
-//NOTE: hits in the velociraptor process itself are false positives (it holds the YARA rules in memory); Timestamp = collection time (no event time in output)
+//NOTE: Timestamp = collection time (no event time in output: memory scan); MetaDate/MetaModified = yara rule dates; Exe = ProcessPath; ProcessDump = upload of the process dump (only with UploadHits); the scanning velociraptor process itself is excluded by the artifact
 .create table DetectRaptorMacosDetectionYaraProcessMacos (
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
-    MetaDescription: string,
     MetaScore: int,
+    MetaDescription: string,
     ProcessName: string,
-    ProcessPath: string,
-    Pid: int,
+    Pid: long,
+    Exe: string,
     CommandLine: string,
-    Tag: string,
     YaraString: string,
     HitOffset: long,
-    MetaReference: string,
+    Tag: string,
     MetaAuthor: string,
+    MetaReference: string,
     MetaId: string,
     MetaDate: datetime,
     MetaModified: datetime,
-    Meta: dynamic,
     HitContext: dynamic,
+    ProcessDump: dynamic,
+    Meta: dynamic,
     Artifact: string,
     Organization: string,
     ClientId: string,
@@ -30,44 +31,46 @@
 .create-or-alter function RouteDetectRaptorMacosDetectionYaraProcessMacos() {
     RawVelociraptorEvents
     | where Artifact == "DetectRaptor.Macos.Detection.YaraProcessMacos"
-    | extend 
+    | extend
         Rule = tostring(RawData.Rule),
-        MetaDescription = tostring(RawData.Meta.description),
         MetaScore = toint(RawData.Meta.score),
+        MetaDescription = tostring(RawData.Meta.description),
         ProcessName = tostring(RawData.ProcessName),
-        ProcessPath = tostring(RawData.ProcessPath),
-        Pid = toint(RawData.Pid),
+        Pid = tolong(RawData.Pid),
+        Exe = tostring(RawData.ProcessPath),
         CommandLine = tostring(RawData.CommandLine),
-        Tag = tostring(RawData.Tag),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
-        MetaReference = tostring(RawData.Meta.reference),
+        Tag = tostring(RawData.Tag),
         MetaAuthor = tostring(RawData.Meta.author),
+        MetaReference = tostring(RawData.Meta.reference),
         MetaId = tostring(RawData.Meta.id),
         MetaDate = todatetime(RawData.Meta["date"]),
         MetaModified = todatetime(RawData.Meta["modified"]),
-        Meta = RawData.Meta,
-        HitContext = RawData.HitContext
+        HitContext = RawData.HitContext,
+        ProcessDump = RawData.ProcessDump,
+        Meta = RawData.Meta
     | project
         Timestamp,
         Hostname,
         Rule,
-        MetaDescription,
         MetaScore,
+        MetaDescription,
         ProcessName,
-        ProcessPath,
         Pid,
+        Exe,
         CommandLine,
-        Tag,
         YaraString,
         HitOffset,
-        MetaReference,
+        Tag,
         MetaAuthor,
+        MetaReference,
         MetaId,
         MetaDate,
         MetaModified,
-        Meta,
         HitContext,
+        ProcessDump,
+        Meta,
         Artifact,
         Organization,
         ClientId,
@@ -75,5 +78,4 @@
         IngestionTime
 }
 
-.alter table DetectRaptorMacosDetectionYaraProcessMacos policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorMacosDetectionYaraProcessMacos()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table DetectRaptorMacosDetectionYaraProcessMacos policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteDetectRaptorMacosDetectionYaraProcessMacos()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

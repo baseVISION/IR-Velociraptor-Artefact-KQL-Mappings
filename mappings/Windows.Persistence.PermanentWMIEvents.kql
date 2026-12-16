@@ -1,17 +1,26 @@
-//ARTIFACT: Windows.Persistence.PermanentWMIEvents
+//ARTIFACT: Windows.Persistence.PermanentWMIEvents, Windows.Packs.Persistence/WMI Event Filters
+//NOTE: one row per __FilterToConsumerBinding; ConsumerDetails/FilterDetails = wmi() rows of the bound consumer/filter (an array when several share the Name - the first is typed); Timestamp = collection time (no event time in output)
+//NOTE: ConsumerType is derived from the consumer properties (the class is not in the output); CommandLine/Exe/WorkingDirectory = CommandLineEventConsumer, Script* = ActiveScriptEventConsumer, Consumer Category/EventID/EventType/SourceName = NTEventLogEventConsumer
 .create table WindowsPersistencePermanentWMIEvents (
     Timestamp: datetime,
     Hostname: string,
+    Namespace: string,
     ConsumerName: string,
+    ConsumerType: string,
+    CommandLine: string,
+    Exe: string,
+    WorkingDirectory: string,
+    ScriptingEngine: string,
+    ScriptText: string,
+    ScriptFileName: string,
+    FilterName: string,
+    FilterQuery: string,
+    FilterEventNamespace: string,
+    FilterQueryLanguage: string,
     ConsumerCategory: int,
     ConsumerEventID: int,
     ConsumerEventType: int,
     ConsumerSourceName: string,
-    FilterName: string,
-    FilterEventNamespace: string,
-    FilterQuery: string,
-    FilterQueryLanguage: string,
-    Namespace: string,
     ConsumerDetails: dynamic,
     FilterDetails: dynamic,
     Artifact: string,
@@ -23,33 +32,56 @@
 
 .create-or-alter function RouteWindowsPersistencePermanentWMIEvents() {
     RawVelociraptorEvents
-    | where Artifact == "Windows.Persistence.PermanentWMIEvents"
+    | where Artifact in ("Windows.Persistence.PermanentWMIEvents", "Windows.Packs.Persistence/WMI Event Filters")
     | extend
-        ConsumerName = tostring(RawData.ConsumerDetails.Name),
-        ConsumerCategory = toint(RawData.ConsumerDetails.Category),
-        ConsumerEventID = toint(RawData.ConsumerDetails.EventID),
-        ConsumerEventType = toint(RawData.ConsumerDetails.EventType),
-        ConsumerSourceName = tostring(RawData.ConsumerDetails.SourceName),
-        FilterName = tostring(RawData.FilterDetails.Name),
-        FilterEventNamespace = tostring(RawData.FilterDetails.EventNamespace),
-        FilterQuery = tostring(RawData.FilterDetails.Query),
-        FilterQueryLanguage = tostring(RawData.FilterDetails.QueryLanguage),
+        C_ = iff(gettype(RawData.ConsumerDetails) == "array", RawData.ConsumerDetails[0], RawData.ConsumerDetails),
+        F_ = iff(gettype(RawData.FilterDetails) == "array", RawData.FilterDetails[0], RawData.FilterDetails)
+    | extend
         Namespace = tostring(RawData.Namespace),
+        ConsumerName = tostring(C_.Name),
+        ConsumerType = case(
+            isnotempty(tostring(C_.CommandLineTemplate)) or isnotempty(tostring(C_.ExecutablePath)), "CommandLineEventConsumer",
+            isnotempty(tostring(C_.ScriptingEngine)), "ActiveScriptEventConsumer",
+            isnotempty(tostring(C_.SourceName)), "NTEventLogEventConsumer",
+            isnotempty(tostring(C_.Filename)), "LogFileEventConsumer",
+            isnotempty(tostring(C_.SMTPServer)), "SMTPEventConsumer",
+            ""),
+        CommandLine = tostring(C_.CommandLineTemplate),
+        Exe = tostring(C_.ExecutablePath),
+        WorkingDirectory = tostring(C_.WorkingDirectory),
+        ScriptingEngine = tostring(C_.ScriptingEngine),
+        ScriptText = tostring(C_.ScriptText),
+        ScriptFileName = tostring(C_.ScriptFileName),
+        FilterName = tostring(F_.Name),
+        FilterQuery = tostring(F_.Query),
+        FilterEventNamespace = tostring(F_.EventNamespace),
+        FilterQueryLanguage = tostring(F_.QueryLanguage),
+        ConsumerCategory = toint(C_.Category),
+        ConsumerEventID = toint(C_.EventID),
+        ConsumerEventType = toint(C_.EventType),
+        ConsumerSourceName = tostring(C_.SourceName),
         ConsumerDetails = RawData.ConsumerDetails,
         FilterDetails = RawData.FilterDetails
     | project
         Timestamp,
         Hostname,
+        Namespace,
         ConsumerName,
+        ConsumerType,
+        CommandLine,
+        Exe,
+        WorkingDirectory,
+        ScriptingEngine,
+        ScriptText,
+        ScriptFileName,
+        FilterName,
+        FilterQuery,
+        FilterEventNamespace,
+        FilterQueryLanguage,
         ConsumerCategory,
         ConsumerEventID,
         ConsumerEventType,
         ConsumerSourceName,
-        FilterName,
-        FilterEventNamespace,
-        FilterQuery,
-        FilterQueryLanguage,
-        Namespace,
         ConsumerDetails,
         FilterDetails,
         Artifact,
@@ -59,4 +91,4 @@
         IngestionTime
 }
 
-.alter table WindowsPersistencePermanentWMIEvents policy update @'[{"Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePermanentWMIEvents()", "IsEnabled": "True", "IsTransactional": true}]'
+.alter table WindowsPersistencePermanentWMIEvents policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsPersistencePermanentWMIEvents()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	go run . -in baseline_rules_example.csv -scope Supertimeline -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
+//	go run . -in examples/supertimeline_baseline_rules.csv -scope Supertimeline -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
 //	go run . -in rules.csv                       # defaults: scope=Supertimeline, stdout
 //	go run . -in rules.csv -scope PersistenceOverview -fn ApplyPersistenceBaseline
 package main

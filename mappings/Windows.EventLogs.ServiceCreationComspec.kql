@@ -9,7 +9,7 @@
     Computer: string,
     SecurityID: string,
     EventTime: datetime,
-    EventID: long,
+    EventID: int,
     ServiceType: string,
     StartType: string,
     EventRecordID: long,
@@ -31,7 +31,7 @@
         Computer = tostring(RawData.Computer),
         SecurityID = tostring(RawData.SecurityID),
         EventTime = todatetime(RawData.EventTime),
-        EventID = tolong(RawData.EventID),
+        EventID = toint(RawData.EventID),
         ServiceType = tostring(RawData.ServiceType),
         StartType = tostring(RawData.StartType),
         EventRecordID = tolong(RawData.EventRecordID),
@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsServiceCreationComspec policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsServiceCreationComspec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsServiceCreationComspec policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsServiceCreationComspec()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

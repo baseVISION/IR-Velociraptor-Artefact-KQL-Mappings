@@ -11,17 +11,58 @@
 //        | summarize Count=count() by EventCategory, EventType, Path
 //        | order by Count desc | take 50
 //
-//   3. Preview a candidate rule inline (copy the compiled expression from the generated KQL):
+//   3. Preview a candidate rule (TestBaselineRule below, or inline with the compiled expression from the generated KQL):
+//        TestBaselineRule("Timeline_Host1", "Path", "==", @"C:\Windows\System32\svchost.exe", "Execution", "ProcessCreation")
 //        stored_query_result("Timeline_Host1")
-//        | where EventCategory == "Execution" and Path has "svchost.exe" and User == "SYSTEM"
+//        | where EventCategory == "Execution" and EventType == "ProcessCreation"
+//              and Path =~ @"C:\Windows\System32\svchost.exe" and User =~ @"NT AUTHORITY\SYSTEM"
 //        | summarize Count=count(), Samples=make_list(Description, 5) by EventCategory, EventType
 //
-//   4. Add rule to the baseline CSV, regenerate and deploy:
+//   4. Add the rule to the baseline CSV, regenerate and deploy:
 //        cd cmd/baseline-gen
-//        go run . -in baseline_rules_example.csv -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
+//        go run . -in examples/supertimeline_baseline_rules.csv -out ../../analysis/generated/Windows.Supertimeline.Baseline.kql
+//        go run . -in examples/persistence_baseline_rules.csv -scope PersistenceOverview -fn ApplyPersistenceBaseline \
+//            -out ../../analysis/generated/Windows.Persistence.Baseline.kql
 //
 //   5. Validate:
 //        stored_query_result("Timeline_Host1")
 //        | invoke ApplyTimelineBaseline()
 //        | summarize Total=count(), BaselineCount=countif(IsBaseline), PassCount=countif(not(IsBaseline))
 
+// TestBaselineRule: previews which rows of a stored timeline result one baseline condition would hide.
+// Operators as in baseline-gen: has, !has, contains, !contains, ==, != (case-insensitive), startswith,
+// !startswith, endswith, !endswith. column is any output column of WindowsSupertimeline / LinuxSupertimeline
+// (Details is compared as its JSON text). "matches regex" is not offered here: Kusto compiles a constant regex
+// argument even in an unused case() branch, so every value with a backslash (Windows paths) would fail;
+// preview regex rules inline with `| where <col> matches regex @"..."`.
+// Usage:
+//   TestBaselineRule("Timeline_Host1", "Path", "has", "svchost.exe", "Execution", "SRUMExecution")
+.create-or-alter function with (folder="Analysis", docstring="Previews which rows of a stored timeline result one baseline-gen condition would hide.", skipvalidation="true")
+TestBaselineRule(
+    storedResult:string,
+    column:string,
+    op:string,
+    value:string,
+    eventCategory:string = "",
+    eventType:string = ""
+) {
+    stored_query_result(storedResult)
+    | where isempty(eventCategory) or EventCategory == eventCategory
+    | where isempty(eventType) or EventType == eventType
+    | extend _v = tostring(pack_all()[column])
+    | extend _match = case(
+        op == "has",          _v has value,
+        op == "!has",         not(_v has value),
+        op == "contains",     _v contains value,
+        op == "!contains",    not(_v contains value),
+        op == "==",           _v =~ value,
+        op == "!=",           _v !~ value,
+        op == "startswith",   _v startswith value,
+        op == "!startswith",  not(_v startswith value),
+        op == "endswith",     _v endswith value,
+        op == "!endswith",    not(_v endswith value),
+        false)
+    | summarize Total = count(), Matched = countif(_match), Samples = make_list_if(Description, _match, 5) by EventCategory, EventType
+    | extend MatchedPercent = round(100.0 * Matched / Total, 1)
+    | order by Matched desc
+}

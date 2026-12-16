@@ -58,5 +58,4 @@
         IngestionTime
 }
 
-.alter table WindowsApplicationsLECmd policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsLECmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsApplicationsLECmd policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsApplicationsLECmd()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

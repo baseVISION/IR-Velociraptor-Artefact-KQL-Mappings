@@ -40,11 +40,10 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsModificationsChannels policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsModificationsChannels()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsModificationsChannels policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsModificationsChannels()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 //ARTIFACT: Windows.EventLogs.Modifications/Providers
-//NOTE: EventLog-System autologger provider state; Enabled 0 = provider disabled; Timestamp = registry LastWrite (Mtime)
+//NOTE: EventLog-System autologger provider state; Enabled 0 = provider disabled; RegValues = all values of the provider key; Timestamp = registry LastWrite (Mtime)
 .create table WindowsEventLogsModificationsProviders (
     Timestamp: datetime,
     Hostname: string,
@@ -52,7 +51,7 @@
     Enabled: long,
     GUID: string,
     RegKey: string,
-    Content: dynamic,
+    RegValues: dynamic,
     Mtime: datetime,
     Artifact: string,
     Organization: string,
@@ -69,7 +68,7 @@
         Enabled = tolong(RawData.Enabled),
         GUID = tostring(RawData.GUID),
         RegKey = tostring(RawData._RegKey),
-        Content = RawData.Content,
+        RegValues = RawData.Content,
         Mtime = todatetime(RawData.Mtime)
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
@@ -79,7 +78,7 @@
         Enabled,
         GUID,
         RegKey,
-        Content,
+        RegValues,
         Mtime,
         Artifact,
         Organization,
@@ -88,5 +87,4 @@
         IngestionTime
 }
 
-.alter table WindowsEventLogsModificationsProviders policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsModificationsProviders()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsEventLogsModificationsProviders policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsEventLogsModificationsProviders()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

@@ -4,6 +4,7 @@
     Timestamp: datetime,
     Hostname: string,
     Rule: string,
+    MetaDescription: string,
     OSPath: string,
     YaraString: string,
     HitOffset: long,
@@ -15,7 +16,7 @@
     Tags: dynamic,
     Meta: dynamic,
     HitContext: dynamic,
-    UploadSha256: string,
+    UploadSHA256: string,
     Upload: dynamic,
     Artifact: string,
     Organization: string,
@@ -29,6 +30,7 @@
     | where Artifact == "Windows.Detection.YaraX.Glob"
     | extend
         Rule = tostring(RawData.Rule),
+        MetaDescription = tostring(RawData.Meta.description),
         OSPath = tostring(RawData.OSPath),
         YaraString = tostring(RawData.YaraString),
         HitOffset = tolong(RawData.HitOffset),
@@ -40,13 +42,14 @@
         Tags = RawData.Tags,
         Meta = RawData.Meta,
         HitContext = RawData.HitContext,
-        UploadSha256 = tostring(RawData.Upload.sha256),
+        UploadSHA256 = tostring(RawData.Upload.sha256),
         Upload = RawData.Upload
     | extend Timestamp = coalesce(Mtime, Timestamp)
     | project
         Timestamp,
         Hostname,
         Rule,
+        MetaDescription,
         OSPath,
         YaraString,
         HitOffset,
@@ -58,7 +61,7 @@
         Tags,
         Meta,
         HitContext,
-        UploadSha256,
+        UploadSHA256,
         Upload,
         Artifact,
         Organization,
@@ -67,5 +70,4 @@
         IngestionTime
 }
 
-.alter table WindowsDetectionYaraXGlob policy update 
-@'[{ "IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraXGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+.alter table WindowsDetectionYaraXGlob policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsDetectionYaraXGlob()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

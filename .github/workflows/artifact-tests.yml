@@ -36,7 +36,7 @@ jobs:
     # fast static checks: a broken seed script fails here in a minute instead of after an hour
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Linux seed (bash -n, shellcheck)
@@ -49,7 +49,7 @@ jobs:
           $e = $null; $t = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/tests/artifact_tests/seed_windows.ps1", [ref]$t, [ref]$e)
           if ($e) { $e | ForEach-Object { "$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
-          Install-Module PSScriptAnalyzer -RequiredVersion 1.22.0 -Scope CurrentUser -Force
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
           ./tests/artifact_tests/lint.ps1
       - name: Specs (JSON, artifact_test.py)
         run: |
@@ -73,7 +73,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -132,7 +132,7 @@ jobs:
 
       - name: Upload report, schema, fixtures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: artifact-test-${{ matrix.os }}
           retention-days: 14
