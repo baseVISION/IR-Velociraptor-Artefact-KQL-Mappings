@@ -22,8 +22,8 @@ Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigm
 
 | Status | Artifacts |
 |---|---|
-| ✅ checked against a real collection (CI run or lab) | 197 |
-| 🧪 synthetic fixture in the upstream output format only | 769 |
+| ✅ checked against a real collection (CI run or lab) | 209 |
+| 🧪 synthetic fixture in the upstream output format only | 757 |
 | ⚠️ not tested | 9 |
 <!-- artifact-status:end -->
 
