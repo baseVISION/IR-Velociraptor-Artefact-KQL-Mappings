@@ -11,7 +11,7 @@ that use old table or column names.
 Before tagging: the `kql-check` workflow is green on the commit, and
 `helper_scripts/engagement_deploy_check.py --reset --yes --ref <commit>` passes against a lab database.
 
-## [v1.1.0] - unreleased
+## [v1.1.0] - 2026-12-16
 
 No table or column changes: the `all_mappings.kql` of v1.0.0 and v1.1.0 create the same schema.
 
