@@ -155,3 +155,20 @@ def test_merge_keeps_old_entry_when_only_run_changes():
     assert merge(old, new, drifted=set(), current={"A": "h"})["A"]["run"] == "1"
     newer = {"A": dict(INFO, rows=5, run="3", date="2026-12-21", velociraptor="v0.78.0", mapping="h")}
     assert merge(old, newer, drifted=set(), current={"A": "h"})["A"]["run"] == "3"
+
+
+def test_cli_ignores_local_known_issues_by_default(tmp_path, monkeypatch, capsys):
+    # the local (gitignored) tests/known_issues.json must not hide drift: CI does not have it,
+    # so a local run would mark sources validated that CI reports as drift
+    import ci_validate
+    rep = tmp_path / "linux"
+    rep.mkdir()
+    (rep / "report.json").write_text(json.dumps({"artifacts": [
+        {"artifact": "Test.Art", "status": "ok", "sources": {"Test.Art": {"rows": 2}}}]}))
+    (rep / "schema.json").write_text(json.dumps({"Test.Art": {"columns": {"Name": "string", "Mtime": "string"}}}))
+    monkeypatch.setattr(ci_validate, "load_known_issues", raising=False, value=
+                        lambda *a, **k: {"Test.Art": {"Size": {"artifact": "Test.Art", "columns": ["Size"]}}})
+    monkeypatch.setattr(sys, "argv", ["ci_validate.py", "--mappings", mapdir(tmp_path), "--report-dir", str(rep),
+                                      "--os", "linux", "--run", "1", "--out", str(tmp_path / "v.json")])
+    ci_validate.main()
+    assert "DRIFT Test.Art" in capsys.readouterr().out

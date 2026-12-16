@@ -27,7 +27,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_fixtures import column_refs, parse_mapping  # noqa: E402
-from test_mappings import load_known_issues, routes_in_body  # noqa: E402
+from test_mappings import routes_in_body  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "coverage", "validated_ci.json")
@@ -166,15 +166,15 @@ def main():
     p.add_argument("--velociraptor", default="", help="Velociraptor version of the run")
     p.add_argument("--date", default=datetime.date.today().isoformat())
     p.add_argument("--mappings", default=os.path.join(REPO, "mappings"))
-    p.add_argument("--known", default=None, help="known issues file (default: tests/known_issues.json if present)")
+    p.add_argument("--known", default=None,
+                   help="known issues file; default none, so a local run gives the same result as CI")
     p.add_argument("--optional", default=OPTIONAL, help="optional fields file (coverage/optional_fields.tsv)")
     p.add_argument("--out", default=OUT)
     args = p.parse_args()
     if len(args.os) != len(args.report_dir):
         p.error("give one --os per --report-dir")
-    known = load_known_issues() if args.known is None else (
-        {} if not os.path.exists(args.known) else
-        {i["artifact"]: {c: i for c in i.get("columns", [])} for i in json.load(open(args.known)).get("issues", [])})
+    known = {} if args.known is None or not os.path.exists(args.known) else \
+        {i["artifact"]: {c: i for c in i.get("columns", [])} for i in json.load(open(args.known)).get("issues", [])}
     new, drift = {}, []
     for d, osname in zip(args.report_dir, args.os):
         schema, rows = read_report_dir(d)

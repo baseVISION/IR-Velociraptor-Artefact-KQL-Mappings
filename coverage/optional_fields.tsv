@@ -16,3 +16,6 @@ Windows.EventLogs.Hayabusa/Results	MitreTactics, MitreTags, RuleFile, EvtxFile	d
 Windows.Forensics.RecycleBin	InUse, MFTId	only in Mode=MFT
 Windows.NTFS.MFT	Drive, NtfsMetadata	only with AllDrives / NtfsMetadata options
 Windows.NTFS.Timestomp	SuspiciousShimcache, SuspiciousI30, I30, PE, Shimcache, Upload	only with the Shimcache / I30 / PE / upload options
+Linux.Ssh.KnownHosts/HostPublicKeys	OSPath	upstream source has no path column (host keys of /etc/ssh)
+DetectRaptor.Windows.Detection.YaraProcessWin	ProcessDump	only with the process dump option
+Windows.NTFS.ADSHunter	Upload	only with the upload option

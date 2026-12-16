@@ -55,6 +55,14 @@
   "run": "49443676137",
   "velociraptor": "v0.77.4"
  },
+ "DetectRaptor.Windows.Detection.HijackLibsEnv": {
+  "date": "2026-12-16",
+  "mapping": "4e8d115c97aa",
+  "os": "windows",
+  "rows": 3,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
  "DetectRaptor.Windows.Detection.HijackLibsMFT": {
   "date": "2026-12-15",
   "mapping": "ae95dad035cf",
@@ -79,6 +87,22 @@
   "run": "49443676137",
   "velociraptor": "v0.77.4"
  },
+ "DetectRaptor.Windows.Detection.MFT": {
+  "date": "2026-12-16",
+  "mapping": "85a2a8f60c3d",
+  "os": "windows",
+  "rows": 30,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.NamedPipes": {
+  "date": "2026-12-16",
+  "mapping": "3447597cddea",
+  "os": "windows",
+  "rows": 2,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
  "DetectRaptor.Windows.Detection.Powershell.ISEAutoSave": {
   "date": "2026-12-15",
   "mapping": "c4a0f2ec9a39",
@@ -93,6 +117,22 @@
   "os": "windows",
   "rows": 1,
   "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.YaraProcessWin": {
+  "date": "2026-12-16",
+  "mapping": "a8cc71ffa7da",
+  "os": "windows",
+  "rows": 4,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
+ "DetectRaptor.Windows.Detection.ZoneIdentifier": {
+  "date": "2026-12-16",
+  "mapping": "42b4ae649899",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
   "velociraptor": "v0.77.4"
  },
  "DetectRaptor.Windows.Registry.NetworkProvider": {
@@ -160,11 +200,11 @@
   "velociraptor": "v0.77.4"
  },
  "Generic.Detection.GitConfigExecution": {
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "mapping": "b2ba2c0ec99f",
-  "os": "linux",
+  "os": "windows",
   "rows": 1,
-  "run": "49443676137",
+  "run": "49856655560",
   "velociraptor": "v0.77.4"
  },
  "Generic.Detection.HashHunter": {
@@ -871,6 +911,14 @@
   "run": "49443676137",
   "velociraptor": "v0.77.4"
  },
+ "Windows.Attack.ParentProcess": {
+  "date": "2026-12-16",
+  "mapping": "32a119f66e35",
+  "os": "windows",
+  "rows": 3,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
  "Windows.Collectors.File/All Matches Metadata": {
   "date": "2026-12-15",
   "mapping": "b5e39426288d",
@@ -895,6 +943,22 @@
   "run": "49443676137",
   "velociraptor": "v0.77.4"
  },
+ "Windows.Detection.BinaryRename": {
+  "date": "2026-12-16",
+  "mapping": "a86fc623cfa5",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.EnvironmentVariables": {
+  "date": "2026-12-16",
+  "mapping": "38ff8edf98b3",
+  "os": "windows",
+  "rows": 3,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
  "Windows.Detection.HttpSysListeners/QueueHandles": {
   "date": "2026-12-15",
   "mapping": "a781f5da7bb4",
@@ -909,6 +973,30 @@
   "os": "windows",
   "rows": 2,
   "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.LOLBins": {
+  "date": "2026-12-16",
+  "mapping": "d193f135220d",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.Mutants/Handles": {
+  "date": "2026-12-16",
+  "mapping": "de1621649de5",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Detection.Mutants/ObjectTree": {
+  "date": "2026-12-16",
+  "mapping": "81e9fb44fcd7",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
   "velociraptor": "v0.77.4"
  },
  "Windows.Detection.NemesIIS/AccountsAndPersistence": {
@@ -1119,6 +1207,22 @@
   "run": "49443676137",
   "velociraptor": "v0.77.4"
  },
+ "Windows.Memory.ProcessInfo": {
+  "date": "2026-12-16",
+  "mapping": "b7c80563c17f",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.NTFS.ADSHunter": {
+  "date": "2026-12-16",
+  "mapping": "f2f2bf7c223f",
+  "os": "windows",
+  "rows": 21,
+  "run": "49856655560",
+  "velociraptor": "v0.77.4"
+ },
  "Windows.NTFS.MFT": {
   "date": "2026-12-15",
   "mapping": "b55dfa14c52f",
@@ -1213,6 +1317,14 @@
   "os": "windows",
   "rows": 667,
   "run": "49443676137",
+  "velociraptor": "v0.77.4"
+ },
+ "Windows.Registry.NTUser": {
+  "date": "2026-12-16",
+  "mapping": "67d9a0dc85d5",
+  "os": "windows",
+  "rows": 1,
+  "run": "49856655560",
   "velociraptor": "v0.77.4"
  },
  "Windows.Registry.ScheduledTasks": {
