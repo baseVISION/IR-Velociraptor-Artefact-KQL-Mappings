@@ -11,6 +11,37 @@ that use old table or column names.
 Before tagging: the `kql-check` workflow is green on the commit, and
 `helper_scripts/engagement_deploy_check.py --reset --yes --ref <commit>` passes against a lab database.
 
+## [v1.2.0] - 2026-12-17
+
+### Added
+- **`Windows.Registry.Hunter` is mapped** (Results source). The ~700 rules of the artifact land in five tables:
+  - `WindowsRegistryHunterResults`: every registry hit. `Rule` (rule name) and `Category` select a rule
+    (`where Rule == "UserAssist"`); `User` / `UserSID` / `Hive`, `KeyPath`, the value as `Value`, and for rules that
+    resolve a file `CommandLine`, `Exe`, `SHA256`, `MD5`, `Size`, `Signer` (certificate CN) and `Trusted`. The
+    rule-specific data stays in `Details`.
+  - `WindowsRegistryHunterExecution`: one row per program from UserAssist, BAM/DAM, RADAR, JumplistData,
+    AppCompatCache, AppCompatFlags, MuiCache, RunMRU and CIDSizeMRU, with `ExecutionTime`, `NumberOfExecutions`
+    and the MRU `Position`.
+  - `WindowsRegistryHunterPersistence`: one row per autostart entry (ASEP, COM classes, Autoruns, Persistence and
+    Services rules, one row per TaskCache action) with `EntryName`, `CommandLine`, `Exe`, hashes, signer,
+    `ServiceName`, `StartMode`, `TaskName` and `CLSID`.
+  - `WindowsRegistryHunterUserActivity`: one row per item a user searched, opened, typed or connected to
+    (`Activity` = Search, OpenSaveDialog, RecentDocs, RecentFile, RDPConnection, TypedPath, TypedURL, OfficeFile, ...),
+    with the exact open time of Office MRU entries and the username hint of RDP servers.
+  - `WindowsRegistryHunterDevices`: USB and USB storage devices (one row per serial, with first install, last
+    connected and last removed time), mounted devices and portable devices (drive letter, volume GUID, serial parsed
+    from the device id, so the sources join on `Serial`) and webcam / microphone use per app.
+- **`WindowsSupertimeline`:** the event-timed rows of the four typed Registry Hunter tables, and a new category
+  `Device` (device first installed, connected, removed; webcam / microphone use). Autostart entries with a trusted
+  signature and COM classes under the Windows directory are noise (`includeNoise=true` shows them).
+- **`WindowsPersistenceOverview`:** Registry Hunter autostart entries (`RegistryAutostart`), services and TaskCache
+  entries, with the existing suspicion flags.
+
+### Changed
+- Supertimeline deduplication: the same UserAssist, BAM, DAM or AppCompatCache entry (executable name in the same
+  second), service, scheduled task or RecentDocs item reported by a dedicated artifact and by the Registry Hunter is
+  one row; `AlsoSeenIn` names the other source.
+
 ## [v1.1.0] - 2026-12-16
 
 No table or column changes: the `all_mappings.kql` of v1.0.0 and v1.1.0 create the same schema.

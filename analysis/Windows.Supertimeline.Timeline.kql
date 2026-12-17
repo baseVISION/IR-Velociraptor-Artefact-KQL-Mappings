@@ -11,7 +11,9 @@
 //   Execution        -  PrefetchTimeline, PrefetchRun, PrefetchCreated, PrefetchHit, ProcessCreation,
 //                       ProcessStartTrace, ETWProcess, AmcacheInventory, AmcacheFile, AmcacheDetection,
 //                       AppCompatExecution, AppCompatCache, UserAssist, Bam, RecentApps, SRUMExecution,
-//                       ForensicTimeline, CertUtilDownload, SRUMAppResource, SysinternalsEula
+//                       ForensicTimeline, CertUtilDownload, SRUMAppResource, SysinternalsEula,
+//                       Dam, JumplistData, RADAR, RunMRU, CIDSizeMRU, RegistryHunterExecution (Windows.Registry.Hunter;
+//                       its UserAssist/Bam/AppCompatCache rows share the EventType of the dedicated artifacts)
 //   Install          -  AmcacheApplication, AmcacheProgram, AmcacheDriver
 //   FileSystem       -  MFTTimeline, USNChange, RecycleBinDelete, Download
 //   Browser          -  BrowserVisit, BrowserDownload
@@ -21,12 +23,16 @@
 //                       <Provider/Channel> (all other channels)
 //   Detection        -  SuspiciousParent, Malfind, Timestomp, DefenderDetection, DetectRaptor*
 //   Persistence      -  ScheduledTask, ScheduledTaskFile, ServiceKey, ServiceInstallEvent, StartupItem,
-//                       AppCompatShim, IFEODebugger, BITSJob
+//                       AppCompatShim, IFEODebugger, BITSJob, RegistryAutostart (Windows.Registry.Hunter; its services and
+//                       TaskCache rows are ServiceKey / ScheduledTask)
 //   Authentication   -  LateralMovement, SAMAccountCreated, SAMLastLogin, SAMPasswordReset, SAMPasswordFail,
 //                       UserLastLogin, UserPasswordReset, UserPasswordFail, UserProfileLoad, UserProfileUnload,
 //                       LogonSession, LogoffSession
 //   Network          -  SRUMNetworkUsage, SRUMNetworkConnection, SocketCreated
-//   UserActivity     -  LnkCreated, LnkModified, LnkFile, Shellbag, Clipboard, JumpList, NTUser, RecentDocs, RDPMru
+//   UserActivity     -  LnkCreated, LnkModified, LnkFile, Shellbag, Clipboard, JumpList, NTUser, RecentDocs, RDPMru,
+//                       Search, OpenSaveDialog, OpenSaveDialogApp, RecentFile, RecentFolder, RDPConnection, TypedPath,
+//                       TypedURL, OfficeFile (Windows.Registry.Hunter)
+//   Device           -  DeviceFirstInstalled, DeviceConnected, DeviceRemoved, DeviceUseStart, DeviceUseStop (Windows.Registry.Hunter)
 //
 // Usage:
 //   WindowsSupertimeline(ago(30d), now())
@@ -3372,6 +3378,200 @@ WindowsSupertimeline(
             ClientId,
             FlowId,
             IngestionTime;
+    // ========================================================================
+    // Windows.Registry.Hunter (typed tables of the Results source)
+    // ========================================================================
+    // [Execution] WindowsRegistryHunterExecution  -  rows with a time only: UserAssist/JumplistData last run, BAM/DAM, RADAR, newest RunMRU/CIDSizeMRU entry,
+    // AppCompatCache LastModified (file mtime, not the execution time); EventTypes UserAssist/Bam/AppCompatCache are shared with the dedicated artifacts (dedup by file name + second)
+    let _hunterExecution =
+        WindowsRegistryHunterExecution
+        | where isnotnull(ExecutionTime) or isnotnull(ModificationTime)
+        | where Timestamp between (_start .. _end)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | where array_length(_fCategoryList) == 0 or "Execution" in (_fCategoryList)
+        | extend _type = case(
+            Rule == "UserAssist", "UserAssist",
+            Rule startswith "Background Activity Moderator", "Bam",
+            Rule startswith "Desktop Activity Moderator", "Dam",
+            Rule == "AppCompatCache", "AppCompatCache",
+            Rule startswith "JumplistData", "JumplistData",
+            Rule == "RADAR", "RADAR",
+            Rule == "RunMRU", "RunMRU",
+            Rule == "CIDSizeMRU", "CIDSizeMRU",
+            "RegistryHunterExecution")
+        | where array_length(_fTypeList) == 0 or _type in (_fTypeList)
+        | project
+            EventTime      = Timestamp,
+            Hostname,
+            EventCategory  = "Execution",
+            EventType      = _type,
+            Description    = strcat("[RegistryHunter ", _type, "] ",
+                                case(_type == "AppCompatCache", "Shimcache entry (file mtime)",
+                                     _type == "RunMRU", "Run dialog (newest entry)",
+                                     _type == "CIDSizeMRU", "Open/Save dialog used (newest entry)",
+                                     _type == "RADAR", "Heap leak detected",
+                                     "Run"),
+                                " | ", Program, " | Runs: ", tostring(NumberOfExecutions), " | Executed: ", ExecutionFlag,
+                                " | Signer: ", Signer, " | User: ", coalesce(User, UserSID, "")),
+            User           = coalesce(User, UserSID, ""),
+            Path           = coalesce(Exe, iff(Rule == "RunMRU", FileName, Program), ""),
+            Hash           = _hashStr(SHA256, "", ""),
+            Details        = bag_pack(
+                                "Rule", Rule,
+                                "Program", Program,
+                                "FileName", FileName,
+                                "ExecutionTime", ExecutionTime,
+                                "NumberOfExecutions", NumberOfExecutions,
+                                "ModificationTime", ModificationTime,
+                                "ExecutionFlag", ExecutionFlag,
+                                "Position", Position,
+                                "UserSID", UserSID,
+                                "Signer", Signer,
+                                "Trusted", Trusted,
+                                "KeyPath", KeyPath
+                            ),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Persistence] WindowsRegistryHunterPersistence  -  key LastWrite of autostart entries (registration / last change); Services -> ServiceKey and TaskCache -> ScheduledTask
+    // (shared with the dedicated artifacts, dedup by service / task name), all other rules -> RegistryAutostart.
+    // Noise: autostart targets with a trusted signature and COM classes under the Windows directory (rewritten by every Windows update)
+    let _hunterPersistence =
+        WindowsRegistryHunterPersistence
+        | where isnotnull(Mtime) or todatetime(Details.TreeMtime) >= datetime(1971-01-01)
+        | where Timestamp between (_start .. _end)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | where array_length(_fCategoryList) == 0 or "Persistence" in (_fCategoryList)
+        | extend _type = case(isnotempty(ServiceName), "ServiceKey", isnotempty(TaskName), "ScheduledTask", "RegistryAutostart")
+        | where array_length(_fTypeList) == 0 or _type in (_fTypeList)
+        | extend IsNoise = _type == "RegistryAutostart"
+            and (Trusted == "trusted" or (Category == "ASEP Classes" and Exe matches regex @"(?i)^(%systemroot%|%windir%|[a-z]:\\windows)\\"))
+        | where _incNoise or not(IsNoise)
+        | project
+            EventTime      = Timestamp,
+            Hostname,
+            EventCategory  = "Persistence",
+            EventType      = _type,
+            Description    = case(
+                                _type == "ServiceKey", strcat("[Service] Installed/changed | ", ServiceName, " | ", CommandLine, " | Start: ", StartMode, " | Signer: ", Signer, " | Source: RegistryHunter"),
+                                _type == "ScheduledTask", strcat("[ScheduledTask] Registered/updated | ", TaskName, " | Cmd: ", CommandLine, " | Source: RegistryHunter"),
+                                strcat("[Autostart] ", Rule, " | ", EntryName, " | Cmd: ", CommandLine, " | Signer: ", Signer, iff(Trusted == "untrusted", " (untrusted)", ""), " | User: ", coalesce(User, UserSID, ""))),
+            User           = coalesce(User, UserSID, ""),
+            Path           = coalesce(Exe, KeyPath),
+            Hash           = _hashStr(SHA256, "", MD5),
+            Details        = bag_pack(
+                                "Rule", Rule,
+                                "Category", Category,
+                                "EntryName", EntryName,
+                                "CommandLine", CommandLine,
+                                "Exe", Exe,
+                                "Signer", Signer,
+                                "Trusted", Trusted,
+                                "ServiceName", ServiceName,
+                                "StartMode", StartMode,
+                                "TaskName", TaskName,
+                                "CLSID", CLSID,
+                                "UserSID", UserSID,
+                                "Hive", Hive,
+                                "KeyPath", KeyPath
+                            ),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime,
+            IsNoise;
+    // [UserActivity] WindowsRegistryHunterUserActivity  -  items with a time only: Office MRU [T] time, RDP server key time, newest entry of an MRU (key LastWrite)
+    let _hunterUserActivity =
+        WindowsRegistryHunterUserActivity
+        | where isnotnull(ItemTime)
+        | where Timestamp between (_start .. _end)
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | where array_length(_fCategoryList) == 0 or "UserActivity" in (_fCategoryList)
+        | where array_length(_fTypeList)     == 0 or Activity in (_fTypeList)
+        | project
+            EventTime      = Timestamp,
+            Hostname,
+            EventCategory  = "UserActivity",
+            EventType      = Activity,
+            Description    = strcat("[RegistryHunter ", Activity, "] ",
+                                case(Activity == "Search", "Searched (newest)",
+                                     Activity == "OpenSaveDialog", "Opened/saved in dialog (newest)",
+                                     Activity == "OpenSaveDialogApp", "App used open/save dialog (newest)",
+                                     Activity == "RecentFolder", "Opened folder (newest)",
+                                     Activity == "RDPConnection", "Outgoing RDP",
+                                     Activity == "TypedPath", "Typed path (newest)",
+                                     Activity == "TypedURL", "Typed URL (newest)",
+                                     Activity == "OfficeFile", "Opened",
+                                     "Opened (newest)"),
+                                " | ", Item, " | App: ", Application, " | Hint: ", UsernameHint, " | User: ", coalesce(User, UserSID, "")),
+            User           = coalesce(User, UserSID, ""),
+            Path           = iff(Activity in ("Search", "RDPConnection", "TypedURL"), "", Item),
+            Hash           = "",
+            Details        = bag_pack(
+                                "Rule", Rule,
+                                "Item", Item,
+                                "Application", Application,
+                                "Position", Position,
+                                "UsernameHint", UsernameHint,
+                                "UserSID", UserSID,
+                                "KeyPath", KeyPath
+                            ),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // [Device] WindowsRegistryHunterDevices  -  one row per device time: first install, last connected, last removed (USB/USBSTOR), webcam/microphone use start/stop
+    let _hunterDevices =
+        WindowsRegistryHunterDevices
+        | where isempty(_host) or Hostname =~ _host
+        | where isempty(_org) or Organization == _org
+        | where array_length(_fCategoryList) == 0 or "Device" in (_fCategoryList)
+        | extend _ev = pack_array(
+            bag_pack("t", FirstInstalled, "type", "DeviceFirstInstalled", "act", "First installed"),
+            bag_pack("t", LastConnected, "type", "DeviceConnected", "act", "Last connected"),
+            bag_pack("t", LastRemoved, "type", "DeviceRemoved", "act", "Last removed"),
+            bag_pack("t", LastUsedTimeStart, "type", "DeviceUseStart", "act", "Use started"),
+            bag_pack("t", LastUsedTimeStop, "type", "DeviceUseStop", "act", "Use stopped"))
+        | mv-expand _e = _ev
+        | extend _t = todatetime(_e.t), _type = tostring(_e.type), _act = tostring(_e.act)
+        | where isnotnull(_t) and _t between (_start .. _end)
+        | where array_length(_fTypeList) == 0 or _type in (_fTypeList)
+        | project
+            EventTime      = _t,
+            Hostname,
+            EventCategory  = "Device",
+            EventType      = _type,
+            Description    = strcat("[", DeviceType, "] ", _act, " | ", coalesce(DeviceName, Application, Product, ""), " | Vendor: ", Vendor, " | Product: ", Product, " | Serial: ", Serial),
+            User           = "",
+            Path           = Application,
+            Hash           = "",
+            Details        = bag_pack(
+                                "Rule", Rule,
+                                "DeviceType", DeviceType,
+                                "DeviceName", DeviceName,
+                                "Vendor", Vendor,
+                                "Product", Product,
+                                "Revision", Revision,
+                                "Serial", Serial,
+                                "FirstInstalled", FirstInstalled,
+                                "LastConnected", LastConnected,
+                                "LastRemoved", LastRemoved,
+                                "LastUsedTimeStart", LastUsedTimeStart,
+                                "LastUsedTimeStop", LastUsedTimeStop,
+                                "KeyPath", KeyPath
+                            ),
+            SourceArtifact = Artifact,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
     // EXCLUDED: WindowsSystemPowershellPSReadline  -  Timestamp is the history file Mtime, not per command (all lines share one time); suspicious lines come via DetectRaptorPSReadline
     // EXCLUDED: WindowsDetectionMutantsHandles / WindowsDetectionMutantsObjectTree / WindowsDetectionLOLBins / WindowsDetectionImpersonation  -  point-in-time snapshots without event time
     // ========================================================================
@@ -3467,7 +3667,13 @@ WindowsSupertimeline(
         _jumpLists,
         _ntUser,
         _recentDocs,
-        _rdpMru
+        _rdpMru,
+        // Windows.Registry.Hunter
+        _hunterExecution,
+        _hunterPersistence,
+        _hunterUserActivity,
+        // Device
+        _hunterDevices
     | extend Path = replace_string(Path, " -> ", "\\")
     | extend IsNoise = coalesce(IsNoise, false)
     | where array_length(_fCategoryList) == 0 or EventCategory in (_fCategoryList)
@@ -3596,6 +3802,32 @@ WindowsSupertimelineSchema() {
         "UserActivity",   "JumpList",            "WindowsForensicsJumpLists",                      "Jump list entries (target WriteTime, DestList times not parsed upstream)",
         "UserActivity",   "NTUser",              "WindowsRegistryNTUser",                          "NTUSER.DAT values (key LastWrite)",
         "UserActivity",   "RecentDocs",          "WindowsRegistryRecentDocs",                      "RecentDocs MRU (newest entry)",
-        "UserActivity",   "RDPMru",              "WindowsRegistryRDPMru",                          "Outgoing RDP MRU (newest entry)"
+        "UserActivity",   "RDPMru",              "WindowsRegistryRDPMru",                          "Outgoing RDP MRU (newest entry)",
+        "Execution",      "UserAssist",          "WindowsRegistryHunterExecution",                 "Registry Hunter UserAssist last run (dedup with WindowsRegistryUserAssist)",
+        "Execution",      "Bam",                 "WindowsRegistryHunterExecution",                 "Registry Hunter BAM last execution (dedup with WindowsForensicsBam)",
+        "Execution",      "Dam",                 "WindowsRegistryHunterExecution",                 "Registry Hunter Desktop Activity Moderator last execution",
+        "Execution",      "AppCompatCache",      "WindowsRegistryHunterExecution",                 "Registry Hunter shimcache entry at the binary's LastModified",
+        "Execution",      "JumplistData",        "WindowsRegistryHunterExecution",                 "Registry Hunter JumplistData last execution",
+        "Execution",      "RADAR",               "WindowsRegistryHunterExecution",                 "Registry Hunter RADAR heap leak detection",
+        "Execution",      "RunMRU",              "WindowsRegistryHunterExecution",                 "Run dialog command (newest entry, key LastWrite)",
+        "Execution",      "CIDSizeMRU",          "WindowsRegistryHunterExecution",                 "App that used an open/save dialog (newest entry)",
+        "Persistence",    "ServiceKey",          "WindowsRegistryHunterPersistence",               "Registry Hunter services (key LastWrite)",
+        "Persistence",    "ScheduledTask",       "WindowsRegistryHunterPersistence",               "Registry Hunter TaskCache (key LastWrite)",
+        "Persistence",    "RegistryAutostart",   "WindowsRegistryHunterPersistence",               "Registry Hunter autostart entries (key LastWrite; trusted / Windows COM entries are noise)",
+        "UserActivity",   "Search",              "WindowsRegistryHunterUserActivity",              "Explorer search term (WordWheelQuery, newest)",
+        "UserActivity",   "OpenSaveDialog",      "WindowsRegistryHunterUserActivity",              "File opened/saved in a dialog (newest)",
+        "UserActivity",   "OpenSaveDialogApp",   "WindowsRegistryHunterUserActivity",              "App that used an open/save dialog (newest)",
+        "UserActivity",   "RecentDocs",          "WindowsRegistryHunterUserActivity",              "Registry Hunter RecentDocs (newest, dedup with WindowsRegistryRecentDocs)",
+        "UserActivity",   "RecentFile",          "WindowsRegistryHunterUserActivity",              "Application recent file list (newest)",
+        "UserActivity",   "RecentFolder",        "WindowsRegistryHunterUserActivity",              "Application recent folder list (newest)",
+        "UserActivity",   "RDPConnection",       "WindowsRegistryHunterUserActivity",              "Outgoing RDP per server (server key LastWrite)",
+        "UserActivity",   "TypedPath",           "WindowsRegistryHunterUserActivity",              "Path typed in Explorer (newest)",
+        "UserActivity",   "TypedURL",            "WindowsRegistryHunterUserActivity",              "URL typed in Internet Explorer (newest)",
+        "UserActivity",   "OfficeFile",          "WindowsRegistryHunterUserActivity",              "Office file MRU (exact open time)",
+        "Device",         "DeviceFirstInstalled","WindowsRegistryHunterDevices",                   "USB device first installed",
+        "Device",         "DeviceConnected",     "WindowsRegistryHunterDevices",                   "USB device last connected",
+        "Device",         "DeviceRemoved",       "WindowsRegistryHunterDevices",                   "USB device last removed",
+        "Device",         "DeviceUseStart",      "WindowsRegistryHunterDevices",                   "Webcam/microphone use started (per app)",
+        "Device",         "DeviceUseStop",       "WindowsRegistryHunterDevices",                   "Webcam/microphone use stopped (per app)"
     ]
 }

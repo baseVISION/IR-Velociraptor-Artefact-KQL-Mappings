@@ -18,11 +18,11 @@ KQL mappings for parsing Velociraptor forensic artifacts into Azure Data Explore
 Coverage of all built-in, Artifact Exchange, DetectRaptor, SQLiteHunter and Sigma artifacts: [`coverage/artifact_inventory.tsv`](coverage/artifact_inventory.tsv); artifacts that are not mapped and why: [`coverage/deferred_mappings.md`](coverage/deferred_mappings.md); rules for new mappings: [`coverage/mapping_conventions.md`](coverage/mapping_conventions.md).
 
 <!-- artifact-status:begin -->
-975 mapped artifacts. Status per artifact: [`coverage/ARTIFACTS.md`](coverage/ARTIFACTS.md).
+976 mapped artifacts. Status per artifact: [`coverage/ARTIFACTS.md`](coverage/ARTIFACTS.md).
 
 | Status | Artifacts |
 |---|---|
-| ✅ checked against a real collection (CI run or lab) | 211 |
+| ✅ checked against a real collection (CI run or lab) | 212 |
 | 🧪 synthetic fixture in the upstream output format only | 755 |
 | ⚠️ not tested | 9 |
 <!-- artifact-status:end -->
@@ -148,7 +148,7 @@ Pre-built KQL functions for cross-artifact analysis. Located in `analysis/`. Dep
 
 ### `WindowsSupertimeline` — `analysis/Windows.Supertimeline.Timeline.kql`
 
-Unions the event-timed Windows tables (79 legs: execution, logons, event logs, file system, persistence changes, browser, detections) into one chronological timeline. Every leg uses the time the event happened; detections without an event time are marked `(at collection)`. Prefetch gives one row per run time, LNK files a created and a modified row, Timestomp hits sit at the `$FN` time. `Hash` is `ALGO:lowerhex`.
+Unions the event-timed Windows tables (83 legs: execution, logons, event logs, file system, persistence changes, user activity, devices, browser, detections) into one chronological timeline. Every leg uses the time the event happened; detections without an event time are marked `(at collection)`. Prefetch gives one row per run time, LNK files a created and a modified row, Timestomp hits sit at the `$FN` time. Registry Hunter rows come from its typed tables (execution, persistence, user activity, devices); MRU lists contribute only the entry whose time is known. `Hash` is `ALGO:lowerhex`.
 
 ```kusto
 WindowsSupertimeline(ago(7d), now())
@@ -164,7 +164,7 @@ Built to be skimmed: columns read left to right (`EventTime`, `Hostname`, `Event
 
 - **Noise:** high-volume events with little IR value are hidden by default. Examples: Sysmon process end and signed image loads, privilege use by Windows binaries, Credential Manager reads, service logons, Defender signature updates, System and Application providers outside an allowlist (SCM, EventLog, Winlogon, Kernel-Power 41, app crashes, MSI installs, SQL logons, RMM tools, ...), and channels such as Store or AppReadiness. The list is in the function header. Security-relevant variants stay: lsass access, autostart registry writes, DCSync/LAPS directory access, Defender exclusions, firewall disabled, USB storage. `includeNoise=true` shows everything, and `IsNoise` marks the rows that would be hidden. The full event stays in `WindowsEventLogsEvtx`; pivot on `Details.RecordID` and `Details.EvtxFile`.
 - **Descriptions:** one line in the form `[Source] Action | Target | Key detail`. The common forensic event IDs have their own description: logons with decoded logon type and NTSTATUS (`0xc000006a (wrong password)`), Kerberos/NTLM, account and group changes, scheduled tasks and services, log clearing, time changes, AD/ADCS changes, PowerShell 400/800/4103/4104, Defender detections and config changes, RDP/WinRM/OpenSSH, BITS, firewall rules, USB storage, Run key execution, Sysmon. The function header lists all of them. Other events show the channel, provider, event ID and the first line of the message.
-- **Deduplication:** an event reported more than once appears as one row. This covers repeated collections and overlapping artifacts such as Prefetch / Timeline.Prefetch / Prefetch.Improved, Amcache variants, SAM and AllUsers account times, and SSH log plus carved SSH log. `AlsoSeenIn` lists the other artifacts. `SupertimelineDedup` is in `analysis/Supertimeline.Common.kql`.
+- **Deduplication:** an event reported more than once appears as one row. This covers repeated collections and overlapping artifacts such as Prefetch / Timeline.Prefetch / Prefetch.Improved, Amcache variants, SAM and AllUsers account times, SSH log plus carved SSH log, and the dedicated registry artifacts (UserAssist, BAM, AppCompatCache, services, scheduled tasks, RecentDocs) plus the Registry Hunter. `AlsoSeenIn` lists the other artifacts. `SupertimelineDedup` is in `analysis/Supertimeline.Common.kql`.
 - **Size:** on a lab host with a full event log collection, the default view has 110k rows instead of 773k, and 197 MB instead of 1.25 GB. This keeps `stored_query_result` per host practical.
 
 Companion: `WindowsSupertimelineSchema()` — lists all EventCategory/EventType/SourceTable combinations.
@@ -173,7 +173,7 @@ Companion: `WindowsSupertimelineSchema()` — lists all EventCategory/EventType/
 
 Unions all persistence snapshot tables into a normalized view with automated suspicion flagging.
 
-Sources (`PersistenceType`): Autoruns categories, ScheduledTask (task XML and TaskCache), Service, StartupItem, WMISubscription, WMIProvider, IFEODebugger, AppCompatShim, BITSJob, NetshHelper, COMAutoApproval, NetworkProvider, BrowserExtension, PowerShellProfile, VSCodeTask, Wow64Cpu, SSHAuthorizedKey, Driver, Bootloader, LocalAccount, UserProfile, HiddenUser, PrivilegedADUser, LocalAdmin
+Sources (`PersistenceType`): Autoruns categories, ScheduledTask (task XML and TaskCache), Service, StartupItem, WMISubscription, WMIProvider, IFEODebugger, AppCompatShim, BITSJob, NetshHelper, RegistryAutostart (Registry Hunter; its services and TaskCache rows are Service / ScheduledTask), COMAutoApproval, NetworkProvider, BrowserExtension, PowerShellProfile, VSCodeTask, Wow64Cpu, SSHAuthorizedKey, Driver, Bootloader, LocalAccount, UserProfile, HiddenUser, PrivilegedADUser, LocalAdmin
 
 `latestCollectionOnly` (default `true`): only the latest collection per host and source; `FirstSeen` = first ingestion of the same entry.
 

@@ -31,7 +31,7 @@ LEVELS = [("✅", "checked against a real collection (CI run or lab)"),
           ("⚠️", "not tested")]
 PREFIXES = {"DetectRaptor", "Exchange", "Custom"}
 # Work in progress of the maintainer, not part of the published mappings yet.
-IGNORE_FILES = {"Windows.Registry.Hunter.kql"}
+IGNORE_FILES = set()  # mapping files that are work in progress (not published yet)
 
 
 def split_artifact_line(value):

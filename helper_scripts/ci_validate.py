@@ -32,7 +32,7 @@ from test_mappings import routes_in_body  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "coverage", "validated_ci.json")
 OPTIONAL = os.path.join(REPO, "coverage", "optional_fields.tsv")
-IGNORE_FILES = {"Windows.Registry.Hunter.kql"}  # maintainer's work in progress, not published
+IGNORE_FILES = set()  # mapping files that are work in progress (not published yet)
 
 
 def mapping_routes(mapping_dir):

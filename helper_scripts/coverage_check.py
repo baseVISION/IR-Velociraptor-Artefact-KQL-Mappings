@@ -23,7 +23,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INVENTORY = os.path.join(REPO, "coverage", "artifact_inventory.tsv")
 DEFERRED_MD = os.path.join(REPO, "coverage", "deferred_mappings.md")
 # Work in progress of the maintainer, not part of the published mappings yet.
-IGNORE_FILES = {"Windows.Registry.Hunter.kql"}
+IGNORE_FILES = set()  # mapping files that are work in progress (not published yet)
 
 
 def read_inventory(path):

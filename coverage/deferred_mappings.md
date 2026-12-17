@@ -26,7 +26,6 @@ Mapping these would need guessing. The last column says what is needed to map th
 | Windows.Forensics.WindowsNotepadParser | 5 sources, all SELECT * over CSVs from the external WindowsNotepadParser-Minimal.exe; columns unknown; upstream bug: FileTabs source parses NoFileTabs.csv (FileTabs.csv never read) | sample CSVs of the tool (FileTabs/NoFileTabs/StateTabs/WindowStateTabs/UnsavedBufferChunks) from a real run |
 | Windows.Nirsoft.LastActivityView | source Upload = SELECT * over NirSoft LastActivityView /scomma CSV; /scomma writes no header line by default, so parse_csv probably takes the first data row as column names (likely broken upstream) | one real collection to see the actual column names (expected Action Time, Description, Filename, Full Path, More Information, File Extension, Data Source if a header is written) |
 | Windows.OSQuery.Generic | row columns = columns of the user-supplied osquery SQL (parse_json_array of osquery stdout); the Query text is not in the rows, so a table would only duplicate RawData | fixed query per hunt (wrapper artifact or known Query) to map typed columns, or a decision that a generic Result=RawData table is wanted (same for Linux/MacOS.OSQuery.Generic) |
-| Windows.Registry.Hunter | the Results source carries ~300 rules whose Data object differs per rule category (ASEP, execution, user activity, system info); a typed per-category layout is work in progress and not stable yet | finish the per-category column layout and check it against a real Registry Hunter collection |
 
 ## Out of scope
 

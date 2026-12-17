@@ -1,0 +1,612 @@
+//ARTIFACT: Windows.Registry.Hunter/Results
+//NOTE: one row per registry hit of ~700 rules; Rule = rule name (RawData.Description), Category = rule category, KeyPath = registry key/value path (RawData.OSPath)
+//NOTE: Details depends on the rule: the registry value itself (string/number) for rules without a Details lambda (Value), a file enrichment dict (Stat/Hashes/Signatures -> Exe, SHA256, MD5, Size, Signer = CN of the signing certificate subject, Trusted), or a rule specific dict (kept in Details)
+//NOTE: User/UserSID from HKEY_USERS\<name or SID>[_Classes]; live registry gives the SID, hives mounted from NTUSER.DAT/UsrClass.dat give the user name; Hive = HKEY_LOCAL_MACHINE\<HIVE>, NTUSER or UsrClass
+//NOTE: Timestamp = key last write time (Mtime, null before 1971), else collection time; Comment = rule comment from _Metadata (the rest of _Metadata is the rule definition and not mapped)
+.create table WindowsRegistryHunterResults (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Category: string,
+    User: string,
+    UserSID: string,
+    Hive: string,
+    KeyPath: string,
+    Value: string,
+    CommandLine: string,
+    Exe: string,
+    SHA256: string,
+    MD5: string,
+    Size: long,
+    Signer: string,
+    Trusted: string,
+    Mtime: datetime,
+    Details: dynamic,
+    RawValue: string,
+    Comment: string,
+    Baseline: string,
+    ExtraFields: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryHunterResults() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Hunter/Results"
+    | extend
+        Category = tostring(RawData.Category),
+        Rule = tostring(RawData.Description),
+        KeyPath = tostring(RawData.OSPath),
+        Details = RawData.Details,
+        RawValue = tostring(RawData._RawData),
+        Comment = tostring(RawData._Metadata.Comment),
+        Baseline = tostring(RawData.Baseline),
+        Mtime_ = todatetime(RawData.Mtime),
+        ExtraFields = bag_remove_keys(RawData, dynamic(["Mtime", "Category", "Description", "OSPath", "Details", "_RawData", "Baseline", "_Metadata"]))
+    | extend
+        Mtime = iff(Mtime_ >= datetime(1971-01-01), Mtime_, datetime(null)),
+        DetailsType_ = gettype(Details),
+        Stat_ = iff(gettype(Details.Stat) == "dictionary", Details.Stat, dynamic(null)),
+        RawTarget_ = Details.RawTarget
+    | extend
+        Value = case(
+            DetailsType_ in ("string", "long", "int", "real", "double", "bool", "decimal"), tostring(Details),
+            ""),
+        CommandLine = coalesce(
+            tostring(Details.Command),
+            iff(gettype(RawTarget_) == "dictionary", tostring(RawTarget_.value), tostring(RawTarget_)),
+            tostring(Details.ImagePath)),
+        Exe = coalesce(
+            tostring(Stat_.FullPath),
+            tostring(Details.CommandImage),
+            tostring(Details.ClassDLLPath),
+            tostring(Details.App)),
+        SHA256 = tostring(Details.Hashes.SHA256),
+        MD5 = tostring(Details.Hashes.MD5),
+        Size = tolong(Stat_.Size),
+        Subject_ = tostring(Details.Signatures.SubjectName),
+        Trusted = tostring(Details.Signatures.Trusted)
+    | extend Signer = coalesce(extract(@"(?:^|,\s*)CN=([^,]+)", 1, Subject_), Subject_)
+    | extend
+        RootKey_ = extract(@"^[\\/]*(HKEY_[A-Z_]+)", 1, KeyPath),
+        SubKey_ = extract(@"^[\\/]*HKEY_[A-Z_]+[\\/]+([^\\/]+)", 1, KeyPath)
+    | extend UserKey_ = iff(RootKey_ == "HKEY_USERS", trim_end("_Classes", SubKey_), "")
+    | extend
+        UserSID = iff(UserKey_ startswith "S-1-", UserKey_, ""),
+        User = iff(UserKey_ startswith "S-1-", "", UserKey_),
+        Hive = case(
+            RootKey_ == "HKEY_LOCAL_MACHINE", strcat(RootKey_, "\\", toupper(SubKey_)),
+            RootKey_ == "HKEY_USERS" and (SubKey_ endswith "_Classes" or KeyPath matches regex @"(?i)^[\\/]*HKEY_USERS[\\/]+[^\\/]+[\\/]+Software[\\/]+Classes([\\/]|$)"), "UsrClass",
+            RootKey_ == "HKEY_USERS", "NTUSER",
+            RootKey_)
+    | extend Timestamp = coalesce(Mtime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Category,
+        User,
+        UserSID,
+        Hive,
+        KeyPath,
+        Value,
+        CommandLine,
+        Exe,
+        SHA256,
+        MD5,
+        Size,
+        Signer,
+        Trusted,
+        Mtime,
+        Details,
+        RawValue,
+        Comment,
+        Baseline,
+        ExtraFields,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryHunterResults policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHunterResults()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: WindowsRegistryHunterExecution = program execution evidence of the Results rows, one row per program: UserAssist, BAM/DAM and RADAR (one row per listed program), JumplistData, AppCompatCache, AppCompatFlags, MuiCache, RunMRU and CIDSizeMRU (one row per MRU entry, Position 0 = most recent)
+//NOTE: rows are selected by rule name (Rule), not by Category: the same registry value can move between categories upstream
+//NOTE: Program = value as stored by the rule (path, name, package family or RunMRU command); Exe = resolved full path when known (file enrichment, or Program is an absolute or \Device\HarddiskVolumeN path; for RunMRU the first token of the command); FileName = last path segment
+//NOTE: Timestamp = ExecutionTime (UserAssist/JumplistData last execution, BAM/DAM time, RADAR LastDetectionTime, key Mtime for MRU Position 0), else ModificationTime (AppCompatCache LastMod = file mtime of the binary, NOT the execution time), else collection time (AppCompatFlags, MuiCache, older MRU entries)
+.create table WindowsRegistryHunterExecution (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    User: string,
+    UserSID: string,
+    Program: string,
+    Exe: string,
+    FileName: string,
+    ExecutionTime: datetime,
+    NumberOfExecutions: long,
+    ModificationTime: datetime,
+    ExecutionFlag: string,
+    Position: long,
+    SHA256: string,
+    Signer: string,
+    Trusted: string,
+    KeyPath: string,
+    Mtime: datetime,
+    Details: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryHunterExecution() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Hunter/Results"
+    | extend Rule = tostring(RawData.Description)
+    | where Rule in (
+        "UserAssist",
+        "Background Activity Moderator (BAM)",
+        "Desktop Activity Moderator (DAM)",
+        "RADAR",
+        "JumplistData: Displays last execution time of a program",
+        "AppCompatCache",
+        "AppCompatFlags Users",
+        "AppCompatFlags LocalMachine",
+        "AppCompatFlags LocalMachine Wow64",
+        "MuiCache (Vista+)",
+        "MuiCache (2000/XP/2003)",
+        "RunMRU",
+        "CIDSizeMRU")
+    | extend
+        KeyPath = tostring(RawData.OSPath),
+        Details = RawData.Details,
+        Mtime_ = todatetime(RawData.Mtime)
+    | extend
+        Mtime = iff(Mtime_ >= datetime(1971-01-01), Mtime_, datetime(null)),
+        IsList_ = Rule in ("Background Activity Moderator (BAM)", "Desktop Activity Moderator (DAM)", "RADAR"),
+        IsMRU_ = Rule in ("RunMRU", "CIDSizeMRU")
+    | extend Items_ = case(IsList_, Details.Programs, IsMRU_, Details.MRU, dynamic([""]))
+    | mv-expand with_itemindex = Index_ Item_ = Items_
+    // value name = last KeyPath segment; Velociraptor quotes segments that contain a backslash
+    | extend ValueName_ = coalesce(extract(@"""([^""]+)""$", 1, KeyPath), extract(@"([^\\]+)$", 1, KeyPath))
+    | extend Program = case(
+        IsList_, tostring(Item_.Program),
+        IsMRU_, trim_end(@"\\1", tostring(Item_)),
+        Rule == "AppCompatCache", tostring(Details.filename),
+        Rule startswith "AppCompatFlags", ValueName_,
+        Rule startswith "MuiCache", replace_regex(ValueName_, @"\.FriendlyAppName$", ""),
+        tostring(Details.Program))
+    // MuiCache: one row per program (FriendlyAppName), not the ApplicationCompany / LangID / resource string values
+    | where not(Rule startswith "MuiCache" and (ValueName_ endswith ".ApplicationCompany" or ValueName_ == "LangID" or Program startswith "@"))
+    | where isnotempty(Program)
+    | extend
+        ExecutionTime_ = case(
+            Rule in ("Background Activity Moderator (BAM)", "Desktop Activity Moderator (DAM)"), todatetime(Item_.Timestamp),
+            Rule == "RADAR", todatetime(Item_.LastDetectionTime),
+            IsMRU_ and Index_ == 0, Mtime,
+            todatetime(Details.LastExecutionTime)),
+        ModificationTime_ = todatetime(Details.LastMod),
+        Stat_ = iff(gettype(Details.Stat) == "dictionary", Details.Stat, dynamic(null)),
+        Subject_ = tostring(Details.Signatures.SubjectName)
+    | extend
+        ExecutionTime = iff(ExecutionTime_ >= datetime(1971-01-01), ExecutionTime_, datetime(null)),
+        ModificationTime = iff(ModificationTime_ >= datetime(1971-01-01), ModificationTime_, datetime(null)),
+        NumberOfExecutions = tolong(Details.NumberOfExecutions),
+        ExecutionFlag = iff(Rule == "AppCompatCache", tostring(Details.Execution), ""),
+        Position = iff(IsMRU_, Index_, long(null)),
+        // RunMRU entries are command lines: the image is the first (quoted) token
+        Image_ = iff(Rule == "RunMRU", coalesce(extract(@"^""([^""]+)""", 1, Program), extract(@"^(\S+)", 1, Program)), Program),
+        SHA256 = tostring(Details.Hashes.SHA256),
+        Signer = coalesce(extract(@"(?:^|,\s*)CN=([^,]+)", 1, Subject_), Subject_),
+        Trusted = tostring(Details.Signatures.Trusted)
+    | extend Exe = coalesce(tostring(Stat_.FullPath), iff(Image_ matches regex @"^([A-Za-z]:\\|\\\\|\\Device\\)", Image_, ""))
+    | extend FileName = extract(@"([^\\/]+)$", 1, coalesce(Exe, Image_))
+    | extend
+        RootKey_ = extract(@"^[\\/]*(HKEY_[A-Z_]+)", 1, KeyPath),
+        SubKey_ = extract(@"^[\\/]*HKEY_[A-Z_]+[\\/]+([^\\/]+)", 1, KeyPath)
+    | extend UserKey_ = case(
+        isnotempty(tostring(Details.UserSID)), tostring(Details.UserSID),
+        RootKey_ == "HKEY_USERS", trim_end("_Classes", SubKey_),
+        "")
+    | extend
+        UserSID = iff(UserKey_ startswith "S-1-", UserKey_, ""),
+        User = coalesce(tostring(Details.Username), iff(UserKey_ startswith "S-1-", "", UserKey_))
+    | extend Timestamp = coalesce(ExecutionTime, ModificationTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        User,
+        UserSID,
+        Program,
+        Exe,
+        FileName,
+        ExecutionTime,
+        NumberOfExecutions,
+        ModificationTime,
+        ExecutionFlag,
+        Position,
+        SHA256,
+        Signer,
+        Trusted,
+        KeyPath,
+        Mtime,
+        Details,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryHunterExecution policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHunterExecution()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: WindowsRegistryHunterPersistence = autostart / persistence entries of the Results rows: categories ASEP, ASEP Classes, Autoruns, Persistence and Services (~430 rules, too many for a rule name list); TaskCache: one row per task action
+//NOTE: EntryName = run value / service / task / CLSID / value name; CommandLine = command of the entry (Run value, shell command, service ImagePath, task action), for rules without a Details lambda the registry value itself
+//NOTE: Exe = target file (file enrichment FullPath, task action binary, CommandImage, ClassDLLPath, DebugPath, else the first token of CommandLine when it is an absolute path); SHA256/MD5/Signer/Trusted only when the artifact could read the file (Stat present)
+//NOTE: StartMode = service start type (upstream field StartName: Boot, System, Automatic, Manual, Disabled); Timestamp = key last write time (Mtime, for TaskCache the Tree key time when Mtime is empty), else collection time
+.create table WindowsRegistryHunterPersistence (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Category: string,
+    User: string,
+    UserSID: string,
+    Hive: string,
+    EntryName: string,
+    CommandLine: string,
+    Exe: string,
+    FileName: string,
+    SHA256: string,
+    MD5: string,
+    Signer: string,
+    Trusted: string,
+    Size: long,
+    ServiceName: string,
+    StartMode: string,
+    TaskName: string,
+    CLSID: string,
+    KeyPath: string,
+    Mtime: datetime,
+    Details: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryHunterPersistence() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Hunter/Results"
+    | extend Category = tostring(RawData.Category)
+    | where Category in ("ASEP", "ASEP Classes", "Autoruns", "Persistence", "Services")
+    | extend
+        Rule = tostring(RawData.Description),
+        KeyPath = tostring(RawData.OSPath),
+        Details = RawData.Details,
+        Mtime_ = todatetime(RawData.Mtime)
+    | extend Actions_ = iff(gettype(Details.Actions) == "array" and array_length(Details.Actions) > 0, Details.Actions, dynamic([""]))
+    | mv-expand Action_ = Actions_
+    | extend
+        DetailsType_ = gettype(Details),
+        Bin_ = iff(gettype(Action_.BinaryInfo) == "dictionary", Action_.BinaryInfo, Details),
+        RawTarget_ = Details.RawTarget,
+        // value name = last KeyPath segment; Velociraptor quotes segments that contain a backslash
+        ValueName_ = coalesce(extract(@"""([^""]+)""$", 1, KeyPath), extract(@"([^\\]+)$", 1, KeyPath))
+    | extend
+        Stat_ = iff(gettype(Bin_.Stat) == "dictionary", Bin_.Stat, dynamic(null)),
+        Subject_ = tostring(Bin_.Signatures.SubjectName),
+        ServiceName = tostring(Details.Service),
+        StartMode = tostring(Details.StartName),
+        TaskName = tostring(Details.TaskName),
+        CLSID = tostring(Details.CLSID),
+        CommandLine = trim(@"\s+", coalesce(
+            iff(isnotempty(tostring(Action_.Command)), strcat(tostring(Action_.Command), " ", tostring(Action_.Arguments)), ""),
+            tostring(Details.Command),
+            iff(gettype(RawTarget_) == "dictionary", tostring(RawTarget_.value), tostring(RawTarget_)),
+            tostring(Details.ImagePath),
+            iff(DetailsType_ in ("string", "long", "int", "real", "double", "bool", "decimal"), tostring(Details), "")))
+    | extend
+        EntryName = coalesce(tostring(Details.Name), ServiceName, TaskName, CLSID, ValueName_),
+        CmdImage_ = coalesce(extract(@"^""([^""]+)""", 1, CommandLine), extract(@"^(\S+)", 1, CommandLine)),
+        Exe_ = coalesce(
+            tostring(Stat_.FullPath),
+            tostring(Action_.BinaryInfo.filename),
+            tostring(Details.CommandImage),
+            tostring(Details.ClassDLLPath),
+            tostring(Details.DebugPath))
+    | extend
+        Exe = coalesce(Exe_, iff(CmdImage_ matches regex @"^([A-Za-z]:\\|\\\\|%\w+%\\)", CmdImage_, "")),
+        SHA256 = tostring(Bin_.Hashes.SHA256),
+        MD5 = tostring(Bin_.Hashes.MD5),
+        Size = tolong(Stat_.Size),
+        Signer = coalesce(extract(@"(?:^|,\s*)CN=([^,]+)", 1, Subject_), Subject_),
+        Trusted = tostring(Bin_.Signatures.Trusted),
+        Mtime = iff(Mtime_ >= datetime(1971-01-01), Mtime_, datetime(null)),
+        TreeMtime_ = todatetime(Details.TreeMtime)
+    | extend FileName = extract(@"([^\\/]+)$", 1, Exe)
+    | extend
+        RootKey_ = extract(@"^[\\/]*(HKEY_[A-Z_]+)", 1, KeyPath),
+        SubKey_ = extract(@"^[\\/]*HKEY_[A-Z_]+[\\/]+([^\\/]+)", 1, KeyPath)
+    | extend UserKey_ = iff(RootKey_ == "HKEY_USERS", trim_end("_Classes", SubKey_), "")
+    | extend
+        UserSID = iff(UserKey_ startswith "S-1-", UserKey_, ""),
+        User = iff(UserKey_ startswith "S-1-", "", UserKey_),
+        Hive = case(
+            RootKey_ == "HKEY_LOCAL_MACHINE", strcat(RootKey_, "\\", toupper(SubKey_)),
+            RootKey_ == "HKEY_USERS" and (SubKey_ endswith "_Classes" or KeyPath matches regex @"(?i)^[\\/]*HKEY_USERS[\\/]+[^\\/]+[\\/]+Software[\\/]+Classes([\\/]|$)"), "UsrClass",
+            RootKey_ == "HKEY_USERS", "NTUSER",
+            RootKey_)
+    | extend Timestamp = coalesce(Mtime, iff(TreeMtime_ >= datetime(1971-01-01), TreeMtime_, datetime(null)), Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Category,
+        User,
+        UserSID,
+        Hive,
+        EntryName,
+        CommandLine,
+        Exe,
+        FileName,
+        SHA256,
+        MD5,
+        Signer,
+        Trusted,
+        Size,
+        ServiceName,
+        StartMode,
+        TaskName,
+        CLSID,
+        KeyPath,
+        Mtime,
+        Details,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryHunterPersistence policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHunterPersistence()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: WindowsRegistryHunterUserActivity = what a user searched, opened, typed or connected to, one row per item: Search (WordWheelQuery), OpenSaveDialog (OpenSaveMRU/OpenSavePidlMRU), OpenSaveDialogApp (LastVisitedPidlMRU), RecentDocs, RecentFile (Recent File/Document List, Recent, RecentFind, VisualStudio FileMRUList), RecentFolder, RDPConnection (Terminal Server Client), TypedPath, TypedURL, OfficeFile (Office File MRU), NetworkDrive (Map Network Drive MRU)
+//NOTE: rows are selected by rule name (Rule, prefix before ":" for the long rule names); lists in one registry row (MRU, Files, RDP Servers) are expanded, empty lists give no row
+//NOTE: Position = order in the MRU (0 = most recent) for list rules and TypedPaths/TypedURLs (url1 = 0); Application = program the item belongs to (Office app, Software\<Vendor>\<App> of a Recent File List, VisualStudio)
+//NOTE: Timestamp = ItemTime: Office MRU [T...] FILETIME, RDP server key time, key Mtime for the most recent entry (Position 0); else collection time
+.create table WindowsRegistryHunterUserActivity (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    Activity: string,
+    User: string,
+    UserSID: string,
+    Item: string,
+    Application: string,
+    Position: long,
+    ItemTime: datetime,
+    UsernameHint: string,
+    KeyPath: string,
+    Mtime: datetime,
+    Details: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryHunterUserActivity() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Hunter/Results"
+    | extend Rule = tostring(RawData.Description)
+    | extend RuleKey_ = trim_end(@"\s+", tostring(split(Rule, ":")[0]))
+    | extend Activity = case(
+        RuleKey_ == "WordWheelQuery", "Search",
+        RuleKey_ in ("OpenSavePidlMRU", "OpenSaveMRU"), "OpenSaveDialog",
+        RuleKey_ in ("LastVisitedPidlMRU", "LastVisitedPidlMRULegacy"), "OpenSaveDialogApp",
+        RuleKey_ == "RecentDocs", "RecentDocs",
+        RuleKey_ in ("Recent File List", "Recent Document List", "Recent", "RecentFind", "VisualStudio FileMRUList"), "RecentFile",
+        RuleKey_ == "Recent Folder List", "RecentFolder",
+        RuleKey_ == "Terminal Server Client (RDP)", "RDPConnection",
+        RuleKey_ == "TypedPaths", "TypedPath",
+        RuleKey_ == "TypedURLs", "TypedURL",
+        RuleKey_ == "Microsoft Office MRU", "OfficeFile",
+        RuleKey_ == "Network Drive MRU", "NetworkDrive",
+        "")
+    | where isnotempty(Activity)
+    | extend
+        KeyPath = tostring(RawData.OSPath),
+        Details = RawData.Details,
+        Mtime_ = todatetime(RawData.Mtime)
+    | extend
+        Mtime = iff(Mtime_ >= datetime(1971-01-01), Mtime_, datetime(null)),
+        // value name = last KeyPath segment; Velociraptor quotes segments that contain a backslash
+        ValueName_ = coalesce(extract(@"""([^""]+)""$", 1, KeyPath), extract(@"([^\\]+)$", 1, KeyPath))
+    | where not(Activity == "NetworkDrive" and ValueName_ =~ "MRUList")
+    | extend Items_ = case(
+        Activity == "RDPConnection", Details.Servers,
+        gettype(Details.MRU) == "array", Details.MRU,
+        gettype(Details.Files) == "array", Details.Files,
+        pack_array(Details))
+    | mv-expand with_itemindex = Index_ Item_ = Items_
+    | extend IsList_ = Activity == "RDPConnection" or gettype(Details.MRU) == "array" or gettype(Details.Files) == "array"
+    | extend Raw_ = case(
+        Activity == "RDPConnection", tostring(Item_.Server),
+        gettype(Item_) == "dictionary", coalesce(tostring(Item_.Path), tostring(Item_.Name), tostring(Item_)),
+        tostring(Item_))
+    | extend
+        // Office MRU value: [F00000000][T01D005C5B44B6300][O00000000]*C:\path
+        OfficeTicks_ = tolong(strcat("0x", extract(@"\[T([0-9A-Fa-f]{16})\]", 1, Raw_))),
+        Item = iff(Activity == "OfficeFile", coalesce(extract(@"\*(.+)$", 1, Raw_), Raw_), Raw_),
+        Position = case(
+            IsList_ and Activity != "RDPConnection", Index_,
+            Activity in ("TypedPath", "TypedURL"), tolong(extract(@"(\d+)$", 1, ValueName_)) - 1,
+            long(null)),
+        UsernameHint = tostring(Item_.Details.UsernameHint),
+        Application = case(
+            Activity == "OfficeFile", extract(@"(?i)\\Office\\[^\\]+\\([^\\]+)\\", 1, KeyPath),
+            RuleKey_ == "VisualStudio FileMRUList", "VisualStudio",
+            Activity in ("RecentFile", "RecentFolder"), extract(@"(?i)\\Software\\(.+?)\\(Settings\\)?(Recent File List|Recent Folder List|Recent Document List|Recent|RecentFind)$", 1, KeyPath),
+            "")
+    | where isnotempty(Item)
+    | extend ItemTime_ = case(
+        Activity == "OfficeFile" and isnotnull(OfficeTicks_), datetime(1601-01-01) + totimespan(OfficeTicks_),
+        Activity == "RDPConnection", todatetime(Item_.Mtime),
+        Position == 0, Mtime,
+        datetime(null))
+    | extend ItemTime = iff(ItemTime_ >= datetime(1971-01-01), ItemTime_, datetime(null))
+    | extend
+        RootKey_ = extract(@"^[\\/]*(HKEY_[A-Z_]+)", 1, KeyPath),
+        SubKey_ = extract(@"^[\\/]*HKEY_[A-Z_]+[\\/]+([^\\/]+)", 1, KeyPath)
+    | extend UserKey_ = iff(RootKey_ == "HKEY_USERS", trim_end("_Classes", SubKey_), "")
+    | extend
+        UserSID = iff(UserKey_ startswith "S-1-", UserKey_, ""),
+        User = iff(UserKey_ startswith "S-1-", "", UserKey_)
+    | extend Timestamp = coalesce(ItemTime, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        Activity,
+        User,
+        UserSID,
+        Item,
+        Application,
+        Position,
+        ItemTime,
+        UsernameHint,
+        KeyPath,
+        Mtime,
+        Details,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryHunterUserActivity policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHunterUserActivity()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
+
+//NOTE: WindowsRegistryHunterDevices = devices and device use of the Results rows: USBSTOR and USB (one row per device instance / serial), Mounted Devices (one row per drive letter / volume value), Windows Portable Devices, Webcam and Microphone use (one row per app key with a LastUsedTimeStart)
+//NOTE: Vendor/Product/Revision/Serial for Mounted and Portable Devices are parsed from the USBSTOR id in the value / device id, so the three sources join on Serial (raw instance id, e.g. "AA0000000000489&0"; a "&" as 2nd character means Windows generated it, the device has no serial)
+//NOTE: DriveLetter from \DosDevices\X: (Mounted Devices) or an "X:\" FriendlyName (Portable Devices); VolumeGuid from \??\Volume{...}; Application = app that used webcam/microphone (NonPackaged path with "#" -> "\", or package name); all rules read HKEY_LOCAL_MACHINE (machine wide consent store), so there is no user column
+//NOTE: Timestamp = LastConnected, else LastUsedTimeStart, else FirstInstalled, else Installed, else collection time (Mounted Devices, Portable Devices); FILETIME values before 1971 are null
+.create table WindowsRegistryHunterDevices (
+    Timestamp: datetime,
+    Hostname: string,
+    Rule: string,
+    DeviceType: string,
+    DeviceName: string,
+    Vendor: string,
+    Product: string,
+    Revision: string,
+    Serial: string,
+    DriveLetter: string,
+    VolumeGuid: string,
+    FirstInstalled: datetime,
+    Installed: datetime,
+    LastConnected: datetime,
+    LastRemoved: datetime,
+    Application: string,
+    LastUsedTimeStart: datetime,
+    LastUsedTimeStop: datetime,
+    KeyPath: string,
+    Mtime: datetime,
+    Details: dynamic,
+    Artifact: string,
+    Organization: string,
+    ClientId: string,
+    FlowId: string,
+    IngestionTime: datetime
+)
+
+.create-or-alter function RouteWindowsRegistryHunterDevices() {
+    RawVelociraptorEvents
+    | where Artifact == "Windows.Registry.Hunter/Results"
+    | extend Rule = tostring(RawData.Description)
+    | where Rule in ("USBSTOR", "USB", "Mounted Devices", "Windows Portable Devices", "Webcam", "Microphone")
+    | extend
+        KeyPath = tostring(RawData.OSPath),
+        Details = RawData.Details,
+        Mtime_ = todatetime(RawData.Mtime)
+    | extend Instances_ = iff(Rule in ("USBSTOR", "USB"), Details.Instance, dynamic([""]))
+    | mv-expand Instance_ = Instances_
+    | extend Props_ = Instance_.Properties
+    | extend
+        DeviceType = case(
+            Rule == "USBSTOR", "USBStorage",
+            Rule == "USB", "USB",
+            Rule == "Mounted Devices", "MountedDevice",
+            Rule == "Windows Portable Devices", "PortableDevice",
+            Rule),
+        // USBSTOR id inside a Mounted Devices value or a Portable Devices id
+        Id_ = case(Rule == "Mounted Devices", tostring(Details.ValueDecoded), Rule == "Windows Portable Devices", tostring(Details.DeviceID), ""),
+        Start_ = todatetime(Details.LastUsedTimeStart),
+        Stop_ = todatetime(Details.LastUsedTimeStop),
+        FirstInstalled_ = todatetime(Props_.FirstInstalled),
+        Installed_ = todatetime(Props_.Installed),
+        LastConnected_ = todatetime(Props_.LastConnected),
+        LastRemoved_ = todatetime(Props_.LastRemoved)
+    | extend IdParts_ = extract_all(@"(?i)USBSTOR#Disk&Ven_([^&#]*)&Prod_([^&#]*)&Rev_([^#]*)#([^#]+)#", Id_)
+    | extend
+        Vendor = coalesce(replace_regex(tostring(Details.Manufacturer), @"(?i)^Ven_", ""), tostring(IdParts_[0][0]), tostring(Details.Vid)),
+        Product = coalesce(replace_regex(tostring(Details.Title), @"(?i)^Prod_", ""), tostring(IdParts_[0][1]), tostring(Details.Pid)),
+        Revision = coalesce(replace_regex(tostring(Details.Version), @"(?i)^Rev_", ""), tostring(IdParts_[0][2])),
+        Serial = coalesce(tostring(Instance_.Serial), tostring(IdParts_[0][3])),
+        DeviceName = coalesce(tostring(Props_.DeviceName), tostring(Instance_.Metadata.FriendlyName), iff(Rule == "Windows Portable Devices", tostring(Details.FriendlyName), "")),
+        DriveLetter = toupper(coalesce(
+            extract(@"(?i)^\\DosDevices\\([A-Z]:)$", 1, tostring(Details.Name)),
+            iff(Rule == "Windows Portable Devices", extract(@"^([A-Za-z]:)\\?$", 1, tostring(Details.FriendlyName)), ""))),
+        VolumeGuid = extract(@"(?i)^\\\?\?\\Volume(\{[0-9a-f-]+\})$", 1, tostring(Details.Name)),
+        Application = iff(Rule in ("Webcam", "Microphone"), replace_string(extract(@"([^\\]+)$", 1, KeyPath), "#", "\\"), ""),
+        Mtime = iff(Mtime_ >= datetime(1971-01-01), Mtime_, datetime(null))
+    | extend
+        FirstInstalled = iff(FirstInstalled_ >= datetime(1971-01-01), FirstInstalled_, datetime(null)),
+        Installed = iff(Installed_ >= datetime(1971-01-01), Installed_, datetime(null)),
+        LastConnected = iff(LastConnected_ >= datetime(1971-01-01), LastConnected_, datetime(null)),
+        LastRemoved = iff(LastRemoved_ >= datetime(1971-01-01), LastRemoved_, datetime(null)),
+        LastUsedTimeStart = iff(Start_ >= datetime(1971-01-01), Start_, datetime(null)),
+        LastUsedTimeStop = iff(Stop_ >= datetime(1971-01-01), Stop_, datetime(null))
+    // webcam/microphone: only app keys that were used (not the container keys)
+    | where not(Rule in ("Webcam", "Microphone") and isnull(LastUsedTimeStart))
+    | extend Timestamp = coalesce(LastConnected, LastUsedTimeStart, FirstInstalled, Installed, Timestamp)
+    | project
+        Timestamp,
+        Hostname,
+        Rule,
+        DeviceType,
+        DeviceName,
+        Vendor,
+        Product,
+        Revision,
+        Serial,
+        DriveLetter,
+        VolumeGuid,
+        FirstInstalled,
+        Installed,
+        LastConnected,
+        LastRemoved,
+        Application,
+        LastUsedTimeStart,
+        LastUsedTimeStop,
+        KeyPath,
+        Mtime,
+        Details,
+        Artifact,
+        Organization,
+        ClientId,
+        FlowId,
+        IngestionTime
+}
+
+.alter table WindowsRegistryHunterDevices policy update @'[{"IsEnabled": true, "Source": "RawVelociraptorEvents", "Query": "RouteWindowsRegistryHunterDevices()", "IsTransactional": false, "PropagateIngestionProperties": false}]'

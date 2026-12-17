@@ -28,6 +28,7 @@
 //   HiddenUser           -  WindowsRegistryHiddenUsers
 //   PrivilegedADUser     -  WindowsActiveDirectoryPrivilegedUsers
 //   LocalAdmin           -  WindowsSystemLocalAdmins
+//   RegistryAutostart    -  WindowsRegistryHunterPersistence (its services / TaskCache rows are Service / ScheduledTask)
 //
 // latestCollectionOnly (default true): per host and source artifact only the rows of the newest collection
 // (FlowId) are returned, so re-collections do not duplicate entries. FirstSeen = first ingestion of the
@@ -602,6 +603,42 @@ WindowsPersistenceOverview(
             FlowId,
             IngestionTime;
     // ========================================================================
+    // Windows.Registry.Hunter  -  autostart entries of ~430 rules (ASEP, ASEP Classes, Autoruns, Persistence, Services):
+    // services -> Service, TaskCache -> ScheduledTask, all other rules -> RegistryAutostart (Details.Rule / Category = the rule)
+    // ========================================================================
+    let _registryHunter =
+        WindowsRegistryHunterPersistence
+        | where isempty(_host) or Hostname =~ _host
+        | extend _type = case(isnotempty(ServiceName), "Service", isnotempty(TaskName), "ScheduledTask", "RegistryAutostart")
+        | where array_length(_fTypeList) == 0 or _type in (_fTypeList)
+        | project
+            PersistenceType = _type,
+            Name            = EntryName,
+            Target          = coalesce(CommandLine, Exe, ""),
+            EntryLocation   = KeyPath,
+            User            = coalesce(User, UserSID, ""),
+            Enabled         = iff(StartMode =~ "Disabled", "disabled", "enabled"),
+            Signer          = Signer,
+            Hash            = coalesce(SHA256, MD5, ""),
+            LastModified    = Mtime,
+            Details         = bag_pack(
+                                "Rule", Rule,
+                                "Category", Category,
+                                "Exe", Exe,
+                                "Trusted", Trusted,
+                                "StartMode", StartMode,
+                                "CLSID", CLSID,
+                                "UserSID", UserSID,
+                                "Hive", Hive,
+                                "ItemDetails", Details
+                            ),
+            SourceArtifact  = Artifact,
+            Hostname,
+            Organization,
+            ClientId,
+            FlowId,
+            IngestionTime;
+    // ========================================================================
     // Union all persistence sources
     // ========================================================================
     let _all = materialize(
@@ -621,7 +658,8 @@ WindowsPersistenceOverview(
             _scriptPersistence,
             _drivers,
             _localAccounts,
-            _accounts
+            _accounts,
+            _registryHunter
         | extend _entryKey = strcat(Hostname, "|", SourceArtifact, "|", PersistenceType, "|", Name, "|", Target, "|", EntryLocation)
     );
     // newest collection (FlowId) per host and source artifact
@@ -771,6 +809,9 @@ WindowsPersistenceOverviewSchema() {
         "UserProfile",          "WindowsSysUsers",                           "User profiles (ProfileList)",
         "HiddenUser",           "WindowsRegistryHiddenUsers",                "Accounts hidden from the logon screen (SpecialAccounts\\UserList)",
         "PrivilegedADUser",     "WindowsActiveDirectoryPrivilegedUsers",     "Members of privileged AD groups (domain controllers)",
-        "LocalAdmin",           "WindowsSystemLocalAdmins",                  "Local Administrators group members"
+        "LocalAdmin",           "WindowsSystemLocalAdmins",                  "Local Administrators group members",
+        "RegistryAutostart",    "WindowsRegistryHunterPersistence",          "Registry Hunter autostart entries (ASEP, COM classes, Autoruns rules; Details.Rule = rule name)",
+        "Service",              "WindowsRegistryHunterPersistence",          "Registry Hunter services (LastModified = service key LastWrite)",
+        "ScheduledTask",        "WindowsRegistryHunterPersistence",          "Registry Hunter TaskCache entries (LastModified = key LastWrite)"
     ]
 }

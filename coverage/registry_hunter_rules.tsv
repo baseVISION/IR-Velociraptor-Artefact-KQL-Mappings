@@ -1,0 +1,496 @@
+# Windows.Registry.Hunter rule list (Category<TAB>Description) - written by helper_scripts/registry_hunter_rules.py update
+# source: https://registry-hunter.velocidex.com/Windows.Registry.Hunter.zip
+# downloaded: 2026-12-17  zip sha256: dba25a7082c10fb72c5ff5632855d7f2df744649f48bc56743ea6180a6a71e30
+# 696 rules, 492 distinct (Category, Description)
+ASEP	.NETFramework
+ASEP	.cmd
+ASEP	.cmd PersistentHandler
+ASEP	.exe
+ASEP	.exe PersistentHandler
+ASEP	Active Setup Installed Components
+ASEP	AeDebug
+ASEP	Authentication Credential Provider Filters
+ASEP	Authentication Credential Providers
+ASEP	Authentication PLAP Providers
+ASEP	BootVerificationProgram
+ASEP	CLSID Instance CLSID
+ASEP	CLSID Instance FriendlyName
+ASEP	CLSID LocalServer32
+ASEP	CLSID PersistentHandler
+ASEP	CLSID TypeLib
+ASEP	Chrome Extensions
+ASEP	Command Processor
+ASEP	Cryptography Offload
+ASEP	Ctf LangBarAddin
+ASEP	Desktop Screensaver
+ASEP	Desktop Wallpaper
+ASEP	Directory Background ContextMenuHandlers
+ASEP	Domain Profile Authorized Applications
+ASEP	Drivers
+ASEP	Drivers32
+ASEP	Environment Logon Script
+ASEP	Explorer Browser Helper Objects
+ASEP	Explorer FindExtensions
+ASEP	Explorer FindExtensions Static
+ASEP	Explorer Run
+ASEP	Explorer SharedTaskScheduler
+ASEP	Explorer ShellExecuteHooks
+ASEP	Explorer ShellIconOverlayIdentifiers
+ASEP	Explorer ShellServiceObjects
+ASEP	Ext PreApproved
+ASEP	Ext Settings
+ASEP	Ext Stats
+ASEP	Font Drivers
+ASEP	Get entries from AppCertDlls key
+ASEP	Google Update
+ASEP	Group Policy Scripts Logoff
+ASEP	Group Policy Scripts Logon
+ASEP	Group Policy Scripts Shutdown
+ASEP	Group Policy Scripts Startup
+ASEP	Htmlfile Open
+ASEP	IE Approved Extensions
+ASEP	IE BackupWallpaper
+ASEP	IE DeskTop Components
+ASEP	IE Explorer Bars
+ASEP	IE Extension Validation
+ASEP	IE Extensions
+ASEP	IE MenuExt
+ASEP	IE Toolbar ShellBrowser
+ASEP	IE Toolbar WebBrowser
+ASEP	IE URLSearchHooks
+ASEP	IE wallpapersource
+ASEP	Image File Execution Options
+ASEP	Installed SDB
+ASEP	Interface ProxyStubClsid32
+ASEP	Internet Explorer Approved Extensions
+ASEP	Internet Explorer Explorer Bars
+ASEP	Internet Explorer Extension Validation
+ASEP	Internet Explorer Extensions
+ASEP	Internet Explorer Low Rights DragDrop
+ASEP	Internet Explorer Low Rights ElevationPolicy
+ASEP	Internet Explorer Plugins Extension
+ASEP	Internet Explorer Toolbar
+ASEP	Internet Explorer Toolbar ShellBrowser
+ASEP	Internet Explorer Toolbar WebBrowser
+ASEP	Internet Explorer URLSearchHooks
+ASEP	Internet Settings
+ASEP	Internet Settings AutoConfigProxy
+ASEP	Internet Settings AutoConfigURL
+ASEP	LSA Authentication Packages
+ASEP	LSA Notification Packages
+ASEP	LSA OsConfig
+ASEP	LSA Security Packages
+ASEP	Load
+ASEP	Microsoft Windows NT OsImagesFolder
+ASEP	Microsoft Windows NT SvcHost
+ASEP	Microsoft Windows NT Terminal Server Run
+ASEP	Microsoft Windows NT Terminal Server Runonce
+ASEP	Microsoft Windows NT Terminal Server Runonceex
+ASEP	Mozilla Components, Extensions, & Plugins
+ASEP	MozillaPlugins
+ASEP	NetworkProvider Order
+ASEP	Office Addins
+ASEP	Parse AmCache DriverBinary
+ASEP	Parse AmCache InventoryApplicationFile
+ASEP	Parse AmCache InventoryApplicationShortcut
+ASEP	Policies Desktop Screensaver
+ASEP	Policies Explorer NoDriveTypeAutoRun
+ASEP	Policies Explorer Run
+ASEP	Policies Logoff Script
+ASEP	Policies Logon Script
+ASEP	Policies Scripts Logoff
+ASEP	Policies Scripts Logon
+ASEP	Policies Scripts Shutdown
+ASEP	Policies Scripts Startup
+ASEP	Policies System
+ASEP	Policies System Shell
+ASEP	Print Driver
+ASEP	Print Providers
+ASEP	Protocols CLSID
+ASEP	Protocols Handler
+ASEP	Protocols Handler CLSID
+ASEP	Protocols Name-Space Handler
+ASEP	ProtocolsName-Space Handler CLSID
+ASEP	Run
+ASEP	RunOnce
+ASEP	RunOnce Setup
+ASEP	RunOnceEx
+ASEP	RunServices
+ASEP	RunServicesOnce
+ASEP	SafeBoot
+ASEP	SafeBoot Minimal
+ASEP	SafeBoot Network
+ASEP	Schedule TaskCache Boot
+ASEP	Schedule TaskCache Logon
+ASEP	Schedule TaskCache Maintenance
+ASEP	Schedule TaskCache Plain
+ASEP	Schedule TaskCache Tasks
+ASEP	Schedule TaskCache Tree
+ASEP	SecurityProviders
+ASEP	Select ControlSet
+ASEP	ServiceControlManagerExtension
+ASEP	Session Manager BootExecute
+ASEP	Session Manager BootShell
+ASEP	Session Manager Execute
+ASEP	Session Manager InitialCommand
+ASEP	Session Manager KnownDLLs
+ASEP	Session Manager PendingFileRenameOperations
+ASEP	Session Manager PendingFileRenameOperations*
+ASEP	Session Manager SETUPEXECUTE
+ASEP	Session Manager SubSystems
+ASEP	Setup
+ASEP	SharedDLLs
+ASEP	Shell Extensions Approved
+ASEP	ShellEx ColumnHandlers
+ASEP	ShellEx ContextMenuHandlers
+ASEP	ShellEx CopyHookHandlers
+ASEP	ShellEx DragDropHandlers
+ASEP	ShellEx ExtShellFolderViews
+ASEP	ShellEx PropertySheetHandlers
+ASEP	ShellServiceObjectDelayLoad
+ASEP	SilentProcessExit
+ASEP	Standard Profile Authorized Applications
+ASEP	Terminal Server Run
+ASEP	Terminal Server RunOnce
+ASEP	Terminal Server RunOnceEx
+ASEP	Terminal Server StartupPrograms
+ASEP	Terminal Server WinStations RDP-Tcp
+ASEP	TypeLib
+ASEP	TypeLib Win32
+ASEP	TypeLib Win64
+ASEP	WOW KnownDLLs
+ASEP	WOW6432 .NETFramework
+ASEP	WOW6432 Command Processor Autorun
+ASEP	WOW6432Node Drivers32
+ASEP	WOW6432Node Office Addins
+ASEP	WOW6432Node Run
+ASEP	WOW6432Node RunOnce
+ASEP	WinSock2 AppId_Catalog AppArgs
+ASEP	WinSock2 AppId_Catalog AppFullPath
+ASEP	WinSock2 NameSpace_Catalog5 64 DisplayString
+ASEP	WinSock2 NameSpace_Catalog5 64 Enabled
+ASEP	WinSock2 NameSpace_Catalog5 64 LibraryPath
+ASEP	WinSock2 NameSpace_Catalog5 DisplayString
+ASEP	WinSock2 NameSpace_Catalog5 Enabled
+ASEP	WinSock2 NameSpace_Catalog5 LibraryPath
+ASEP	WinSock2 Protocol_Catalog9 64 ProtocolName
+ASEP	WinSock2 Protocol_Catalog9 ProtocolName
+ASEP	Windows NT CV Windows AppInitDlls
+ASEP	Windows NT CV Windows IconServiceLib
+ASEP	Windows NT CV Windows Load
+ASEP	Windows NT CV Windows Run
+ASEP	Winlogon AlternateShells AvailableShells
+ASEP	Winlogon AppSetup
+ASEP	Winlogon GPExtensions
+ASEP	Winlogon GinaDLL
+ASEP	Winlogon Notify
+ASEP	Winlogon Shell
+ASEP	Winlogon System
+ASEP	Winlogon Taskman
+ASEP	Winlogon UIHost
+ASEP	Winlogon Userinit
+ASEP	Winlogon VMApplet
+ASEP	Winlogon VMapplet
+ASEP	Wow6432 AeDebug
+ASEP	Wow6432 Authentication Credential Provider Filters
+ASEP	Wow6432 Authentication Credential Providers
+ASEP	Wow6432 Authentication PLAP Providers
+ASEP	Wow6432 CLSID PersistentHandler
+ASEP	Wow6432 CLSID TypeLib
+ASEP	Wow6432 Command Processor
+ASEP	Wow6432 Ctf LangBarAddin
+ASEP	Wow6432 Drivers
+ASEP	Wow6432 Drivers32
+ASEP	Wow6432 Explorer Browser Helper Objects
+ASEP	Wow6432 Explorer FindExtensions
+ASEP	Wow6432 Explorer FindExtensions Static
+ASEP	Wow6432 Explorer SharedTaskScheduler
+ASEP	Wow6432 Explorer ShellExecuteHooks
+ASEP	Wow6432 Explorer ShellIconOverlayIdentifiers
+ASEP	Wow6432 Explorer ShellServiceObjects
+ASEP	Wow6432 Ext PreApproved
+ASEP	Wow6432 Font Drivers
+ASEP	Wow6432 Google Update
+ASEP	Wow6432 IE Approved Extensions
+ASEP	Wow6432 IE Explorer Bars
+ASEP	Wow6432 IE Extension Validation
+ASEP	Wow6432 IE Extensions
+ASEP	Wow6432 IE Low Rights DragDrop
+ASEP	Wow6432 IE Low Rights ElevationPolicy AppName
+ASEP	Wow6432 IE Low Rights ElevationPolicy AppPath
+ASEP	Wow6432 IE Low Rights ElevationPolicy CLSID
+ASEP	Wow6432 IE Plugins Extension
+ASEP	Wow6432 IE Toolbar
+ASEP	Wow6432 IE Toolbar ShellBrowser
+ASEP	Wow6432 IE Toolbar WebBrowser
+ASEP	Wow6432 IE URLSearchHooks
+ASEP	Wow6432 Image File Execution Options
+ASEP	Wow6432 Installed SDB
+ASEP	Wow6432 Internet Explorer Explorer Bars
+ASEP	Wow6432 Internet Explorer Extension
+ASEP	Wow6432 Internet Settings
+ASEP	Wow6432 Microsoft Windows NT CurrentVersion Windows
+ASEP	Wow6432 Microsoft Windows NT OsImagesFolder
+ASEP	Wow6432 Microsoft Windows NT SvcHost
+ASEP	Wow6432 Microsoft Windows NT Terminal Server Run
+ASEP	Wow6432 Microsoft Windows NT Terminal Server Runonce
+ASEP	Wow6432 Microsoft Windows NT Terminal Server Runonceex
+ASEP	Wow6432 MozillaPlugins
+ASEP	Wow6432 Office Addins
+ASEP	Wow6432 Run
+ASEP	Wow6432 RunOnce
+ASEP	Wow6432 RunOnce Setup
+ASEP	Wow6432 RunOnceEx
+ASEP	Wow6432 RunServices
+ASEP	Wow6432 RunServicesOnce
+ASEP	Wow6432 Schedule TaskCache Boot
+ASEP	Wow6432 Schedule TaskCache Logon
+ASEP	Wow6432 Schedule TaskCache Maintenance
+ASEP	Wow6432 Schedule TaskCache Plain
+ASEP	Wow6432 Schedule TaskCache Tasks
+ASEP	Wow6432 SharedDLLs
+ASEP	Wow6432 Shell Extensions Approved
+ASEP	Wow6432 ShellEx ColumnHandlers
+ASEP	Wow6432 ShellEx ContextMenuHandlers
+ASEP	Wow6432 ShellEx CopyHookHandlers
+ASEP	Wow6432 ShellEx DragDropHandlers
+ASEP	Wow6432 ShellEx ExtShellFolderViews
+ASEP	Wow6432 ShellEx PropertySheetHandlers
+ASEP	Wow6432 ShellServiceObjectDelayLoad
+ASEP	Wow6432 SilentProcessExit
+ASEP	Wow6432 Windows NT CV Windows IconServiceLib
+ASEP	Wow6432 Windows NT CV Windows Load
+ASEP	Wow6432 Windows NT CV Windows Run
+ASEP	Wow6432 Winlogon AlternateShells AvailableShells
+ASEP	Wow6432 Winlogon AppSetup
+ASEP	Wow6432 Winlogon GPExtensions
+ASEP	Wow6432 Winlogon GinaDLL
+ASEP	Wow6432 Winlogon Notify
+ASEP	Wow6432 Winlogon Shell
+ASEP	Wow6432 Winlogon System
+ASEP	Wow6432 Winlogon Taskman
+ASEP	Wow6432 Winlogon UIHost
+ASEP	Wow6432 Winlogon Userinit
+ASEP	Wow6432 Winlogon VMApplet
+ASEP	Wow6432Node CLSID InprocServer32
+ASEP	Wow6432Node CLSID Instance CLSID
+ASEP	Wow6432Node CLSID Instance FriendlyName
+ASEP	Wow6432Node CLSID LocalServer32
+ASEP	Wow6432Node CLSID PersistentHandler
+ASEP	Wow6432Node CLSID TypeLib
+ASEP	Wow6432Node Interface ProxyStubClsid32
+ASEP	cmdfile
+ASEP	cmdfile shell open command
+ASEP	exefile
+ASEP	shell Open Command
+ASEP Classes	CLSID InprocServer32
+ASEP Classes	CLSID Instance
+ASEP Classes	CLSID LocalServer32
+ASEP Classes	Classes Filter
+ASEP Classes	Directory background shellex ContextMenuHandlers
+ASEP Classes	Directory shellex CopyHookHandlers
+ASEP Classes	Directory shellex DragDropHandlers
+ASEP Classes	Directory shellex PropertySheetHandlers
+ASEP Classes	Drive shellex ContextMenuHandlers
+ASEP Classes	Folder shellex ContextMenuHandlers
+ASEP Classes	Folder shellex DragDropHandlers
+ASEP Classes	Folder shellex PropertySheetHandlers
+ASEP Classes	Interface TypeLib
+ASEP Classes	Protocols Filter
+ASEP Classes	Protocols Handler
+ASEP Classes	Protocols Name-Space Handler
+ASEP Classes	ShellEX IconHandler
+ASEP Classes	ShellEx ContextMenuHandlers OpenContainingFolderMenu
+ASEP Classes	SystemFileAssociations ShellEx ContextMenuHandlers ShellImagePreview
+ASEP Classes	TypeLib win32 USRCLASS
+ASEP Classes	TypeLib win64
+ASEP Classes	Wow6432 Classes Filter
+ASEP Classes	Wow6432 Directory background shellex ContextMenuHandlers
+ASEP Classes	Wow6432 Directory shellex CopyHookHandlers
+ASEP Classes	Wow6432 Directory shellex DragDropHandlers
+ASEP Classes	Wow6432 Directory shellex PropertySheetHandlers
+ASEP Classes	Wow6432 Drive shellex ContextMenuHandlers
+ASEP Classes	Wow6432 Folder shellex ContextMenuHandlers
+ASEP Classes	Wow6432 Folder shellex DragDropHandlers
+ASEP Classes	Wow6432 Folder shellex PropertySheetHandlers
+ASEP Classes	Wow6432 ShellEX IconHandler
+ASEP Classes	Wow6432 ShellEx ContextMenuHandlers OpenContainingFolderMenu
+ASEP Classes	Wow6432 TypeLib
+ASEP Classes	Wow6432 shell Runas command
+ASEP Classes	Wow6432 shellex ContextMenuHandlers InstallFont
+ASEP Classes	Wow6432 shellex ContextMenuHandlers Open With
+ASEP Classes	Wow6432 shellex ContextMenuHandlers Open With EncryptionMenu
+ASEP Classes	Wow6432 shellex ContextMenuHandlers PlayTo
+ASEP Classes	Wow6432Node CLSID InprocServer32
+ASEP Classes	htmlfile shell open command
+ASEP Classes	shell Runas command
+ASEP Classes	shellex ContextMenuHandlers InstallFont
+ASEP Classes	shellex ContextMenuHandlers Open With
+ASEP Classes	shellex ContextMenuHandlers Open With EncryptionMenu
+ASEP Classes	shellex ContextMenuHandlers PlayTo
+Antivirus	Windows Defender
+Autoruns	Run (Group Policy)
+Autoruns	Run (NTUSER)
+Autoruns	Run (SYSTEM)
+Autoruns	RunNotification
+Autoruns	Scheduled Tasks (TaskCache)
+Autoruns	StartMenuInternet shell open command
+Autoruns	Startup Programs
+Cloud Storage	Dropbox
+Cloud Storage	OneDrive
+Devices	Bluetooth Devices
+Devices	Microphone
+Devices	MountPoints2
+Devices	Mounted Devices
+Devices	SCSI
+Devices	USB
+Devices	USBSTOR
+Devices	Volume Info Cache
+Devices	Webcam
+Devices	Windows Portable Devices
+Event Logs	Application Event Log Providers
+Event Logs	Event Logs Logging Status
+Event Logs	System Event Log Providers
+Installed Software	Add/Remove Programs Entries
+Installed Software	File Extensions
+Installed Software	Products
+Installed Software	Sysinternals
+Installed Software	Windows App List
+Microsoft Exchange	Microsoft Exchange Patch Status
+Microsoft Office	Microsoft Office
+Microsoft Office	Microsoft Office Trusted Documents
+Network Shares	Network Drive MRU
+Network Shares	Network Shares
+Persistence	Checks for persistence via Universal Windows Platform Apps
+Persistence	Get autolaunch entries for when user connects to Terminal Server
+Persistence	Get shell open command settings for various file types
+Program Execution	AppCompatCache
+Program Execution	AppCompatFlags LocalMachine
+Program Execution	AppCompatFlags LocalMachine Wow64
+Program Execution	AppCompatFlags Users
+Program Execution	Background Activity Moderator (BAM)
+Program Execution	CIDSizeMRU
+Program Execution	Desktop Activity Moderator (DAM)
+Program Execution	JumplistData: Displays last execution time of a program
+Program Execution	MuiCache (2000/XP/2003)
+Program Execution	MuiCache (Vista+)
+Program Execution	RADAR
+Program Execution	RecentApps
+Program Execution	RunMRU
+Program Execution	UserAssist
+Services	Services: Displays list of services running on this computer
+System Info	AMSI Providers
+System Info	Automount settings
+System Info	Check for Windows 11 requirement bypass values
+System Info	Clear Page File at Shutdown Status
+System Info	Clipboard History Status
+System Info	ControlSet Configuration
+System Info	Device Classes
+System Info	Environment Variables
+System Info	Exploit Guards MitigationOptions
+System Info	Extracts AppKeys entries
+System Info	Firewall Rules
+System Info	Gets AppModelUnlock values
+System Info	Gets content of App Paths subkeys
+System Info	Gets contents of AppInit_DLLs value
+System Info	Gets contents of user's ApplicationAssociationToasts key
+System Info	Gets contents of user's Intellipoint\\AppSpecific subkeys
+System Info	Gets user's AMSIEnable value
+System Info	Interface Properties (IPv4)
+System Info	Interface Properties (IPv6)
+System Info	LSA Protection: Displays the RunAsPPL (LSA Protected Process Light) configuration
+System Info	LogonBanner
+System Info	LogonUI: Displays the last logged users
+System Info	Long Paths Enabled
+System Info	MAC Addresses
+System Info	NTFS File Compression Status
+System Info	NTFS File Encryption Status
+System Info	NTFS LastAccess Timestamp Status
+System Info	Network Adapters
+System Info	Network Connections
+System Info	Prefetch Status
+System Info	Processor Information
+System Info	Regedit.exe Last Key Viewed
+System Info	Shutdown Time
+System Info	System Info (Current)
+System Info	System Info (Historical)
+System Info	System Time Zone Information
+System Info	TRIM Status
+System Info	User Access Logging (SUM DB)
+System Info	Virtual Memory Pagefile Encryption Status
+System Info	WDigest: Displays whether WDigest credential caching (UseLogonCredential) is enabled
+System Info	WinLogon: Displays the details of the last user logged in to this system
+System Info	Windows 10 Timeline Status
+System Info	Windows Boot Volume
+System Info	Windows OS Language
+Third Party Applications	4K Video Downloader
+Third Party Applications	7-Zip
+Third Party Applications	Adobe app cRecentFiles values
+Third Party Applications	Adobe cRecentFiles
+Third Party Applications	Adobe cRecentFolders
+Third Party Applications	Ares
+Third Party Applications	Check services for AppEnvironment/AppEnvironmentExtra values
+Third Party Applications	Eraser
+Third Party Applications	LogMeIn
+Third Party Applications	Macrium Reflect
+Third Party Applications	QNAP QFinder
+Third Party Applications	Signal
+Third Party Applications	Soulseek
+Third Party Applications	Stardock Fences
+Third Party Applications	TeamViewer
+Third Party Applications	Total Commander
+Third Party Applications	VNC Viewer
+Third Party Applications	WinRAR
+Third Party Applications	WinSCP
+Threat Hunting	Connections Made By MS Office
+Threat Hunting	DotNetStartupHooks
+Threat Hunting	Exefile Shell Open Command
+Threat Hunting	Hades IOCs
+Threat Hunting	Image File Execution Options Injection
+Threat Hunting	PortProxy Configuration
+Threat Hunting	PowerShell Info
+Threat Hunting	RDP Connections Status
+Threat Hunting	RDP User Authentication Status
+Threat Hunting	REvil IOCs
+Threat Hunting	Rclone
+Threat Hunting	Restricted Admin Status
+Threat Hunting	Shadow RDP Sessions
+Threat Hunting	Symantec Endpoint Protection
+Threat Hunting	WinRM Lateral Movement - WSManSafeClientList
+Threat Hunting	Windows Defender
+Threat Hunting	Windows Defender Status
+User Accounts	Built-in User Accounts (SAM)
+User Accounts	SpecialAccounts
+User Accounts	User Accounts (SAM)
+User Accounts	User Accounts (SECURITY)
+User Accounts	User Accounts (SOFTWARE)
+User Activity	ConsentStore (Global)
+User Activity	Enabled input Locale
+User Activity	FeatureUsage: Displays the number of times the user has received a notification for an application
+User Activity	FirstFolder
+User Activity	LastVisitedPidlMRU: Tracks the specific executable used by an application to open the files documented in OpenSavePidlMRU
+User Activity	LastVisitedPidlMRULegacy: Tracks the executable and last folder used by applications with the legacy Open / Save As dialog
+User Activity	Microsoft Office MRU
+User Activity	OpenSaveMRU: Tracks files that have been opened or saved within a Windows shell dialog box
+User Activity	OpenSavePidlMRU: Tracks files that have been opened or saved within a Windows shell dialog box
+User Activity	Pinned Taskbar Items
+User Activity	Recent
+User Activity	Recent Document List: Displays recent Documents accessed by the user with an application
+User Activity	Recent File List: Displays recent files accessed by the user with an application
+User Activity	Recent Folder List: Displays recent folders accessed by the user with an application
+User Activity	RecentDocs: Files recently opened from Windows Explorer
+User Activity	RecentFind
+User Activity	Registry Editor Usage
+User Activity	Terminal Server Client (RDP): Displays the IP addresses/hostnames of devices this system has connected to (Outbound RDP)
+User Activity	TypedPaths
+User Activity	TypedURLs
+User Activity	User Shell Folders: Displays where a user's Shell folders are mapped to
+User Activity	VisualStudio FileMRUList
+User Activity	VisualStudio MRUItems
+User Activity	VisualStudio MRUSettings
+User Activity	WordWheelQuery
+Volume Shadow Copies	VSS
+Web Browsers	CCleaner Browser
+Web Browsers	Google Chrome
+Web Browsers	Internet Explorer
+Web Browsers	Microsoft Edge

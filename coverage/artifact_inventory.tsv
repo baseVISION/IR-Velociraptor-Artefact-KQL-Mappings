@@ -717,7 +717,7 @@ mapped	Windows.Registry.EnableUnsafeClientMailRules	built-in 0.77.4	CLIENT	1
 mapped	Windows.Registry.EnabledMacro	built-in 0.77.4	CLIENT	1				
 mapped	Windows.Registry.HVCI	artifact exchange	CLIENT	1				
 mapped	Windows.Registry.HiddenUsers	artifact exchange	CLIENT	1				
-deferred	Windows.Registry.Hunter	Registry Hunter	CLIENT	6	the Results source carries ~300 rules whose Data object differs per rule category (ASEP, execution, user activity, system info); a typed per-category layout is work in progress and not stable yet	finish the per-category column layout and check it against a real Registry Hunter collection	|Remapping|Rules|Globs|Uploads|Results|Details	
+mapped	Windows.Registry.Hunter	Registry Hunter	CLIENT	6			|Remapping|Rules|Globs|Uploads|Results|Details	Remapping=hive mount plan of the collection, no evidence;Rules=rule definitions of the artifact, no evidence;Globs=glob plan, no evidence;Uploads=uploaded hive files (AlsoUploadHives), file references only;Details=column_types entry of the artifact, not a source
 mapped	Windows.Registry.MountPoints2	built-in 0.77.4	CLIENT	1				
 mapped	Windows.Registry.NTUser	built-in 0.77.4	CLIENT	1				
 mapped	Windows.Registry.NTUser.Upload	built-in 0.77.4	CLIENT	1				

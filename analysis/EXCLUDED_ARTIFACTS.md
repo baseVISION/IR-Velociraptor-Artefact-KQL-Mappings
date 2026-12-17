@@ -59,6 +59,7 @@ Table names are the current mapping tables (`mappings/*.kql`). Persistence state
 | WindowsDetectionBinaryRename | Redundant | Renamed-binary file Mtime; DetectRaptorWindowsDetectionBinaryRename is on the timeline |
 | WindowsNTFSADSHunter | File metadata | ADS host file times; Zone.Identifier downloads come via WindowsAnalysisEvidenceOfDownload / DetectRaptorWindowsDetectionZoneIdentifier |
 | WindowsNTFSMFT | Redundant | Raw MFT; covered by WindowsTimelineMFT |
+| WindowsRegistryHunterResults | Redundant | All ~700 Registry Hunter rules (key LastWrite); the event-timed rules are on the timeline via WindowsRegistryHunterExecution / Persistence / UserActivity / Devices |
 
 ## Windows: on the timeline with caveats
 
@@ -70,6 +71,10 @@ Table names are the current mapping tables (`mappings/*.kql`). Persistence state
 | DetectRaptorWindowsDetectionLolRMM (live), DetectRaptorWindowsDetectionHijackLibsMFT | Collection time (no event time in the output); marked "(at collection)" |
 | WindowsForensicsJumpLists | Target file write time from the embedded LNK; the DestList access time is not in the upstream output |
 | WindowsRegistryNTUser | High volume (every key write); filter with `filterEventType` |
+| WindowsRegistryHunterExecution | Only rows with a time; AppCompatCache rows at the binary's LastModified; MuiCache / AppCompatFlags (no time) only in the table |
+| WindowsRegistryHunterPersistence | Key LastWrite (registration or last change); RegistryAutostart entries with a trusted signature or COM classes under the Windows directory are noise |
+| WindowsRegistryHunterUserActivity | MRU lists: only the newest entry has a time (key LastWrite); Office MRU rows have the exact open time |
+| WindowsRegistryHunterDevices | One row per device time (first install, last connected, last removed, webcam/microphone use) in EventCategory Device |
 
 ---
 
