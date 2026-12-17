@@ -33,4 +33,5 @@ jobs:
         run: |
           python3 helper_scripts/coverage_check.py
           python3 helper_scripts/check_fixtures.py
+          python3 helper_scripts/check_create_blocks.py
           pipx run pytest -q tests/
